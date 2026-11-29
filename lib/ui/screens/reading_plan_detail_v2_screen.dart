@@ -69,6 +69,26 @@ class _ReadingPlanDetailV2ScreenState
 
   static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// The date printed under a reading row.
+  ///
+  /// A day that is done shows when it was actually read; a day still to come
+  /// shows its scheduled date. A flexible plan shows neither for unread days:
+  /// its days are not tied to dates, so a date there would be a promise the
+  /// app cannot keep.
+  String _dateLabel(
+      ReadingPlanState plan, int day, DateTime? scheduled, bool started) {
+    final locale = Localizations.localeOf(context).toString();
+    if (started) {
+      final readOn = plan.completedAt(day);
+      if (readOn != null) {
+        return context.l10n
+            .plansReadOn(DateFormat.MMMEd(locale).format(readOn));
+      }
+      if (plan.paceMode == 'flexible') return '';
+    }
+    return scheduled == null ? '' : DateFormat.MMMEd(locale).format(scheduled);
+  }
+
   /// Maps reading-day number -> calendar date, skipping rest weekdays.
   Map<int, DateTime> _dateMap(
       DateTime start, bool Function(int appWeekday) isRest, int total) {
@@ -82,7 +102,9 @@ class _ReadingPlanDetailV2ScreenState
         map[day] = date;
         day++;
       }
-      date = date.add(const Duration(days: 1));
+      // Calendar day, not 24 hours: adding a Duration across a DST change
+      // lands at 23:00 or 01:00 and silently shifts every date by one.
+      date = DateTime(date.year, date.month, date.day + 1);
     }
     return map;
   }
@@ -134,7 +156,8 @@ class _ReadingPlanDetailV2ScreenState
     var guard = 0;
     while (moved < behind && guard < behind + 370) {
       guard++;
-      shifted = shifted.add(const Duration(days: 1));
+      // Calendar day, so a DST change cannot shift the new start date.
+      shifted = DateTime(shifted.year, shifted.month, shifted.day + 1);
       if (!plan.isRestWeekday(appWeekday(shifted))) moved++;
     }
     ref.read(readingPlanProvider(widget.planId).notifier).setStartDate(shifted);
@@ -204,6 +227,12 @@ class _ReadingPlanDetailV2ScreenState
     final firstDay = (!started || _showEarlier) ? 1 : math.max(1, anchor - 1);
     final hasSettings = started || _metadata()?.attribution != null;
 
+    // The plan's goal date: its last scheduled reading day. A flexible plan
+    // has no dates, so it shows none.
+    final endsOn = started && total > 0 && plan.paceMode != 'flexible'
+        ? dateMap[total]
+        : null;
+
     final header = <Widget>[
       _PlanHeader(
         seed: widget.planId,
@@ -216,14 +245,25 @@ class _ReadingPlanDetailV2ScreenState
                 context.l10n.plansReadingDaysWeeks(total, (total / 7).ceil()),
                 if (plan.readingStreak >= 2)
                   context.l10n.todayStreakDays(plan.readingStreak),
+                if (endsOn != null)
+                  context.l10n
+                      .plansEndsOn(DateFormat.MMMd(_locale).format(endsOn)),
               ].join(' · '),
       ),
       if (started && total > 0) ...[
         const SizedBox(height: 14),
-        Row(
+        // Wrap, not Row: on a 320dp phone at 1.3x text the day counter and
+        // the status chip together are wider than the line, and the chip
+        // dropping to its own line is better than clipping either.
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(child: V2ProgressBar(fraction: plan.percentComplete)),
-            const SizedBox(width: 10),
+            SizedBox(
+              width: 140,
+              child: V2ProgressBar(fraction: plan.percentComplete),
+            ),
             Text(
               context.l10n.plansDayOfTotal(current, total),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -231,7 +271,6 @@ class _ReadingPlanDetailV2ScreenState
                     color: context.palette.textMuted,
                   ),
             ),
-            const SizedBox(width: 8),
             PlanStatusChip(plan: plan),
           ],
         ),
@@ -332,15 +371,13 @@ class _ReadingPlanDetailV2ScreenState
                           itemBuilder: (context, i) {
                             final day = firstDay + i;
                             final done = started && plan.isDayComplete(day);
-                            final date = dateMap[day];
                             return _DayRow(
                               day: day,
                               summary: planDayLabel(plan, day,
                                   languageCode: Localizations.localeOf(context)
                                       .languageCode),
-                              dateLabel: date == null
-                                  ? ''
-                                  : DateFormat.MMMEd(_locale).format(date),
+                              dateLabel:
+                                  _dateLabel(plan, day, dateMap[day], started),
                               done: done,
                               isTarget: started && day == target!.day,
                               isMissed: missed.contains(day),
@@ -525,164 +562,169 @@ class _ReadingPlanDetailV2ScreenState
             top: false,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 5,
-                      margin: const EdgeInsets.only(top: 6, bottom: 10),
-                      decoration: BoxDecoration(
-                        color: ctx.palette.divider,
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: V2Eyebrow(context.l10n.plansSettings),
-                  ),
-                  if (started) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                      child: Text(
-                        context.l10n.planFlowPace,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+              // The sheet paints its own surface, so its rows need a Material
+              // of their own or Flutter asserts their ink is invisible.
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 5,
+                        margin: const EdgeInsets.only(top: 6, bottom: 10),
+                        decoration: BoxDecoration(
+                          color: ctx.palette.divider,
+                          borderRadius: BorderRadius.circular(Radii.pill),
                         ),
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        segments: [
-                          ButtonSegment(
-                            value: 'scheduled',
-                            label: Text(context.l10n.plansScheduled),
-                            icon: const Icon(Icons.event_rounded),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: V2Eyebrow(context.l10n.plansSettings),
+                    ),
+                    if (started) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                        child: Text(
+                          context.l10n.planFlowPace,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
-                          ButtonSegment(
-                            value: 'flexible',
-                            label: Text(context.l10n.plansFlexible),
-                            icon: const Icon(Icons.all_inclusive_rounded),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                              value: 'scheduled',
+                              label: Text(context.l10n.plansScheduled),
+                              icon: const Icon(Icons.event_rounded),
+                            ),
+                            ButtonSegment(
+                              value: 'flexible',
+                              label: Text(context.l10n.plansFlexible),
+                              icon: const Icon(Icons.all_inclusive_rounded),
+                            ),
+                          ],
+                          selected: {p.paceMode},
+                          onSelectionChanged: (s) {
+                            HapticFeedback.selectionClick();
+                            notifier.setPaceMode(s.first);
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                        child: Text(
+                          p.paceMode == 'flexible'
+                              ? context.l10n.plansFlexibleHelp
+                              : context.l10n.plansScheduledHelp,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: ctx.palette.textMuted,
                           ),
-                        ],
-                        selected: {p.paceMode},
-                        onSelectionChanged: (s) {
-                          HapticFeedback.selectionClick();
-                          notifier.setPaceMode(s.first);
+                        ),
+                      ),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.notifications_outlined),
+                        title: Text(p.reminderEnabled
+                            ? context.l10n.plansReminderAtTime(_fmtTime(
+                                p.reminderTimeHour, p.reminderTimeMinute))
+                            : context.l10n.plansReminderOff),
+                        subtitle: Text(context.l10n.plansReminderHelp),
+                        value: p.reminderEnabled,
+                        onChanged: (v) async {
+                          if (v) {
+                            final picked = await showTimePicker(
+                              context: ctx,
+                              initialTime: TimeOfDay(
+                                  hour: p.reminderTimeHour,
+                                  minute: p.reminderTimeMinute),
+                            );
+                            if (picked == null) return;
+                            notifier.setReminder(
+                                true, picked.hour, picked.minute);
+                          } else {
+                            notifier.setReminder(false, p.reminderTimeHour,
+                                p.reminderTimeMinute);
+                          }
                         },
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                      child: Text(
-                        p.paceMode == 'flexible'
-                            ? context.l10n.plansFlexibleHelp
-                            : context.l10n.plansScheduledHelp,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: ctx.palette.textMuted,
-                        ),
-                      ),
-                    ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.notifications_outlined),
-                      title: Text(p.reminderEnabled
-                          ? context.l10n.plansReminderAtTime(_fmtTime(
-                              p.reminderTimeHour, p.reminderTimeMinute))
-                          : context.l10n.plansReminderOff),
-                      subtitle: Text(context.l10n.plansReminderHelp),
-                      value: p.reminderEnabled,
-                      onChanged: (v) async {
-                        if (v) {
-                          final picked = await showTimePicker(
-                            context: ctx,
-                            initialTime: TimeOfDay(
-                                hour: p.reminderTimeHour,
-                                minute: p.reminderTimeMinute),
+                      ListTile(
+                        leading: const Icon(Icons.calendar_month_rounded),
+                        title: Text(context.l10n.plansChangeStartDate),
+                        onTap: () async {
+                          Navigator.of(ctx).pop();
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: p.planStartedOn ?? DateTime.now(),
+                            firstDate: DateTime.now()
+                                .subtract(const Duration(days: 730)),
+                            lastDate:
+                                DateTime.now().add(const Duration(days: 365)),
                           );
-                          if (picked == null) return;
-                          notifier.setReminder(
-                              true, picked.hour, picked.minute);
-                        } else {
-                          notifier.setReminder(
-                              false, p.reminderTimeHour, p.reminderTimeMinute);
-                        }
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.calendar_month_rounded),
-                      title: Text(context.l10n.plansChangeStartDate),
-                      onTap: () async {
-                        Navigator.of(ctx).pop();
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: p.planStartedOn ?? DateTime.now(),
-                          firstDate: DateTime.now()
-                              .subtract(const Duration(days: 730)),
-                          lastDate:
-                              DateTime.now().add(const Duration(days: 365)),
-                        );
-                        if (picked != null) notifier.setStartDate(picked);
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.bedtime_rounded),
-                      title: Text(
-                          context.l10n.plansRestDaysValue(_restSummary(p))),
-                      subtitle: Text(context.l10n.plansRestDaysHelp),
-                      onTap: () async {
-                        final picked = await _pickRestDays(context, p);
-                        if (!ctx.mounted) return;
-                        Navigator.of(ctx).pop();
-                        if (picked != null) notifier.setRestDays(picked);
-                      },
-                    ),
-                  ],
-                  if (meta?.attribution != null)
-                    ListTile(
-                      leading: const Icon(Icons.info_outline_rounded),
-                      title: Text(context.l10n.plansAboutEllipsis),
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        _showAbout(meta!);
-                      },
-                    ),
-                  if (started)
-                    ListTile(
-                      leading: Icon(Icons.restart_alt_rounded,
-                          color: ctx.palette.danger),
-                      title: Text(context.l10n.plansRestartFromDayOne,
-                          style: TextStyle(color: ctx.palette.danger)),
-                      onTap: () async {
-                        Navigator.of(ctx).pop();
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (d) => AlertDialog(
-                            title: Text(context.l10n.plansRestartTitle),
-                            content: Text(context.l10n.plansRestartBody),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(d).pop(false),
-                                child: Text(context.l10n.commonCancel),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.of(d).pop(true),
-                                child: Text(
-                                  context.l10n.plansRestart,
-                                  style: TextStyle(color: d.palette.danger),
+                          if (picked != null) notifier.setStartDate(picked);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.bedtime_rounded),
+                        title: Text(
+                            context.l10n.plansRestDaysValue(_restSummary(p))),
+                        subtitle: Text(context.l10n.plansRestDaysHelp),
+                        onTap: () async {
+                          final picked = await _pickRestDays(context, p);
+                          if (!ctx.mounted) return;
+                          Navigator.of(ctx).pop();
+                          if (picked != null) notifier.setRestDays(picked);
+                        },
+                      ),
+                    ],
+                    if (meta?.attribution != null)
+                      ListTile(
+                        leading: const Icon(Icons.info_outline_rounded),
+                        title: Text(context.l10n.plansAboutEllipsis),
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          _showAbout(meta!);
+                        },
+                      ),
+                    if (started)
+                      ListTile(
+                        leading: Icon(Icons.restart_alt_rounded,
+                            color: ctx.palette.danger),
+                        title: Text(context.l10n.plansRestartFromDayOne,
+                            style: TextStyle(color: ctx.palette.danger)),
+                        onTap: () async {
+                          Navigator.of(ctx).pop();
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (d) => AlertDialog(
+                              title: Text(context.l10n.plansRestartTitle),
+                              content: Text(context.l10n.plansRestartBody),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(d).pop(false),
+                                  child: Text(context.l10n.commonCancel),
                                 ),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (confirm == true) notifier.restartPlan();
-                      },
-                    ),
-                ],
+                                TextButton(
+                                  onPressed: () => Navigator.of(d).pop(true),
+                                  child: Text(
+                                    context.l10n.plansRestart,
+                                    style: TextStyle(color: d.palette.danger),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirm == true) notifier.restartPlan();
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -995,10 +1037,11 @@ class _DayRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Wraps instead of ellipsizing: a day can hold several
+                      // passages, and on a 320dp phone one line cut most of
+                      // them away ("…Genesis 25:7-11" was invisible).
                       Text(
                         summary,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight:
                               isTarget ? FontWeight.w800 : FontWeight.w600,

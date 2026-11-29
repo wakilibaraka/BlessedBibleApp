@@ -1,0 +1,292 @@
+{
+  "audioUnavailable": {
+    "en": "No recording for this chapter",
+    "fr": "Aucun enregistrement pour ce chapitre",
+    "it": "Nessuna registrazione per questo capitolo",
+    "ro": "Nu există înregistrare pentru acest capitol",
+    "sw": "Hakuna rekodi ya sura hii",
+    "tl": "Walang rekording para sa kabanatang ito",
+    "es": "No hay grabación para este capítulo",
+    "pt": "Sem gravação para este capítulo"
+  },
+  "audioNetworkError": {
+    "en": "Couldn't load the audio. Check your connection.",
+    "fr": "Impossible de charger l'audio. Vérifiez votre connexion.",
+    "it": "Impossibile caricare l'audio. Controlla la connessione.",
+    "ro": "Audio-ul nu a putut fi încărcat. Verifică conexiunea.",
+    "sw": "Imeshindwa kupakia sauti. Angalia muunganisho wako.",
+    "tl": "Hindi ma-load ang audio. Suriin ang koneksyon.",
+    "es": "No se pudo cargar el audio. Revisa tu conexión.",
+    "pt": "Não foi possível carregar o áudio. Verifique a ligação."
+  },
+  "audioSpeed": {
+    "en": "Playback speed",
+    "fr": "Vitesse de lecture",
+    "it": "Velocità di riproduzione",
+    "ro": "Viteza de redare",
+    "sw": "Kasi ya usikilizaji",
+    "tl": "Bilis ng pag-play",
+    "es": "Velocidad de reproducción",
+    "pt": "Velocidade de reprodução"
+  },
+  "audioOffline": {
+    "en": "Saved on this device",
+    "fr": "Enregistré sur cet appareil",
+    "it": "Salvato su questo dispositivo",
+    "ro": "Salvat pe acest dispozitiv",
+    "sw": "Imehifadhiwa kwenye kifaa hiki",
+    "tl": "Naka-save sa device na ito",
+    "es": "Guardado en este dispositivo",
+    "pt": "Guardado neste dispositivo"
+  },
+  "audioDownload": {
+    "en": "Download chapter",
+    "fr": "Télécharger le chapitre",
+    "it": "Scarica capitolo",
+    "ro": "Descarcă capitolul",
+    "sw": "Pakua sura",
+    "tl": "I-download ang kabanata",
+    "es": "Descargar capítulo",
+    "pt": "Descarregar capítulo"
+  },
+  "audioClearDownloads": {
+    "en": "Clear downloads",
+    "fr": "Supprimer les téléchargements",
+    "it": "Elimina download",
+    "ro": "Șterge descărcările",
+    "sw": "Futa vipakuliwa",
+    "tl": "I-clear ang mga download",
+    "es": "Borrar descargas",
+    "pt": "Limpar descargas"
+  },
+  "audioStreamNote": {
+    "en": "Streams while you listen · about 1 MB a chapter",
+    "fr": "Diffusé pendant l'écoute · ~1 Mo par chapitre",
+    "it": "In streaming durante l'ascolto · ~1 MB per capitolo",
+    "ro": "Redat online · ~1 MB pe capitol",
+    "sw": "Inatiririka unaposikiliza · ~MB 1 kwa sura",
+    "tl": "Nag-stream habang nakikinig · ~1 MB bawat kabanata",
+    "es": "Se transmite al escuchar · ~1 MB por capítulo",
+    "pt": "Transmitido ao ouvir · ~1 MB por capítulo"
+  },
+  "audioListen": {
+    "en": "Listen",
+    "fr": "Écouter",
+    "it": "Ascolta",
+    "ro": "Ascultă",
+    "sw": "Sikiliza",
+    "tl": "Makinig",
+    "es": "Escuchar",
+    "pt": "Ouvir"
+  },
+  "audioPlay": {
+    "en": "Play",
+    "fr": "Lire",
+    "it": "Riproduci",
+    "ro": "Redă",
+    "sw": "Cheza",
+    "tl": "I-play",
+    "es": "Reproducir",
+    "pt": "Reproduzir"
+  },
+  "audioPause": {
+    "en": "Pause",
+    "fr": "Pause",
+    "it": "Pausa",
+    "ro": "Pauză",
+    "sw": "Sitisha",
+    "tl": "I-pause",
+    "es": "Pausar",
+    "pt": "Pausar"
+  },
+  "audioNowPlaying": {
+    "en": "Verse {verse}",
+    "fr": "Verset {verse}",
+    "it": "Versetto {verse}",
+    "ro": "Versul {verse}",
+    "sw": "Mstari {verse}",
+    "tl": "Talata {verse}",
+    "es": "Versículo {verse}",
+    "pt": "Versículo {verse}"
+  },
+  "audioFollow": {
+    "en": "Scroll with the audio",
+    "fr": "Défiler avec l'audio",
+    "it": "Scorri con l'audio",
+    "ro": "Derulează cu audio",
+    "sw": "Sogeza na sauti",
+    "tl": "Mag-scroll kasama ng audio",
+    "es": "Desplazar con el audio",
+    "pt": "Rolar com o áudio"
+  },
+  "audioFollowPaused": {
+    "en": "Scroll paused",
+    "fr": "Défilement en pause",
+    "it": "Scorrimento in pausa",
+    "ro": "Derulare în pauză",
+    "sw": "Usogezaji umesitishwa",
+    "tl": "Naka-pause ang pag-scroll",
+    "es": "Desplazamiento en pausa",
+    "pt": "Rolagem pausada"
+  },
+  "audioBackToVerse": {
+    "en": "Back to the playing verse",
+    "fr": "Revenir au verset en cours",
+    "it": "Torna al versetto in riproduzione",
+    "ro": "Înapoi la versetul redat",
+    "sw": "Rudi kwenye mstari unaosomwa",
+    "tl": "Bumalik sa tumutugtog na talata",
+    "es": "Volver al versículo en reproducción",
+    "pt": "Voltar ao versículo em reprodução"
+  },
+  "audioSleepTimer": {
+    "en": "Sleep timer",
+    "fr": "Minuteur",
+    "it": "Timer",
+    "ro": "Temporizator",
+    "sw": "Kipima muda",
+    "tl": "Sleep timer",
+    "es": "Temporizador",
+    "pt": "Temporizador"
+  },
+  "audioSleepOff": {
+    "en": "Sleep timer off",
+    "fr": "Minuteur désactivé",
+    "it": "Timer disattivato",
+    "ro": "Temporizator oprit",
+    "sw": "Kipima muda kimezimwa",
+    "tl": "Naka-off ang sleep timer",
+    "es": "Temporizador desactivado",
+    "pt": "Temporizador desligado"
+  },
+  "audioSleepRemaining": {
+    "en": "{time} left",
+    "fr": "Encore {time}",
+    "it": "Mancano {time}",
+    "ro": "Mai sunt {time}",
+    "sw": "Zimesalia {time}",
+    "tl": "{time} ang natitira",
+    "es": "Quedan {time}",
+    "pt": "Faltam {time}"
+  },
+  "audioDownloadBook": {
+    "en": "Download this book",
+    "fr": "Télécharger ce livre",
+    "it": "Scarica questo libro",
+    "ro": "Descarcă această carte",
+    "sw": "Pakua kitabu hiki",
+    "tl": "I-download ang aklat na ito",
+    "es": "Descargar este libro",
+    "pt": "Baixar este livro"
+  },
+  "audioBookDownloading": {
+    "en": "{done} of {total} chapters",
+    "fr": "{done} chapitres sur {total}",
+    "it": "{done} di {total} capitoli",
+    "ro": "{done} din {total} capitole",
+    "sw": "{done} kati ya {total} sura",
+    "tl": "{done} sa {total} kabanata",
+    "es": "{done} de {total} capítulos",
+    "pt": "{done} de {total} capítulos"
+  },
+  "audioListenInWeb": {
+    "en": "Read along in WEB",
+    "fr": "Lire en parallèle en WEB",
+    "it": "Leggi in parallelo in WEB",
+    "ro": "Citește în paralel în WEB",
+    "sw": "Soma sambamba kwa WEB",
+    "tl": "Magbasa kasabay sa WEB",
+    "es": "Leer en paralelo en WEB",
+    "pt": "Ler em paralelo em WEB"
+  },
+  "audioSyncApprox": {
+    "en": "Verse sync is estimated. Tap a verse to correct it.",
+    "fr": "La synchronisation est estimée. Touchez un verset pour la corriger.",
+    "it": "La sincronizzazione è stimata. Tocca un versetto per correggerla.",
+    "ro": "Sincronizarea este estimată. Atinge un verset pentru a o corecta.",
+    "sw": "Usawazishaji ni makadirio. Gusa mstari ili kuurekebisha.",
+    "tl": "Tantya lang ang pag-sync. I-tap ang talata para itama.",
+    "es": "La sincronización es estimada. Toca un versículo para corregirla.",
+    "pt": "A sincronização é estimada. Toque num versículo para corrigir."
+  },
+  "audioPlayFromVerse": {
+    "en": "Play from this verse",
+    "fr": "Lire depuis ce verset",
+    "it": "Riproduci da questo versetto",
+    "ro": "Redă de la acest verset",
+    "sw": "Cheza kutoka mstari huu",
+    "tl": "I-play mula sa talatang ito",
+    "es": "Reproducir desde este versículo",
+    "pt": "Reproduzir a partir deste versículo"
+  },
+  "audioAdvanceTitle": {
+    "en": "When a chapter ends",
+    "fr": "À la fin d'un chapitre",
+    "it": "Alla fine di un capitolo",
+    "ro": "La finalul unui capitol",
+    "sw": "Sura inapoisha",
+    "tl": "Kapag natapos ang kabanata",
+    "es": "Al terminar un capítulo",
+    "pt": "Ao terminar um capítulo"
+  },
+  "audioAdvanceChapter": {
+    "en": "Keep playing",
+    "fr": "Continuer la lecture",
+    "it": "Continua la riproduzione",
+    "ro": "Continuă redarea",
+    "sw": "Endelea kucheza",
+    "tl": "Magpatuloy",
+    "es": "Seguir reproduciendo",
+    "pt": "Continuar a reproduzir"
+  },
+  "audioAdvanceBook": {
+    "en": "Stop at the end of the book",
+    "fr": "Arrêter à la fin du livre",
+    "it": "Ferma alla fine del libro",
+    "ro": "Oprește la finalul cărții",
+    "sw": "Simama mwisho wa kitabu",
+    "tl": "Huminto sa dulo ng aklat",
+    "es": "Parar al final del libro",
+    "pt": "Parar no fim do livro"
+  },
+  "audioAdvanceOff": {
+    "en": "Stop at the end of the chapter",
+    "fr": "Arrêter à la fin du chapitre",
+    "it": "Ferma alla fine del capitolo",
+    "ro": "Oprește la finalul capitolului",
+    "sw": "Simama mwisho wa sura",
+    "tl": "Huminto sa dulo ng kabanata",
+    "es": "Parar al final del capítulo",
+    "pt": "Parar no fim do capítulo"
+  },
+  "audioAnchorFromHere": {
+    "en": "Sync the audio from here",
+    "fr": "Synchroniser l'audio à partir d'ici",
+    "it": "Sincronizza l'audio da qui",
+    "ro": "Sincronizează audio de aici",
+    "sw": "Sawazisha sauti kuanzia hapa",
+    "tl": "I-sync ang audio mula rito",
+    "es": "Sincronizar el audio desde aquí",
+    "pt": "Sincronizar o áudio a partir daqui"
+  },
+  "audioContinueListening": {
+    "en": "Continue listening",
+    "fr": "Continuer l'écoute",
+    "it": "Continua ad ascoltare",
+    "ro": "Continuă ascultarea",
+    "sw": "Endelea kusikiliza",
+    "tl": "Magpatuloy makinig",
+    "es": "Seguir escuchando",
+    "pt": "Continuar a ouvir"
+  },
+  "audioPausedAt": {
+    "en": "Paused at {time}",
+    "fr": "En pause à {time}",
+    "it": "In pausa a {time}",
+    "ro": "Pauză la {time}",
+    "sw": "Imesimama saa {time}",
+    "tl": "Naka-pause sa {time}",
+    "es": "Pausado en {time}",
+    "pt": "Em pausa em {time}"
+  }
+}

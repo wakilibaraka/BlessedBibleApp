@@ -2106,5 +2106,25 @@
  ,
    "es": "Sign in to bring back your highlights, notes, bookmarks and reading plans.",
    "pt": "Sign in to bring back your highlights, notes, bookmarks and reading plans."
- }
+ },
+  "spaceAudioDownloads": {"en": "Audio downloads", "fr": "Téléchargements audio", "it": "Download audio", "ro": "Descărcări audio", "sw": "Vipakuliwa vya sauti", "tl": "Mga audio download",
+    "es": "Descargas de audio",
+    "pt": "Downloads de áudio"
+  },
+  "spaceAudioExplain": {"en": "Chapters saved for offline listening. You can download them again at any time.", "fr": "Chapitres enregistrés pour l'écoute hors ligne. Vous pouvez les retélécharger à tout moment.", "it": "Capitoli salvati per l'ascolto offline. Puoi scaricarli di nuovo quando vuoi.", "ro": "Capitole salvate pentru ascultare offline. Le poți descărca din nou oricând.", "sw": "Sura zilizohifadhiwa kwa kusikiliza bila mtandao. Unaweza kuzipakua tena wakati wowote.", "tl": "Mga kabanatang naka-save para sa offline na pakikinig. Maaari mong i-download muli anumang oras.",
+    "es": "Capítulos guardados para escuchar sin conexión. Puedes volver a descargarlos cuando quieras.",
+    "pt": "Capítulos guardados para ouvir offline. Pode voltar a transferi-los a qualquer momento."
+  },
+  "spaceClearAudio": {"en": "Clear audio downloads", "fr": "Supprimer les téléchargements audio", "it": "Elimina i download audio", "ro": "Șterge descărcările audio", "sw": "Futa vipakuliwa vya sauti", "tl": "I-clear ang mga audio download",
+    "es": "Borrar descargas de audio",
+    "pt": "Limpar downloads de áudio"
+  },
+  "spaceClearAudioTitle": {"en": "Clear audio downloads?", "fr": "Supprimer les téléchargements audio ?", "it": "Eliminare i download audio?", "ro": "Ștergi descărcările audio?", "sw": "Ungependa kufuta vipakuliwa vya sauti?", "tl": "I-clear ang mga audio download?",
+    "es": "¿Borrar las descargas de audio?",
+    "pt": "Limpar os downloads de áudio?"
+  },
+  "spaceClearAudioBody": {"en": "Saved chapters will be removed from this device. You can download them again at any time.", "fr": "Les chapitres enregistrés seront retirés de cet appareil. Vous pourrez les télécharger à nouveau.", "it": "I capitoli salvati verranno rimossi da questo dispositivo. Puoi scaricarli di nuovo in qualsiasi momento.", "ro": "Capitolele salvate vor fi eliminate de pe acest dispozitiv. Le poți descărca din nou oricând.", "sw": "Sura zilizohifadhiwa zitaondolewa kwenye kifaa hiki. Unaweza kuzipakua tena wakati wowote.", "tl": "Tatanggalin sa device na ito ang mga naka-save na kabanata. Maaari mong i-download muli anumang oras.",
+    "es": "Los capítulos guardados se eliminarán de este dispositivo. Puedes descargarlos de nuevo cuando quieras.",
+    "pt": "Os capítulos guardados serão removidos deste dispositivo. Pode transferi-los novamente quando quiser."
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../services/audio_verse_timing.dart';
@@ -224,5 +225,7 @@ class _VerseBarPainter extends CustomPainter {
       oldDelegate.activeColor != activeColor ||
       oldDelegate.trackColor != trackColor ||
       oldDelegate.thumbFill != thumbFill ||
-      oldDelegate.ticks.length != ticks.length;
+      // The values, not just the count: re-syncing a chapter keeps the same
+      // number of verses but moves every tick.
+      !listEquals(oldDelegate.ticks, ticks);
 }

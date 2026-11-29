@@ -180,6 +180,104 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountDeletingAccount => 'Suppression du compte…';
 
   @override
+  String get audioUnavailable => 'Aucun enregistrement pour ce chapitre';
+
+  @override
+  String get audioNetworkError =>
+      'Impossible de charger l\'audio. Vérifiez votre connexion.';
+
+  @override
+  String get audioSpeed => 'Vitesse de lecture';
+
+  @override
+  String get audioOffline => 'Enregistré sur cet appareil';
+
+  @override
+  String get audioDownload => 'Télécharger le chapitre';
+
+  @override
+  String get audioClearDownloads => 'Supprimer les téléchargements';
+
+  @override
+  String get audioStreamNote =>
+      'Diffusé pendant l\'écoute · ~1 Mo par chapitre';
+
+  @override
+  String get audioListen => 'Écouter';
+
+  @override
+  String get audioPlay => 'Lire';
+
+  @override
+  String get audioPause => 'Pause';
+
+  @override
+  String audioNowPlaying(Object verse) {
+    return 'Verset $verse';
+  }
+
+  @override
+  String get audioFollow => 'Défiler avec l\'audio';
+
+  @override
+  String get audioFollowPaused => 'Défilement en pause';
+
+  @override
+  String get audioBackToVerse => 'Revenir au verset en cours';
+
+  @override
+  String get audioSleepTimer => 'Minuteur';
+
+  @override
+  String get audioSleepOff => 'Minuteur désactivé';
+
+  @override
+  String audioSleepRemaining(Object time) {
+    return 'Encore $time';
+  }
+
+  @override
+  String get audioDownloadBook => 'Télécharger ce livre';
+
+  @override
+  String audioBookDownloading(Object done, Object total) {
+    return '$done chapitres sur $total';
+  }
+
+  @override
+  String get audioListenInWeb => 'Lire en parallèle en WEB';
+
+  @override
+  String get audioSyncApprox =>
+      'La synchronisation est estimée. Touchez un verset pour la corriger.';
+
+  @override
+  String get audioPlayFromVerse => 'Lire depuis ce verset';
+
+  @override
+  String get audioAdvanceTitle => 'À la fin d\'un chapitre';
+
+  @override
+  String get audioAdvanceChapter => 'Continuer la lecture';
+
+  @override
+  String get audioAdvanceBook => 'Arrêter à la fin du livre';
+
+  @override
+  String get audioAdvanceOff => 'Arrêter à la fin du chapitre';
+
+  @override
+  String get audioAnchorFromHere => 'Synchroniser l\'audio à partir d\'ici';
+
+  @override
+  String get audioContinueListening => 'Continuer l\'écoute';
+
+  @override
+  String audioPausedAt(Object time) {
+    return 'En pause à $time';
+  }
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override
@@ -1261,6 +1359,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String get todayVotdArchiveExplore => 'Explorez les versets des jours passés';
 
   @override
+  String get plansSearchHint => 'Rechercher des plans';
+
+  @override
+  String get plansFilterAll => 'Tous';
+
+  @override
+  String get plansFilterShort => 'Court';
+
+  @override
+  String get plansFilterYear => 'Un an';
+
+  @override
+  String get plansNoMatches => 'Aucun plan ne correspond à votre recherche.';
+
+  @override
+  String plansEndsOn(String date) {
+    return 'Se termine le $date';
+  }
+
+  @override
+  String plansReadOn(String date) {
+    return 'Lu le $date';
+  }
+
+  @override
   String get readActionBookmark => 'Signet';
 
   @override
@@ -2179,11 +2302,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une douce lumière animée derrière le texte';
 
   @override
-  String settingsThemeDailyToday(String theme) {
-    return 'Aujourd’hui : $theme';
-  }
-
-  @override
   String get settingsThemeGroupFoundations => 'FONDEMENTS';
 
   @override
@@ -2397,6 +2515,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String settingsDayAtTime(String day, String time) {
     return '$day à $time';
+  }
+
+  @override
+  String settingsThemeDailyToday(String theme) {
+    return 'Aujourd’hui : $theme';
   }
 
   @override
@@ -2993,6 +3116,23 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get welcomeBackBody =>
       'Connectez-vous pour retrouver vos surlignages, notes, signets et plans de lecture.';
+
+  @override
+  String get spaceAudioDownloads => 'Téléchargements audio';
+
+  @override
+  String get spaceAudioExplain =>
+      'Chapitres enregistrés pour l\'écoute hors ligne. Vous pouvez les retélécharger à tout moment.';
+
+  @override
+  String get spaceClearAudio => 'Supprimer les téléchargements audio';
+
+  @override
+  String get spaceClearAudioTitle => 'Supprimer les téléchargements audio ?';
+
+  @override
+  String get spaceClearAudioBody =>
+      'Les chapitres enregistrés seront retirés de cet appareil. Vous pourrez les télécharger à nouveau.';
 
   @override
   String get stateLoading => 'Chargement';
@@ -4298,119 +4438,4 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Guide mes pas dans l\'espérance et la paix, confiant en tes promesses fidèles.';
-
-  @override
-  String get audioUnavailable => 'Aucun enregistrement pour ce chapitre';
-
-  @override
-  String get audioNetworkError =>
-      'Impossible de charger l\'audio. Vérifiez votre connexion.';
-
-  @override
-  String get audioSpeed => 'Vitesse de lecture';
-
-  @override
-  String get audioOffline => 'Enregistré sur cet appareil';
-
-  @override
-  String get audioDownload => 'Télécharger le chapitre';
-
-  @override
-  String get audioClearDownloads => 'Supprimer les téléchargements';
-
-  @override
-  String get audioStreamNote =>
-      'Diffusé pendant l\'écoute · ~1 Mo par chapitre';
-
-  @override
-  String get audioListen => 'Écouter';
-
-  @override
-  String get audioPlay => 'Lire';
-
-  @override
-  String get audioPause => 'Pause';
-
-  @override
-  String audioNowPlaying(Object verse) {
-    return 'Verset $verse';
-  }
-
-  @override
-  String get audioFollow => 'Défiler avec l\'audio';
-
-  @override
-  String get audioFollowPaused => 'Défilement en pause';
-
-  @override
-  String get audioBackToVerse => 'Revenir au verset en cours';
-
-  @override
-  String get audioSleepTimer => 'Minuteur';
-
-  @override
-  String get audioSleepOff => 'Minuteur désactivé';
-
-  @override
-  String audioSleepRemaining(Object time) {
-    return 'Encore $time';
-  }
-
-  @override
-  String get audioDownloadBook => 'Télécharger ce livre';
-
-  @override
-  String audioBookDownloading(Object done, Object total) {
-    return '$done chapitres sur $total';
-  }
-
-  @override
-  String get audioListenInWeb => 'Lire en parallèle en WEB';
-
-  @override
-  String get audioSyncApprox =>
-      'La synchronisation est estimée. Touchez un verset pour la corriger.';
-
-  @override
-  String get audioPlayFromVerse => 'Lire depuis ce verset';
-
-  @override
-  String get audioAdvanceTitle => 'À la fin d\'un chapitre';
-
-  @override
-  String get audioAdvanceChapter => 'Continuer la lecture';
-
-  @override
-  String get audioAdvanceBook => 'Arrêter à la fin du livre';
-
-  @override
-  String get audioAdvanceOff => 'Arrêter à la fin du chapitre';
-
-  @override
-  String get audioAnchorFromHere => 'Synchroniser l\'audio à partir d\'ici';
-
-  @override
-  String get audioContinueListening => 'Continuer l\'écoute';
-
-  @override
-  String audioPausedAt(Object time) {
-    return 'En pause à $time';
-  }
-
-  @override
-  String get spaceAudioDownloads => 'Téléchargements audio';
-
-  @override
-  String get spaceAudioExplain =>
-      'Chapitres enregistrés pour l\'écoute hors ligne. Vous pouvez les retélécharger à tout moment.';
-
-  @override
-  String get spaceClearAudio => 'Supprimer les téléchargements audio';
-
-  @override
-  String get spaceClearAudioTitle => 'Supprimer les téléchargements audio ?';
-
-  @override
-  String get spaceClearAudioBody =>
-      'Les chapitres enregistrés seront retirés de cet appareil. Vous pourrez les télécharger à nouveau.';
 }

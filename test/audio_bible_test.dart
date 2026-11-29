@@ -65,6 +65,17 @@ void main() {
       );
       expect(AudioBibleService.chapterCount('song of solomon'), 8);
       expect(AudioBibleService.chapterCount('Judas'), isNull);
+      // Everything that compares book names has to agree on the app's spelling,
+      // or one book becomes two: no timeline, no reader page, two downloads.
+      expect(AudioBibleService.appBookName('Song of Songs'), 'Song of Solomon');
+      expect(
+          AudioBibleService.appBookName('Song of Solomon'), 'Song of Solomon');
+      expect(AudioBibleService.appBookName('psalm'), 'Psalms');
+      expect(AudioBibleService.appBookName('Genesis'), 'Genesis');
+      expect(AudioBibleService.appBookName('Judas'), 'Judas');
+      // Advancing out of Ecclesiastes lands on the name the reader knows.
+      expect(AudioBibleService.next('Ecclesiastes', 12),
+          const AudioChapterRef('Song of Solomon', 1));
       expect(AudioBibleService.urlFor('Genesis', 0), isNull);
       expect(AudioBibleService.urlFor('Genesis', 51), isNull);
     });
@@ -252,6 +263,57 @@ void main() {
       expect(await tight.has('Genesis:3'), isTrue);
       expect(await tight.has('Genesis:1'), isFalse,
           reason: 'space is reserved before the first byte arrives');
+      expect(await tight.totalBytes(), lessThanOrEqualTo(tight.maxBytes));
+    });
+
+    test('counts and evicts a partial download the OS left behind', () async {
+      final tight = AudioCacheService(temp, maxBytes: 2 * 1024 * 1024);
+      final finished = await tight.fileFor('Genesis:1');
+      await finished.writeAsBytes(List<int>.filled(1024 * 1024, 0));
+      finished.setLastModifiedSync(DateTime(2021, 1, 1));
+
+      // A download killed mid-write: a megabyte no chapter file accounts for.
+      final leftover = File('${finished.path}.part');
+      await leftover.writeAsBytes(List<int>.filled(1024 * 1024, 0));
+      leftover.setLastModifiedSync(DateTime(2020, 1, 1));
+
+      expect(await tight.totalBytes(), 2 * 1024 * 1024,
+          reason: 'a partial file is stored bytes too');
+
+      final chunks = Stream<List<int>>.fromIterable([
+        List<int>.filled(1024 * 1024, 0),
+      ]);
+      await tight.storeStream('Genesis:2', chunks, totalBytes: 1024 * 1024);
+
+      expect(await leftover.exists(), isFalse,
+          reason: 'the stale partial is the first thing evicted');
+      expect(await tight.has('Genesis:1'), isTrue);
+      expect(await tight.has('Genesis:2'), isTrue);
+    });
+
+    test('a download never evicts the chapter that is playing', () async {
+      final tight = AudioCacheService(temp, maxBytes: 2 * 1024 * 1024);
+      final playing = await tight.fileFor('Genesis:1');
+      await playing.writeAsBytes(List<int>.filled(1024 * 1024, 0));
+      playing.setLastModifiedSync(DateTime(2020, 1, 1));
+      final other = await tight.fileFor('Genesis:2');
+      await other.writeAsBytes(List<int>.filled(1024 * 1024, 0));
+      other.setLastModifiedSync(DateTime(2021, 1, 1));
+
+      final chunks = Stream<List<int>>.fromIterable([
+        List<int>.filled(1024 * 1024, 0),
+      ]);
+      await tight.storeStream(
+        'Genesis:3',
+        chunks,
+        totalBytes: 1024 * 1024,
+        protect: {'Genesis:1'},
+      );
+
+      expect(await tight.has('Genesis:1'), isTrue,
+          reason: 'the oldest chapter is the one playing, and it stays');
+      expect(await tight.has('Genesis:3'), isTrue);
+      expect(await tight.has('Genesis:2'), isFalse);
       expect(await tight.totalBytes(), lessThanOrEqualTo(tight.maxBytes));
     });
 

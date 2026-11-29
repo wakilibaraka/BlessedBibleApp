@@ -622,5 +622,33 @@
   "todayVotdArchiveExplore": {"en": "Explore your past daily verses", "fr": "Explorez les versets des jours passés", "it": "Esplora i versetti dei giorni passati", "ro": "Explorează versetele zilelor trecute", "sw": "Chunguza mistari ya siku zilizopita", "tl": "Tuklasin ang mga nakaraang talata",
     "es": "Explora tus versículos diarios anteriores",
     "pt": "Explore os seus versículos diários anteriores"
+  },
+  "plansSearchHint": {"en": "Search plans", "fr": "Rechercher des plans", "it": "Cerca piani", "ro": "Caută planuri", "sw": "Tafuta mipango", "tl": "Maghanap ng mga plano",
+    "es": "Buscar planes",
+    "pt": "Buscar planos"
+  },
+  "plansFilterAll": {"en": "All", "fr": "Tous", "it": "Tutti", "ro": "Toate", "sw": "Zote", "tl": "Lahat",
+    "es": "Todos",
+    "pt": "Todos"
+  },
+  "plansFilterShort": {"en": "Short", "fr": "Court", "it": "Breve", "ro": "Scurt", "sw": "Fupi", "tl": "Maikli",
+    "es": "Corto",
+    "pt": "Curto"
+  },
+  "plansFilterYear": {"en": "One year", "fr": "Un an", "it": "Un anno", "ro": "Un an", "sw": "Mwaka mmoja", "tl": "Isang taon",
+    "es": "Un año",
+    "pt": "Um ano"
+  },
+  "plansNoMatches": {"en": "No plans match your search.", "fr": "Aucun plan ne correspond à votre recherche.", "it": "Nessun piano corrisponde alla ricerca.", "ro": "Niciun plan nu corespunde căutării.", "sw": "Hakuna mpango unaolingana na utafutaji wako.", "tl": "Walang planong tugma sa iyong paghahanap.",
+    "es": "Ningún plan coincide con tu búsqueda.",
+    "pt": "Nenhum plano corresponde à sua busca."
+  },
+  "plansEndsOn": {"en": "Ends {date}", "fr": "Se termine le {date}", "it": "Termina il {date}", "ro": "Se încheie pe {date}", "sw": "Inaisha {date}", "tl": "Matatapos sa {date}", "@": {"placeholders": {"date": {"type": "String"}}},
+    "es": "Termina el {date}",
+    "pt": "Termina em {date}"
+  },
+  "plansReadOn": {"en": "Read {date}", "fr": "Lu le {date}", "it": "Letto il {date}", "ro": "Citit pe {date}", "sw": "Ilisomwa {date}", "tl": "Binasa noong {date}", "@": {"placeholders": {"date": {"type": "String"}}},
+    "es": "Leído el {date}",
+    "pt": "Lido em {date}"
   }
 }

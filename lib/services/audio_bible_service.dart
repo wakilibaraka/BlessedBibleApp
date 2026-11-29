@@ -139,6 +139,23 @@ class AudioBibleService {
     'revelations': 'Revelation',
   };
 
+  /// The name the app itself uses, so a book from the recording and a book
+  /// from the reader compare equal.
+  ///
+  /// The app calls one book "Song of Solomon" and the recording calls it
+  /// "Song of Songs"; every other book matches. Anywhere the two spellings
+  /// meet without this, one book becomes two: no verse timeline, no reader
+  /// page to follow, and a second copy of every downloaded chapter.
+  static String appBookName(String bookName) {
+    final source = sourceFor(bookName);
+    final name = source?.bookName ?? bookName.trim();
+    return _appNames[name] ?? name;
+  }
+
+  static const Map<String, String> _appNames = {
+    'Song of Songs': 'Song of Solomon',
+  };
+
   static AudioBookSource? sourceFor(String bookName) {
     final key = bookName.trim().toLowerCase();
     final resolved = _aliases[key] ?? bookName.trim();
@@ -172,26 +189,30 @@ class AudioBibleService {
       source.folder.split('_').first;
 
   /// The next chapter in reading order, or null at Revelation 22.
+  ///
+  /// The returned book name is the app's spelling ([appBookName]), so moving
+  /// out of Ecclesiastes lands on the reader's "Song of Solomon" and not on
+  /// the recording's "Song of Songs".
   static AudioChapterRef? next(String bookName, int chapter) {
     final source = sourceFor(bookName);
     if (source == null) return null;
     if (chapter < source.chapters) {
-      return AudioChapterRef(source.bookName, chapter + 1);
+      return AudioChapterRef(appBookName(bookName), chapter + 1);
     }
     final index = books.indexOf(source);
     if (index < 0 || index == books.length - 1) return null;
-    return AudioChapterRef(books[index + 1].bookName, 1);
+    return AudioChapterRef(appBookName(books[index + 1].bookName), 1);
   }
 
   /// The previous chapter in reading order, or null at Genesis 1.
   static AudioChapterRef? previous(String bookName, int chapter) {
     final source = sourceFor(bookName);
     if (source == null) return null;
-    if (chapter > 1) return AudioChapterRef(source.bookName, chapter - 1);
+    if (chapter > 1) return AudioChapterRef(appBookName(bookName), chapter - 1);
     final index = books.indexOf(source);
     if (index <= 0) return null;
     final before = books[index - 1];
-    return AudioChapterRef(before.bookName, before.chapters);
+    return AudioChapterRef(appBookName(before.bookName), before.chapters);
   }
 
   /// The chapter a completion event should move to, or null when this event
@@ -213,7 +234,9 @@ class AudioBibleService {
     if (target == null) return null;
     if (mode == AudioAdvanceMode.book) {
       final source = sourceFor(book);
-      if (source == null || target.bookName != source.bookName) return null;
+      // Compared through sourceFor, because the target carries the app's
+      // spelling and the source the recording's.
+      if (source == null || sourceFor(target.bookName) != source) return null;
     }
     return target;
   }

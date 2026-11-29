@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../../data/localized_book_names.dart';
+import '../../services/audio_bible_service.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:flutter/rendering.dart';
@@ -603,8 +604,11 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     final chapter = audio.chapter;
     if (book == null || chapter == null) return -1;
     final flatChapters = ref.read(flatChaptersProvider);
+    // Both sides in the app's spelling, so the recording's "Song of Songs"
+    // still finds the reader's "Song of Solomon" page.
+    final wanted = AudioBibleService.appBookName(book).toLowerCase();
     return flatChapters.indexWhere((fc) =>
-        fc.book.name.toLowerCase() == book.toLowerCase() &&
+        AudioBibleService.appBookName(fc.book.name).toLowerCase() == wanted &&
         fc.chapter.number == chapter);
   }
 

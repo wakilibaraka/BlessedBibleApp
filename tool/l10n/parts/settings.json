@@ -2618,5 +2618,9 @@
  ,
    "es": "{day} at {time}",
    "pt": "{day} at {time}"
- }
+ },
+  "settingsThemeDailyToday": {"en": "Today: {theme}", "fr": "Aujourd’hui : {theme}", "it": "Oggi: {theme}", "ro": "Astăzi: {theme}", "sw": "Leo: {theme}", "tl": "Ngayon: {theme}", "@": {"description": "Chip on the Daily rotation option naming the theme shown today.", "placeholders": {"theme": {"type": "String"}}},
+    "es": "Hoy: {theme}",
+    "pt": "Hoje: {theme}"
+  }
 }

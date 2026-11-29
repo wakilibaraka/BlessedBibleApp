@@ -398,6 +398,180 @@ abstract class AppLocalizations {
   /// **'Deleting account…'**
   String get accountDeletingAccount;
 
+  /// No description provided for @audioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No recording for this chapter'**
+  String get audioUnavailable;
+
+  /// No description provided for @audioNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the audio. Check your connection.'**
+  String get audioNetworkError;
+
+  /// No description provided for @audioSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get audioSpeed;
+
+  /// No description provided for @audioOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device'**
+  String get audioOffline;
+
+  /// No description provided for @audioDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download chapter'**
+  String get audioDownload;
+
+  /// No description provided for @audioClearDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear downloads'**
+  String get audioClearDownloads;
+
+  /// No description provided for @audioStreamNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Streams while you listen · about 1 MB a chapter'**
+  String get audioStreamNote;
+
+  /// No description provided for @audioListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get audioListen;
+
+  /// No description provided for @audioPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get audioPlay;
+
+  /// No description provided for @audioPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get audioPause;
+
+  /// No description provided for @audioNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse {verse}'**
+  String audioNowPlaying(Object verse);
+
+  /// No description provided for @audioFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll with the audio'**
+  String get audioFollow;
+
+  /// No description provided for @audioFollowPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll paused'**
+  String get audioFollowPaused;
+
+  /// No description provided for @audioBackToVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the playing verse'**
+  String get audioBackToVerse;
+
+  /// No description provided for @audioSleepTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get audioSleepTimer;
+
+  /// No description provided for @audioSleepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer off'**
+  String get audioSleepOff;
+
+  /// No description provided for @audioSleepRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String audioSleepRemaining(Object time);
+
+  /// No description provided for @audioDownloadBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Download this book'**
+  String get audioDownloadBook;
+
+  /// No description provided for @audioBookDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} chapters'**
+  String audioBookDownloading(Object done, Object total);
+
+  /// No description provided for @audioListenInWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Read along in WEB'**
+  String get audioListenInWeb;
+
+  /// No description provided for @audioSyncApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse sync is estimated. Tap a verse to correct it.'**
+  String get audioSyncApprox;
+
+  /// No description provided for @audioPlayFromVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from this verse'**
+  String get audioPlayFromVerse;
+
+  /// No description provided for @audioAdvanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When a chapter ends'**
+  String get audioAdvanceTitle;
+
+  /// No description provided for @audioAdvanceChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep playing'**
+  String get audioAdvanceChapter;
+
+  /// No description provided for @audioAdvanceBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at the end of the book'**
+  String get audioAdvanceBook;
+
+  /// No description provided for @audioAdvanceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at the end of the chapter'**
+  String get audioAdvanceOff;
+
+  /// No description provided for @audioAnchorFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync the audio from here'**
+  String get audioAnchorFromHere;
+
+  /// No description provided for @audioContinueListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening'**
+  String get audioContinueListening;
+
+  /// No description provided for @audioPausedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused at {time}'**
+  String audioPausedAt(Object time);
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
@@ -743,7 +917,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingThemeDailyDesc.
   ///
   /// In en, this message translates to:
-  /// **'A new theme each day, light or dark to match your phone'**
+  /// **'Changes daily to reflect the rich themes of Scripture'**
   String get onboardingThemeDailyDesc;
 
   /// No description provided for @onboardingFontFamily.
@@ -2011,6 +2185,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Explore your past daily verses'**
   String get todayVotdArchiveExplore;
+
+  /// No description provided for @plansSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search plans'**
+  String get plansSearchHint;
+
+  /// No description provided for @plansFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get plansFilterAll;
+
+  /// No description provided for @plansFilterShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get plansFilterShort;
+
+  /// No description provided for @plansFilterYear.
+  ///
+  /// In en, this message translates to:
+  /// **'One year'**
+  String get plansFilterYear;
+
+  /// No description provided for @plansNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans match your search.'**
+  String get plansNoMatches;
+
+  /// No description provided for @plansEndsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String plansEndsOn(String date);
+
+  /// No description provided for @plansReadOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {date}'**
+  String plansReadOn(String date);
 
   /// No description provided for @readActionBookmark.
   ///
@@ -3644,12 +3860,6 @@ abstract class AppLocalizations {
   /// **'Renders a subtle animated light behind the reader'**
   String get settingsBackgroundGlowSubtitle;
 
-  /// Chip on the Daily rotation option naming the theme shown today.
-  ///
-  /// In en, this message translates to:
-  /// **'Today: {theme}'**
-  String settingsThemeDailyToday(String theme);
-
   /// No description provided for @settingsThemeGroupFoundations.
   ///
   /// In en, this message translates to:
@@ -4063,6 +4273,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{day} at {time}'**
   String settingsDayAtTime(String day, String time);
+
+  /// Chip on the Daily rotation option naming the theme shown today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {theme}'**
+  String settingsThemeDailyToday(String theme);
 
   /// No description provided for @spaceTitle.
   ///
@@ -5143,6 +5359,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in to bring back your highlights, notes, bookmarks and reading plans.'**
   String get welcomeBackBody;
+
+  /// No description provided for @spaceAudioDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio downloads'**
+  String get spaceAudioDownloads;
+
+  /// No description provided for @spaceAudioExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters saved for offline listening. You can download them again at any time.'**
+  String get spaceAudioExplain;
+
+  /// No description provided for @spaceClearAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear audio downloads'**
+  String get spaceClearAudio;
+
+  /// No description provided for @spaceClearAudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear audio downloads?'**
+  String get spaceClearAudioTitle;
+
+  /// No description provided for @spaceClearAudioBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved chapters will be removed from this device. You can download them again at any time.'**
+  String get spaceClearAudioBody;
 
   /// No description provided for @stateLoading.
   ///
@@ -7298,210 +7544,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guide my steps in hope and peace, trusting in Your faithful promises.'**
   String get miscPrayerGuide;
-
-  /// No description provided for @audioUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'No recording for this chapter'**
-  String get audioUnavailable;
-
-  /// No description provided for @audioNetworkError.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load the audio. Check your connection.'**
-  String get audioNetworkError;
-
-  /// No description provided for @audioSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Playback speed'**
-  String get audioSpeed;
-
-  /// No description provided for @audioOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved on this device'**
-  String get audioOffline;
-
-  /// No description provided for @audioDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Download chapter'**
-  String get audioDownload;
-
-  /// No description provided for @audioClearDownloads.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear downloads'**
-  String get audioClearDownloads;
-
-  /// No description provided for @audioStreamNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Streams while you listen · about 1 MB a chapter'**
-  String get audioStreamNote;
-
-  /// No description provided for @audioListen.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen'**
-  String get audioListen;
-
-  /// No description provided for @audioPlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Play'**
-  String get audioPlay;
-
-  /// No description provided for @audioPause.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause'**
-  String get audioPause;
-
-  /// No description provided for @audioNowPlaying.
-  ///
-  /// In en, this message translates to:
-  /// **'Verse {verse}'**
-  String audioNowPlaying(Object verse);
-
-  /// No description provided for @audioFollow.
-  ///
-  /// In en, this message translates to:
-  /// **'Scroll with the audio'**
-  String get audioFollow;
-
-  /// No description provided for @audioFollowPaused.
-  ///
-  /// In en, this message translates to:
-  /// **'Scroll paused'**
-  String get audioFollowPaused;
-
-  /// No description provided for @audioBackToVerse.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to the playing verse'**
-  String get audioBackToVerse;
-
-  /// No description provided for @audioSleepTimer.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep timer'**
-  String get audioSleepTimer;
-
-  /// No description provided for @audioSleepOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep timer off'**
-  String get audioSleepOff;
-
-  /// No description provided for @audioSleepRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} left'**
-  String audioSleepRemaining(Object time);
-
-  /// No description provided for @audioDownloadBook.
-  ///
-  /// In en, this message translates to:
-  /// **'Download this book'**
-  String get audioDownloadBook;
-
-  /// No description provided for @audioBookDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total} chapters'**
-  String audioBookDownloading(Object done, Object total);
-
-  /// No description provided for @audioListenInWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Read along in WEB'**
-  String get audioListenInWeb;
-
-  /// No description provided for @audioSyncApprox.
-  ///
-  /// In en, this message translates to:
-  /// **'Verse sync is estimated. Tap a verse to correct it.'**
-  String get audioSyncApprox;
-
-  /// No description provided for @audioPlayFromVerse.
-  ///
-  /// In en, this message translates to:
-  /// **'Play from this verse'**
-  String get audioPlayFromVerse;
-
-  /// No description provided for @audioAdvanceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'When a chapter ends'**
-  String get audioAdvanceTitle;
-
-  /// No description provided for @audioAdvanceChapter.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep playing'**
-  String get audioAdvanceChapter;
-
-  /// No description provided for @audioAdvanceBook.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop at the end of the book'**
-  String get audioAdvanceBook;
-
-  /// No description provided for @audioAdvanceOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop at the end of the chapter'**
-  String get audioAdvanceOff;
-
-  /// No description provided for @audioAnchorFromHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync the audio from here'**
-  String get audioAnchorFromHere;
-
-  /// No description provided for @audioContinueListening.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue listening'**
-  String get audioContinueListening;
-
-  /// No description provided for @audioPausedAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Paused at {time}'**
-  String audioPausedAt(Object time);
-
-  /// No description provided for @spaceAudioDownloads.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio downloads'**
-  String get spaceAudioDownloads;
-
-  /// No description provided for @spaceAudioExplain.
-  ///
-  /// In en, this message translates to:
-  /// **'Chapters saved for offline listening. You can download them again at any time.'**
-  String get spaceAudioExplain;
-
-  /// No description provided for @spaceClearAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear audio downloads'**
-  String get spaceClearAudio;
-
-  /// No description provided for @spaceClearAudioTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear audio downloads?'**
-  String get spaceClearAudioTitle;
-
-  /// No description provided for @spaceClearAudioBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved chapters will be removed from this device. You can download them again at any time.'**
-  String get spaceClearAudioBody;
 }
 
 class _AppLocalizationsDelegate

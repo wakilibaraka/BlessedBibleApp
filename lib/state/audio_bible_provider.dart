@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
@@ -144,6 +145,20 @@ class AudioBibleState {
 /// One player for the whole app, so a chapter keeps playing while the reader
 /// scrolls or the sheet is dismissed.
 class AudioBibleNotifier extends Notifier<AudioBibleState> {
+  AudioBibleNotifier({
+    this.cacheOverride,
+    this.clientFactory,
+    this.verseLoader,
+  });
+
+  /// Test seams. The platform player, the network and the verse source are
+  /// the three things a unit test cannot provide; production leaves them all
+  /// null and the real ones are used.
+  final AudioCacheService? cacheOverride;
+  final http.Client Function()? clientFactory;
+  final Future<List<AudioVerseText>> Function(String book, int chapter)?
+      verseLoader;
+
   static const _followKey = 'audio_follow_audio';
   static const _advanceKey = 'audio_advance_mode';
 
@@ -169,7 +184,20 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   String? _timelineChapterId;
   List<AudioVerseText> _timelineVerses = const [];
   Duration? _timelineDuration;
-  bool _timelineLoading = false;
+
+  /// The chapter whose timeline is being read right now. A load for a
+  /// different chapter still starts: opening the next chapter while the
+  /// previous one's verses were still being read used to drop the new load
+  /// and leave that chapter without read-along until it was reopened.
+  String? _timelineLoadingFor;
+
+  /// Chapters with a download in flight. Both download paths write the same
+  /// `<chapter>.mp3.part`, so one chapter may only be written by one of them.
+  final Set<String> _downloadsInFlight = {};
+
+  /// The chapter id the player really holds. Playback after a failed load
+  /// must not fall back to whatever was loaded before.
+  String? _loadedChapterId;
 
   /// Corrections the listener made by tapping the verse they can hear, kept
   /// per chapter so scrubbing back to it keeps the correction.
@@ -287,10 +315,17 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     final existing = _cache;
     if (existing != null) return existing;
     // One definition of where chapters live, shared with Settings → Storage.
-    final cache = await AudioCacheService.openDefault();
+    final cache = cacheOverride ?? await AudioCacheService.openDefault();
     _cache = cache;
     return cache;
   }
+
+  http.Client _newClient() => (clientFactory ?? http.Client.new)();
+
+  /// Chapters the player is holding, which the cache must not evict.
+  Set<String> get _playingChapterIds => state.isCurrentChapter
+      ? {AudioBibleService.chapterId(state.book!, state.chapter!)}
+      : const {};
 
   /// Remembers the chapter and position for Home's Continue listening card.
   void _recordLastPlayed(String book, int chapter, Duration position) {
@@ -320,9 +355,15 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   /// pack cannot be opened for any reason.
   Future<List<AudioVerseText>> _versesForTiming(
       String book, int chapter) async {
+    final loader = verseLoader;
+    if (loader != null) return loader(book, chapter);
     final books = ref.read(bibleProvider).books;
+    // Compared in the app's spelling: the recording calls the app's "Song of
+    // Solomon" "Song of Songs", and a plain string compare finds no book and
+    // silently switches read-along off for it.
+    final wanted = AudioBibleService.appBookName(book).toLowerCase();
     final index = books.indexWhere((b) =>
-        b.name.toLowerCase() == book.trim().toLowerCase() ||
+        AudioBibleService.appBookName(b.name).toLowerCase() == wanted ||
         b.abbreviation.toLowerCase() == book.trim().toLowerCase());
     if (index < 0) return const [];
     final bookNumber = index + 1;
@@ -371,10 +412,12 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   }
 
   Future<void> _loadTimeline(String book, int chapter) async {
-    if (_timelineLoading) return;
-    _timelineLoading = true;
+    final id = AudioBibleService.chapterId(book, chapter);
+    // Only this chapter is already loading; another one is a different load
+    // that must not be dropped on the floor.
+    if (_timelineLoadingFor == id) return;
+    _timelineLoadingFor = id;
     try {
-      final id = AudioBibleService.chapterId(book, chapter);
       final verses = await _versesForTiming(book, chapter);
       if (verses.isEmpty) return;
       if (state.book != book || state.chapter != chapter) return;
@@ -386,7 +429,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       _timelineVerses = verses;
       _applyTimeline();
     } finally {
-      _timelineLoading = false;
+      if (_timelineLoadingFor == id) _timelineLoadingFor = null;
     }
   }
 
@@ -446,11 +489,14 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     int? startAtVerse,
     Duration? startAt,
   }) async {
+    // One spelling everywhere: a chapter opened by the recording's name is the
+    // same chapter, cache file and reader page as one opened by the app's.
+    final bookName = AudioBibleService.appBookName(book);
     _pendingStartVerse = startAtVerse;
-    final url = AudioBibleService.urlFor(book, chapter);
+    final url = AudioBibleService.urlFor(bookName, chapter);
     if (url == null) {
       state = state.copyWith(
-        book: book,
+        book: bookName,
         chapter: chapter,
         playing: false,
         buffering: false,
@@ -469,8 +515,9 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     _timelineChapterId = null;
     _timelineVerses = const [];
     _timelineDuration = null;
+    _loadedChapterId = null;
     state = state.copyWith(
-      book: book,
+      book: bookName,
       chapter: chapter,
       playing: false,
       buffering: true,
@@ -482,14 +529,14 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     );
 
     final cache = await _ensureCache();
-    final id = AudioBibleService.chapterId(book, chapter);
+    final id = AudioBibleService.chapterId(bookName, chapter);
     final file = await cache.fileFor(id);
     try {
       final player = _audio;
       // The media item is what the lock screen and notification show.
       final mediaItem = MediaItem(
         id: id,
-        title: '$book $chapter',
+        title: '$bookName $chapter',
         album: 'World English Bible',
         artist: 'Read by David Williams',
       );
@@ -502,6 +549,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
           AudioSource.uri(Uri.parse(url), tag: mediaItem),
         );
       }
+      _loadedChapterId = id;
       // Resuming from Home lands where the listener left off.
       if (startAt != null && startAt > Duration.zero) {
         await player.seek(startAt);
@@ -510,6 +558,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       if (autoplay) await player.play();
       state = state.copyWith(downloaded: await file.exists());
     } catch (_) {
+      _loadedChapterId = null;
       state = state.copyWith(
         buffering: false,
         playing: false,
@@ -517,23 +566,39 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       );
     }
     await _refreshCacheInfo();
-    _recordLastPlayed(book, chapter, startAt ?? Duration.zero);
+    _recordLastPlayed(bookName, chapter, startAt ?? Duration.zero);
     // Read-along needs the text; it is fetched alongside playback so a slow
     // database never delays the sound.
-    unawaited(_loadTimeline(book, chapter));
+    unawaited(_loadTimeline(bookName, chapter));
   }
 
   Future<void> toggle() async {
-    final player = _audio;
     if (!state.isCurrentChapter) return;
-    if (state.playing) {
-      await player.pause();
-      // Pausing is a natural resume point; write it immediately.
-      if (state.isCurrentChapter) {
-        _recordLastPlayed(state.book!, state.chapter!, state.position);
+    final book = state.book!;
+    final chapter = state.chapter!;
+    // A chapter that never finished loading is not what the player holds, so
+    // play would resume the previous chapter under this label. Load it again
+    // instead, which is also what the listener is asking for.
+    if (_loadedChapterId != AudioBibleService.chapterId(book, chapter)) {
+      await openChapter(book, chapter);
+      return;
+    }
+    final player = _audio;
+    try {
+      if (state.playing) {
+        await player.pause();
+        // Pausing is a natural resume point; write it immediately.
+        _recordLastPlayed(book, chapter, state.position);
+      } else {
+        await player.play();
       }
-    } else {
-      await player.play();
+    } catch (_) {
+      // A player error must not escape an unawaited button callback.
+      state = state.copyWith(
+        playing: false,
+        buffering: false,
+        failure: AudioFailure.network,
+      );
     }
   }
 
@@ -707,21 +772,25 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       return;
     }
     final id = AudioBibleService.chapterId(book, chapter);
+    if (_downloadsInFlight.contains(id)) return;
     final cache = await _ensureCache();
-    state = state.copyWith(downloadProgress: 0, failure: null);
+    _downloadsInFlight.add(id);
+    // 0.0, not 0: copyWith casts to double? and an int literal throws there.
+    state = state.copyWith(downloadProgress: 0.0, failure: null);
 
-    final client = http.Client();
+    final client = _newClient();
     try {
       final response = await client.send(http.Request('GET', Uri.parse(url)));
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
       }
       // The cache enforces the cap itself, including when the server sends
-      // no Content-Length.
+      // no Content-Length, and never evicts the chapter that is playing.
       await cache.storeStream(
         id,
         response.stream,
         totalBytes: response.contentLength,
+        protect: _playingChapterIds,
         onProgress: (received, total) {
           if (total != null && total > 0) {
             state = state.copyWith(downloadProgress: received / total);
@@ -736,6 +805,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       return;
     } finally {
       client.close();
+      _downloadsInFlight.remove(id);
     }
     await _refreshCacheInfo();
   }
@@ -757,14 +827,17 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       bookDownloadTotal: total,
       failure: null,
     );
-    final client = http.Client();
+    final client = _newClient();
     try {
       for (var chapter = 1; chapter <= total; chapter++) {
         if (!state.isCurrentChapter || state.book != book) break;
         final id = AudioBibleService.chapterId(book, chapter);
-        if (!await cache.has(id)) {
+        // The single-chapter download may already be writing this one; two
+        // writers on the same `.part` file corrupt it.
+        if (!_downloadsInFlight.contains(id) && !await cache.has(id)) {
           final url = AudioBibleService.urlFor(book, chapter);
           if (url != null) {
+            _downloadsInFlight.add(id);
             try {
               final response =
                   await client.send(http.Request('GET', Uri.parse(url)));
@@ -773,10 +846,13 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
                   id,
                   response.stream,
                   totalBytes: response.contentLength,
+                  protect: _playingChapterIds,
                 );
               }
             } catch (_) {
               // Keep going: one unreachable chapter should not cost the book.
+            } finally {
+              _downloadsInFlight.remove(id);
             }
           }
         }
@@ -793,26 +869,56 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     }
   }
 
+  /// Removes this chapter's download. The file the player is holding is never
+  /// deleted underneath it, so playback stops first and the chapter goes away
+  /// with its download.
   Future<void> removeDownload() async {
     if (!state.isCurrentChapter) return;
+    final id = AudioBibleService.chapterId(state.book!, state.chapter!);
+    await stop();
     final cache = await _ensureCache();
-    final file = await cache
-        .fileFor(AudioBibleService.chapterId(state.book!, state.chapter!));
+    final file = await cache.fileFor(id);
     if (await file.exists()) await file.delete();
     await _refreshCacheInfo();
   }
 
+  /// Clears every download. Playback stops first, because the player may be
+  /// reading one of the files this is about to delete.
   Future<void> clearCache() async {
+    if (state.isCurrentChapter) await stop();
     final cache = await _ensureCache();
     await cache.clear();
     await _refreshCacheInfo();
   }
 
+  /// Stops playback and forgets the chapter, so the mini player goes away.
   Future<void> stop() async {
     _clearSleepTimer();
-    await _audio.stop();
-    state = state.copyWith(playing: false, buffering: false);
+    await _player?.stop();
+    _loadedChapterId = null;
+    _consumedCompletion = null;
+    _pendingStartVerse = null;
+    _timelineChapterId = null;
+    _timelineVerses = const [];
+    _timelineDuration = null;
+    _lastRecordedPosition = Duration.zero;
+    state = AudioBibleState(
+      speed: state.speed,
+      followAudio: state.followAudio,
+      advanceMode: state.advanceMode,
+      cacheBytes: state.cacheBytes,
+    );
   }
+
+  /// The state a loaded chapter would produce. A test cannot start the
+  /// platform player, so it seeds the state instead.
+  @visibleForTesting
+  void debugSetState(AudioBibleState value) => state = value;
+
+  /// Drives the read-along load in a test, without a database or a player.
+  @visibleForTesting
+  Future<void> debugLoadTimeline(String book, int chapter) =>
+      _loadTimeline(book, chapter);
 }
 
 final audioBibleProvider =

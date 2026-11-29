@@ -82,6 +82,47 @@ const bookPlanPresets = [
       days: 90),
 ];
 
+/// Length buckets for the Reading tab's filter row.
+enum PlanLengthFilter {
+  all,
+
+  /// A plan that fits inside a month — the ones someone can finish this
+  /// month without rearranging their life.
+  short,
+
+  /// A whole-Bible or near-whole-Bible commitment.
+  yearLong,
+}
+
+/// The curated plans that match [query] and [length], in catalog order.
+///
+/// Search covers what a reader would actually type: a book or title word
+/// ("psalms"), a theme ("topical"), or a daily commitment ("10 chapters").
+List<PlanMetadata> filterPlanCatalog(
+  List<PlanMetadata> plans, {
+  String query = '',
+  PlanLengthFilter length = PlanLengthFilter.all,
+}) {
+  final needle = query.trim().toLowerCase();
+  return [
+    for (final plan in plans)
+      if (_fitsLength(plan, length) &&
+          (needle.isEmpty ||
+              plan.title.toLowerCase().contains(needle) ||
+              plan.description.toLowerCase().contains(needle) ||
+              plan.category.toLowerCase().contains(needle) ||
+              plan.badge.toLowerCase().contains(needle)))
+        plan,
+  ];
+}
+
+bool _fitsLength(PlanMetadata plan, PlanLengthFilter length) =>
+    switch (length) {
+      PlanLengthFilter.short => plan.durationDays <= 31,
+      PlanLengthFilter.yearLong => plan.durationDays >= 300,
+      PlanLengthFilter.all => true,
+    };
+
 /// Plans Library: Reading (all curated plans) · Books (book presets +
 /// custom book plans) · My Plans (active plans). Replaces the previous
 /// plans hub when the plans-design flag is on; both share providers/prefs.
@@ -215,15 +256,19 @@ class _PlansLibraryScreenState extends ConsumerState<PlansLibraryScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _LetReadSheet(
-        day: YearProgress.dayOfYear(now),
-        total: YearProgress.daysInYear(now.year),
-        remainingLabel: YearProgress.remainingLabel(now, context.l10n),
-        verse: verse,
-        onRead: () {
-          Navigator.of(ctx).pop();
-          _openToday();
-        },
+      // A long verse at large text can be taller than a small phone, so the
+      // sheet scrolls rather than overflowing its frame.
+      builder: (ctx) => SingleChildScrollView(
+        child: _LetReadSheet(
+          day: YearProgress.dayOfYear(now),
+          total: YearProgress.daysInYear(now.year),
+          remainingLabel: YearProgress.remainingLabel(now, context.l10n),
+          verse: verse,
+          onRead: () {
+            Navigator.of(ctx).pop();
+            _openToday();
+          },
+        ),
       ),
     );
   }
@@ -287,41 +332,55 @@ class _PlansLibraryScreenState extends ConsumerState<PlansLibraryScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   children: [
-                    LibraryHeroHeader(
-                      weekday: libraryWeekday(now, locale),
-                      date: libraryMonthDay(now, locale),
-                      progressLabel: YearProgress.label(now, context.l10n),
-                      onProgressPressed: _openLetRead,
-                    ),
-                    const SizedBox(height: 16),
-                    // Today's reading for the primary plan: the ring shows
-                    // plan progress, the panel the reading and its button.
-                    if (activeIds.isNotEmpty) ...[
-                      V2Card(
-                        textured: true,
-                        featured: true,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                        onTap: () => _openDetail(activeIds.first),
-                        child: Row(
+                    // Hero + Today card scroll in their own slice on a short
+                    // phone; on a normal screen this looks exactly as before.
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: SingleChildScrollView(
+                        child: Column(
                           children: [
-                            V2ProgressRing(
-                              fraction: activePlan?.percentComplete ?? 0,
-                              size: 56,
+                            LibraryHeroHeader(
+                              weekday: libraryWeekday(now, locale),
+                              date: libraryMonthDay(now, locale),
+                              progressLabel:
+                                  YearProgress.label(now, context.l10n),
+                              onProgressPressed: _openLetRead,
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: PlanTodayPanel(
-                                planId: activeIds.first,
-                                compact: true,
-                                caption: _planTitle(activeIds.first),
+                            const SizedBox(height: 16),
+                            // Today's reading for the primary plan: the ring shows
+                            // plan progress, the panel the reading and its button.
+                            if (activeIds.isNotEmpty) ...[
+                              V2Card(
+                                textured: true,
+                                featured: true,
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                                onTap: () => _openDetail(activeIds.first),
+                                child: Row(
+                                  children: [
+                                    V2ProgressRing(
+                                      fraction:
+                                          activePlan?.percentComplete ?? 0,
+                                      size: 56,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: PlanTodayPanel(
+                                        planId: activeIds.first,
+                                        compact: true,
+                                        caption: _planTitle(activeIds.first),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: 14),
+                            ] else
+                              const SizedBox(height: 2),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                    ] else
-                      const SizedBox(height: 2),
+                    ),
                     V2PillTabs(
                       controller: _tabs,
                       tabs: [
@@ -382,6 +441,10 @@ class _LibraryCard extends StatelessWidget {
   /// plan length and a Start button instead of an empty progress bar
   /// (which used to say "Not started" twice).
   final VoidCallback? onStart;
+
+  /// Set on an active plan: opens its next reading in one tap, so keeping up
+  /// with a plan never means opening the plan page first.
+  final VoidCallback? onRead;
   const _LibraryCard({
     required this.seed,
     required this.title,
@@ -392,6 +455,7 @@ class _LibraryCard extends StatelessWidget {
     required this.menuBuilder,
     required this.onMenu,
     this.onStart,
+    this.onRead,
   });
 
   @override
@@ -445,17 +509,21 @@ class _LibraryCard extends StatelessWidget {
                           child: V2ProgressBar(fraction: fraction),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          // Words read better than a bare "0%".
-                          fraction <= 0
-                              ? context.l10n.plansNotStarted
-                              : context.l10n.plansPercentDone(
-                                  (fraction.clamp(0.0, 1.0) * 100).round(),
-                                ),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.6),
+                        Flexible(
+                          child: Text(
+                            // Words read better than a bare "0%".
+                            fraction <= 0
+                                ? context.l10n.plansNotStarted
+                                : context.l10n.plansPercentDone(
+                                    (fraction.clamp(0.0, 1.0) * 100).round(),
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.6),
+                            ),
                           ),
                         ),
                       ],
@@ -472,7 +540,15 @@ class _LibraryCard extends StatelessWidget {
                 child: Text(context.l10n.plansStart),
               ),
               const SizedBox(width: 4),
-            ] else
+            ] else ...[
+              if (onRead != null) ...[
+                const SizedBox(width: 4),
+                FilledButton(
+                  onPressed: onRead,
+                  style: planTonalStyle(context),
+                  child: Text(context.l10n.studyRead),
+                ),
+              ],
               // 48dp target, icon centred.
               SizedBox(
                 width: kMinTouchTarget,
@@ -488,6 +564,7 @@ class _LibraryCard extends StatelessWidget {
                   itemBuilder: menuBuilder,
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -499,8 +576,9 @@ List<PopupMenuEntry<String>> _openMenu(BuildContext context) => [
       PopupMenuItem(value: 'open', child: Text(context.l10n.plansOpen)),
     ];
 
-/// Reading tab: every curated plan with live progress.
-class _ReadingTab extends ConsumerWidget {
+/// Reading tab: every curated plan with live progress, searchable by title,
+/// theme or daily commitment and filterable by length.
+class _ReadingTab extends ConsumerStatefulWidget {
   final void Function(String id) onOpen;
   final void Function(PlanMetadata meta) onStart;
   final void Function(String id) onResume;
@@ -513,70 +591,167 @@ class _ReadingTab extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final activeIds = ref.watch(activePlanIdsProvider);
+  ConsumerState<_ReadingTab> createState() => _ReadingTabState();
+}
+
+class _ReadingTabState extends ConsumerState<_ReadingTab> {
+  final TextEditingController _query = TextEditingController();
+  PlanLengthFilter _length = PlanLengthFilter.all;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  String _filterLabel(AppLocalizations l10n, PlanLengthFilter filter) =>
+      switch (filter) {
+        PlanLengthFilter.all => l10n.plansFilterAll,
+        PlanLengthFilter.short => l10n.plansFilterShort,
+        PlanLengthFilter.yearLong => l10n.plansFilterYear,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final l10n = context.l10n;
-    return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 140),
+    final activeIds = ref.watch(activePlanIdsProvider);
+    final results =
+        filterPlanCatalog(availablePlans, query: _query.text, length: _length);
+    return Column(
       children: [
-        for (final meta in availablePlans)
-          Builder(builder: (_) {
-            final st = ref.watch(readingPlanProvider(meta.id));
-            final started = st.planStartedOn != null;
-            final isActive = activeIds.contains(meta.id);
-            final hasProgress = st.completedReadings.isNotEmpty;
-            final total = st.planData.length;
-            final current = started ? (st.todayReadingDay ?? total) : 0;
-            final behind = st.missedDays.length;
-            final pct = started ? st.percentComplete : 0.0;
-            final String status;
-            if (!started) {
-              status = hasProgress ? l10n.plansPaused : l10n.plansNotStarted;
-            } else if (total <= 0) {
-              status = l10n.plansStarted;
-            } else if (behind > 0) {
-              status = l10n.plansDaysBehind(behind);
-            } else if (current < total && st.isDayComplete(current)) {
-              status = l10n.plansCaughtUp;
-            } else if (pct >= 1.0) {
-              status = l10n.plansComplete;
-            } else {
-              final left = total - current;
-              status = l10n.plansDayOfTotalLeft(current, total, left);
-            }
-            final fresh = !started && !hasProgress;
-            return _LibraryCard(
-              seed: meta.id,
-              title: meta.title,
-              statusLine: fresh ? l10n.plansDays(meta.durationDays) : status,
-              onStart: fresh ? () => onStart(meta) : null,
-              fraction: started ? st.percentComplete : 0,
-              featured: isActive,
-              onOpen: () => onOpen(meta.id),
-              menuBuilder: (_) => [
-                PopupMenuItem(value: 'open', child: Text(l10n.plansOpen)),
-                PopupMenuItem(
-                  value:
-                      isActive ? 'pause' : (hasProgress ? 'resume' : 'start'),
-                  child: Text(isActive
-                      ? l10n.plansPauseKeepsProgress
-                      : (hasProgress ? l10n.plansResume : l10n.plansStart)),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: TextField(
+            controller: _query,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l10n.plansSearchHint,
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              suffixIcon: _query.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.commonClear,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () {
+                        _query.clear();
+                        setState(() {});
+                      },
+                    ),
+              filled: true,
+              fillColor: theme.colorScheme.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Radii.pill),
+                borderSide: BorderSide(color: context.palette.divider),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Radii.pill),
+                borderSide: BorderSide(color: context.palette.divider),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(
+            spacing: 8,
+            children: [
+              for (final filter in PlanLengthFilter.values)
+                ChoiceChip(
+                  label: Text(_filterLabel(l10n, filter)),
+                  selected: _length == filter,
+                  onSelected: (_) => setState(() => _length = filter),
                 ),
-              ],
-              onMenu: (action) {
-                if (action == 'open') {
-                  onOpen(meta.id);
-                } else if (action == 'pause') {
-                  onPause(meta.id);
-                } else if (action == 'resume') {
-                  onResume(meta.id);
-                } else {
-                  onStart(meta);
-                }
-              },
-            );
-          }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(top: 4, bottom: 140),
+            children: [
+              if (results.isEmpty)
+                V2Card(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+                  child: Text(
+                    l10n.plansNoMatches,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: context.palette.textMuted),
+                  ),
+                )
+              else
+                for (final meta in results) _card(meta, activeIds),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _card(PlanMetadata meta, List<String> activeIds) {
+    final l10n = context.l10n;
+    final st = ref.watch(readingPlanProvider(meta.id));
+    final started = st.planStartedOn != null;
+    final isActive = activeIds.contains(meta.id);
+    final hasProgress = st.completedReadings.isNotEmpty;
+    final total = st.planData.length;
+    final current = started ? (st.todayReadingDay ?? total) : 0;
+    final behind = st.missedDays.length;
+    final pct = started ? st.percentComplete : 0.0;
+    final String status;
+    if (!started) {
+      status = hasProgress ? l10n.plansPaused : l10n.plansNotStarted;
+    } else if (total <= 0) {
+      status = l10n.plansStarted;
+    } else if (behind > 0) {
+      status = l10n.plansDaysBehind(behind);
+    } else if (current < total && st.isDayComplete(current)) {
+      status = l10n.plansCaughtUp;
+    } else if (pct >= 1.0) {
+      status = l10n.plansComplete;
+    } else {
+      final left = total - current;
+      status = l10n.plansDayOfTotalLeft(current, total, left);
+    }
+    final fresh = !started && !hasProgress;
+    return _LibraryCard(
+      seed: meta.id,
+      title: meta.title,
+      statusLine: fresh ? l10n.plansDays(meta.durationDays) : status,
+      onStart: fresh ? () => widget.onStart(meta) : null,
+      // A plan that is running can be read from here: one tap, no detour
+      // through the plan page.
+      onRead: started && isActive && total > 0
+          ? () => openPlanDay(context, meta.id, planTarget(st).day)
+          : null,
+      fraction: started ? st.percentComplete : 0,
+      featured: isActive,
+      onOpen: () => widget.onOpen(meta.id),
+      menuBuilder: (_) => [
+        PopupMenuItem(value: 'open', child: Text(l10n.plansOpen)),
+        PopupMenuItem(
+          value: isActive ? 'pause' : (hasProgress ? 'resume' : 'start'),
+          child: Text(isActive
+              ? l10n.plansPauseKeepsProgress
+              : (hasProgress ? l10n.plansResume : l10n.plansStart)),
+        ),
+      ],
+      onMenu: (action) {
+        if (action == 'open') {
+          widget.onOpen(meta.id);
+        } else if (action == 'pause') {
+          widget.onPause(meta.id);
+        } else if (action == 'resume') {
+          widget.onResume(meta.id);
+        } else {
+          widget.onStart(meta);
+        }
+      },
     );
   }
 }
@@ -742,6 +917,9 @@ class _MyPlansTab extends ConsumerWidget {
               statusLine: total > 0
                   ? context.l10n.plansDayOfTotal(current, total)
                   : context.l10n.plansStarted,
+              onRead: total > 0
+                  ? () => openPlanDay(context, id, planTarget(st).day)
+                  : null,
               fraction: st.percentComplete,
               featured: true,
               onOpen: () => onOpen(id),

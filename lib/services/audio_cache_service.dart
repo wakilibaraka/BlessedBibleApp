@@ -53,11 +53,19 @@ class AudioCacheService {
   Future<bool> has(String chapterId) async =>
       (await fileFor(chapterId)).exists();
 
+  /// A finished chapter, or the partial file of one still being written.
+  ///
+  /// Both count as stored bytes: a download the OS killed leaves a `.mp3.part`
+  /// behind, and ignoring it lets those pile up on disk outside the cap and
+  /// outside what Settings → Storage reports.
+  static bool _isChapterFile(String path) =>
+      path.endsWith('.mp3') || path.endsWith('.mp3.part');
+
   Future<int> totalBytes() async {
     if (!await root.exists()) return 0;
     var total = 0;
     await for (final entity in root.list()) {
-      if (entity is File && entity.path.endsWith('.mp3')) {
+      if (entity is File && _isChapterFile(entity.path)) {
         total += await entity.length();
       }
     }
@@ -65,8 +73,9 @@ class AudioCacheService {
   }
 
   /// Drops the oldest downloads (by modified time) until [incomingBytes] more
-  /// would fit under [maxBytes]. [keep] is never deleted — it is the file the
-  /// caller is writing right now.
+  /// would fit under [maxBytes]. [keep] is never deleted — it holds the file
+  /// the caller is writing right now, plus any chapter the player is still
+  /// reading.
   Future<void> trimToCap({
     int incomingBytes = 0,
     Set<String> keep = const {},
@@ -74,7 +83,7 @@ class AudioCacheService {
     if (!await root.exists()) return;
     final files = <File>[];
     await for (final entity in root.list()) {
-      if (entity is File && entity.path.endsWith('.mp3')) files.add(entity);
+      if (entity is File && _isChapterFile(entity.path)) files.add(entity);
     }
     if (files.isEmpty) return;
     var total = 0;
@@ -90,7 +99,12 @@ class AudioCacheService {
         .sort((a, b) => a.statSync().modified.compareTo(b.statSync().modified));
     for (final file in files) {
       if (total + incomingBytes <= maxBytes) break;
-      if (keepNames.contains(file.uri.pathSegments.last)) continue;
+      final name = file.uri.pathSegments.last;
+      // A partial file carries its chapter's name plus ".part".
+      final chapterName = name.endsWith('.part')
+          ? name.substring(0, name.length - '.part'.length)
+          : name;
+      if (keepNames.contains(chapterName)) continue;
       try {
         await file.delete();
         total -= stats[file] ?? 0;
@@ -110,11 +124,13 @@ class AudioCacheService {
   /// With a Content-Length the space is reserved up front; without one (a
   /// chunked response) the partial size is counted against the cap every
   /// [capCheckInterval] bytes, so the 200 MB limit holds either way. The
-  /// chapter being written is never evicted.
+  /// chapter being written is never evicted, and neither is anything in
+  /// [protect] — the chapter that is playing right now.
   Future<void> storeStream(
     String chapterId,
     Stream<List<int>> chunks, {
     int? totalBytes,
+    Set<String> protect = const {},
     void Function(int received, int? total)? onProgress,
   }) async {
     final target = await fileFor(chapterId);
@@ -124,7 +140,10 @@ class AudioCacheService {
     var lastCapCheck = 0;
     try {
       if (totalBytes != null) {
-        await trimToCap(incomingBytes: totalBytes, keep: {chapterId});
+        await trimToCap(
+          incomingBytes: totalBytes,
+          keep: {chapterId, ...protect},
+        );
       }
       await for (final chunk in chunks) {
         sink.add(chunk);
@@ -132,7 +151,10 @@ class AudioCacheService {
         onProgress?.call(received, totalBytes);
         if (totalBytes == null && received - lastCapCheck >= capCheckInterval) {
           lastCapCheck = received;
-          await trimToCap(incomingBytes: received, keep: {chapterId});
+          await trimToCap(
+            incomingBytes: received,
+            keep: {chapterId, ...protect},
+          );
         }
       }
       await sink.flush();
@@ -141,7 +163,7 @@ class AudioCacheService {
       await partial.rename(target.path);
       // Final pass: now that the file is on disk it is counted directly, so
       // anything that slipped in during the transfer is trimmed here.
-      await trimToCap(keep: {chapterId});
+      await trimToCap(keep: {chapterId, ...protect});
     } catch (_) {
       try {
         await sink.close();

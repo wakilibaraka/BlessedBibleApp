@@ -178,6 +178,103 @@ class AppLocalizationsSw extends AppLocalizations {
   String get accountDeletingAccount => 'Inafuta akaunti…';
 
   @override
+  String get audioUnavailable => 'Hakuna rekodi ya sura hii';
+
+  @override
+  String get audioNetworkError =>
+      'Imeshindwa kupakia sauti. Angalia muunganisho wako.';
+
+  @override
+  String get audioSpeed => 'Kasi ya usikilizaji';
+
+  @override
+  String get audioOffline => 'Imehifadhiwa kwenye kifaa hiki';
+
+  @override
+  String get audioDownload => 'Pakua sura';
+
+  @override
+  String get audioClearDownloads => 'Futa vipakuliwa';
+
+  @override
+  String get audioStreamNote => 'Inatiririka unaposikiliza · ~MB 1 kwa sura';
+
+  @override
+  String get audioListen => 'Sikiliza';
+
+  @override
+  String get audioPlay => 'Cheza';
+
+  @override
+  String get audioPause => 'Sitisha';
+
+  @override
+  String audioNowPlaying(Object verse) {
+    return 'Mstari $verse';
+  }
+
+  @override
+  String get audioFollow => 'Sogeza na sauti';
+
+  @override
+  String get audioFollowPaused => 'Usogezaji umesitishwa';
+
+  @override
+  String get audioBackToVerse => 'Rudi kwenye mstari unaosomwa';
+
+  @override
+  String get audioSleepTimer => 'Kipima muda';
+
+  @override
+  String get audioSleepOff => 'Kipima muda kimezimwa';
+
+  @override
+  String audioSleepRemaining(Object time) {
+    return 'Zimesalia $time';
+  }
+
+  @override
+  String get audioDownloadBook => 'Pakua kitabu hiki';
+
+  @override
+  String audioBookDownloading(Object done, Object total) {
+    return '$done kati ya $total sura';
+  }
+
+  @override
+  String get audioListenInWeb => 'Soma sambamba kwa WEB';
+
+  @override
+  String get audioSyncApprox =>
+      'Usawazishaji ni makadirio. Gusa mstari ili kuurekebisha.';
+
+  @override
+  String get audioPlayFromVerse => 'Cheza kutoka mstari huu';
+
+  @override
+  String get audioAdvanceTitle => 'Sura inapoisha';
+
+  @override
+  String get audioAdvanceChapter => 'Endelea kucheza';
+
+  @override
+  String get audioAdvanceBook => 'Simama mwisho wa kitabu';
+
+  @override
+  String get audioAdvanceOff => 'Simama mwisho wa sura';
+
+  @override
+  String get audioAnchorFromHere => 'Sawazisha sauti kuanzia hapa';
+
+  @override
+  String get audioContinueListening => 'Endelea kusikiliza';
+
+  @override
+  String audioPausedAt(Object time) {
+    return 'Imesimama saa $time';
+  }
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override
@@ -1254,6 +1351,31 @@ class AppLocalizationsSw extends AppLocalizations {
   String get todayVotdArchiveExplore => 'Chunguza mistari ya siku zilizopita';
 
   @override
+  String get plansSearchHint => 'Tafuta mipango';
+
+  @override
+  String get plansFilterAll => 'Zote';
+
+  @override
+  String get plansFilterShort => 'Fupi';
+
+  @override
+  String get plansFilterYear => 'Mwaka mmoja';
+
+  @override
+  String get plansNoMatches => 'Hakuna mpango unaolingana na utafutaji wako.';
+
+  @override
+  String plansEndsOn(String date) {
+    return 'Inaisha $date';
+  }
+
+  @override
+  String plansReadOn(String date) {
+    return 'Ilisomwa $date';
+  }
+
+  @override
   String get readActionBookmark => 'Alamisho';
 
   @override
@@ -2166,11 +2288,6 @@ class AppLocalizationsSw extends AppLocalizations {
       'Mwanga hafifu unaosonga nyuma ya msomaji';
 
   @override
-  String settingsThemeDailyToday(String theme) {
-    return 'Leo: $theme';
-  }
-
-  @override
   String get settingsThemeGroupFoundations => 'MISINGI';
 
   @override
@@ -2382,6 +2499,11 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String settingsDayAtTime(String day, String time) {
     return '$day saa $time';
+  }
+
+  @override
+  String settingsThemeDailyToday(String theme) {
+    return 'Leo: $theme';
   }
 
   @override
@@ -2971,6 +3093,23 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get welcomeBackBody =>
       'Ingia ili kurudisha vionjo, maelezo, alamisho na mipango yako ya kusoma.';
+
+  @override
+  String get spaceAudioDownloads => 'Vipakuliwa vya sauti';
+
+  @override
+  String get spaceAudioExplain =>
+      'Sura zilizohifadhiwa kwa kusikiliza bila mtandao. Unaweza kuzipakua tena wakati wowote.';
+
+  @override
+  String get spaceClearAudio => 'Futa vipakuliwa vya sauti';
+
+  @override
+  String get spaceClearAudioTitle => 'Ungependa kufuta vipakuliwa vya sauti?';
+
+  @override
+  String get spaceClearAudioBody =>
+      'Sura zilizohifadhiwa zitaondolewa kwenye kifaa hiki. Unaweza kuzipakua tena wakati wowote.';
 
   @override
   String get stateLoading => 'Inapakia';
@@ -4253,118 +4392,4 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Uongoze hatua zangu katika tumaini na amani, nikitumaini ahadi zako za uaminifu.';
-
-  @override
-  String get audioUnavailable => 'Hakuna rekodi ya sura hii';
-
-  @override
-  String get audioNetworkError =>
-      'Imeshindwa kupakia sauti. Angalia muunganisho wako.';
-
-  @override
-  String get audioSpeed => 'Kasi ya usikilizaji';
-
-  @override
-  String get audioOffline => 'Imehifadhiwa kwenye kifaa hiki';
-
-  @override
-  String get audioDownload => 'Pakua sura';
-
-  @override
-  String get audioClearDownloads => 'Futa vipakuliwa';
-
-  @override
-  String get audioStreamNote => 'Inatiririka unaposikiliza · ~MB 1 kwa sura';
-
-  @override
-  String get audioListen => 'Sikiliza';
-
-  @override
-  String get audioPlay => 'Cheza';
-
-  @override
-  String get audioPause => 'Sitisha';
-
-  @override
-  String audioNowPlaying(Object verse) {
-    return 'Mstari $verse';
-  }
-
-  @override
-  String get audioFollow => 'Sogeza na sauti';
-
-  @override
-  String get audioFollowPaused => 'Usogezaji umesitishwa';
-
-  @override
-  String get audioBackToVerse => 'Rudi kwenye mstari unaosomwa';
-
-  @override
-  String get audioSleepTimer => 'Kipima muda';
-
-  @override
-  String get audioSleepOff => 'Kipima muda kimezimwa';
-
-  @override
-  String audioSleepRemaining(Object time) {
-    return 'Zimesalia $time';
-  }
-
-  @override
-  String get audioDownloadBook => 'Pakua kitabu hiki';
-
-  @override
-  String audioBookDownloading(Object done, Object total) {
-    return '$done kati ya $total sura';
-  }
-
-  @override
-  String get audioListenInWeb => 'Soma sambamba kwa WEB';
-
-  @override
-  String get audioSyncApprox =>
-      'Usawazishaji ni makadirio. Gusa mstari ili kuurekebisha.';
-
-  @override
-  String get audioPlayFromVerse => 'Cheza kutoka mstari huu';
-
-  @override
-  String get audioAdvanceTitle => 'Sura inapoisha';
-
-  @override
-  String get audioAdvanceChapter => 'Endelea kucheza';
-
-  @override
-  String get audioAdvanceBook => 'Simama mwisho wa kitabu';
-
-  @override
-  String get audioAdvanceOff => 'Simama mwisho wa sura';
-
-  @override
-  String get audioAnchorFromHere => 'Sawazisha sauti kuanzia hapa';
-
-  @override
-  String get audioContinueListening => 'Endelea kusikiliza';
-
-  @override
-  String audioPausedAt(Object time) {
-    return 'Imesimama saa $time';
-  }
-
-  @override
-  String get spaceAudioDownloads => 'Vipakuliwa vya sauti';
-
-  @override
-  String get spaceAudioExplain =>
-      'Sura zilizohifadhiwa kwa kusikiliza bila mtandao. Unaweza kuzipakua tena wakati wowote.';
-
-  @override
-  String get spaceClearAudio => 'Futa vipakuliwa vya sauti';
-
-  @override
-  String get spaceClearAudioTitle => 'Ungependa kufuta vipakuliwa vya sauti?';
-
-  @override
-  String get spaceClearAudioBody =>
-      'Sura zilizohifadhiwa zitaondolewa kwenye kifaa hiki. Unaweza kuzipakua tena wakati wowote.';
 }

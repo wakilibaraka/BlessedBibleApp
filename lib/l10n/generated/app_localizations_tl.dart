@@ -179,6 +179,104 @@ class AppLocalizationsTl extends AppLocalizations {
   String get accountDeletingAccount => 'Binubura ang account…';
 
   @override
+  String get audioUnavailable => 'Walang rekording para sa kabanatang ito';
+
+  @override
+  String get audioNetworkError =>
+      'Hindi ma-load ang audio. Suriin ang koneksyon.';
+
+  @override
+  String get audioSpeed => 'Bilis ng pag-play';
+
+  @override
+  String get audioOffline => 'Naka-save sa device na ito';
+
+  @override
+  String get audioDownload => 'I-download ang kabanata';
+
+  @override
+  String get audioClearDownloads => 'I-clear ang mga download';
+
+  @override
+  String get audioStreamNote =>
+      'Nag-stream habang nakikinig · ~1 MB bawat kabanata';
+
+  @override
+  String get audioListen => 'Makinig';
+
+  @override
+  String get audioPlay => 'I-play';
+
+  @override
+  String get audioPause => 'I-pause';
+
+  @override
+  String audioNowPlaying(Object verse) {
+    return 'Talata $verse';
+  }
+
+  @override
+  String get audioFollow => 'Mag-scroll kasama ng audio';
+
+  @override
+  String get audioFollowPaused => 'Naka-pause ang pag-scroll';
+
+  @override
+  String get audioBackToVerse => 'Bumalik sa tumutugtog na talata';
+
+  @override
+  String get audioSleepTimer => 'Sleep timer';
+
+  @override
+  String get audioSleepOff => 'Naka-off ang sleep timer';
+
+  @override
+  String audioSleepRemaining(Object time) {
+    return '$time ang natitira';
+  }
+
+  @override
+  String get audioDownloadBook => 'I-download ang aklat na ito';
+
+  @override
+  String audioBookDownloading(Object done, Object total) {
+    return '$done sa $total kabanata';
+  }
+
+  @override
+  String get audioListenInWeb => 'Magbasa kasabay sa WEB';
+
+  @override
+  String get audioSyncApprox =>
+      'Tantya lang ang pag-sync. I-tap ang talata para itama.';
+
+  @override
+  String get audioPlayFromVerse => 'I-play mula sa talatang ito';
+
+  @override
+  String get audioAdvanceTitle => 'Kapag natapos ang kabanata';
+
+  @override
+  String get audioAdvanceChapter => 'Magpatuloy';
+
+  @override
+  String get audioAdvanceBook => 'Huminto sa dulo ng aklat';
+
+  @override
+  String get audioAdvanceOff => 'Huminto sa dulo ng kabanata';
+
+  @override
+  String get audioAnchorFromHere => 'I-sync ang audio mula rito';
+
+  @override
+  String get audioContinueListening => 'Magpatuloy makinig';
+
+  @override
+  String audioPausedAt(Object time) {
+    return 'Naka-pause sa $time';
+  }
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override
@@ -1261,6 +1359,31 @@ class AppLocalizationsTl extends AppLocalizations {
   String get todayVotdArchiveExplore => 'Tuklasin ang mga nakaraang talata';
 
   @override
+  String get plansSearchHint => 'Maghanap ng mga plano';
+
+  @override
+  String get plansFilterAll => 'Lahat';
+
+  @override
+  String get plansFilterShort => 'Maikli';
+
+  @override
+  String get plansFilterYear => 'Isang taon';
+
+  @override
+  String get plansNoMatches => 'Walang planong tugma sa iyong paghahanap.';
+
+  @override
+  String plansEndsOn(String date) {
+    return 'Matatapos sa $date';
+  }
+
+  @override
+  String plansReadOn(String date) {
+    return 'Binasa noong $date';
+  }
+
+  @override
   String get readActionBookmark => 'Bookmark';
 
   @override
@@ -2172,11 +2295,6 @@ class AppLocalizationsTl extends AppLocalizations {
       'Banayad na gumagalaw na liwanag sa likod ng teksto';
 
   @override
-  String settingsThemeDailyToday(String theme) {
-    return 'Ngayon: $theme';
-  }
-
-  @override
   String get settingsThemeGroupFoundations => 'MGA SALIGAN';
 
   @override
@@ -2389,6 +2507,11 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String settingsDayAtTime(String day, String time) {
     return '$day nang $time';
+  }
+
+  @override
+  String settingsThemeDailyToday(String theme) {
+    return 'Ngayon: $theme';
   }
 
   @override
@@ -2982,6 +3105,23 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String get welcomeBackBody =>
       'Mag-sign in para maibalik ang iyong mga highlight, tala, bookmark at reading plan.';
+
+  @override
+  String get spaceAudioDownloads => 'Mga audio download';
+
+  @override
+  String get spaceAudioExplain =>
+      'Mga kabanatang naka-save para sa offline na pakikinig. Maaari mong i-download muli anumang oras.';
+
+  @override
+  String get spaceClearAudio => 'I-clear ang mga audio download';
+
+  @override
+  String get spaceClearAudioTitle => 'I-clear ang mga audio download?';
+
+  @override
+  String get spaceClearAudioBody =>
+      'Tatanggalin sa device na ito ang mga naka-save na kabanata. Maaari mong i-download muli anumang oras.';
 
   @override
   String get stateLoading => 'Naglo-load';
@@ -4280,119 +4420,4 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Gabayan Mo ang aking mga hakbang sa pag-asa at kapayapaan, nagtitiwala sa Iyong tapat na mga pangako.';
-
-  @override
-  String get audioUnavailable => 'Walang rekording para sa kabanatang ito';
-
-  @override
-  String get audioNetworkError =>
-      'Hindi ma-load ang audio. Suriin ang koneksyon.';
-
-  @override
-  String get audioSpeed => 'Bilis ng pag-play';
-
-  @override
-  String get audioOffline => 'Naka-save sa device na ito';
-
-  @override
-  String get audioDownload => 'I-download ang kabanata';
-
-  @override
-  String get audioClearDownloads => 'I-clear ang mga download';
-
-  @override
-  String get audioStreamNote =>
-      'Nag-stream habang nakikinig · ~1 MB bawat kabanata';
-
-  @override
-  String get audioListen => 'Makinig';
-
-  @override
-  String get audioPlay => 'I-play';
-
-  @override
-  String get audioPause => 'I-pause';
-
-  @override
-  String audioNowPlaying(Object verse) {
-    return 'Talata $verse';
-  }
-
-  @override
-  String get audioFollow => 'Mag-scroll kasama ng audio';
-
-  @override
-  String get audioFollowPaused => 'Naka-pause ang pag-scroll';
-
-  @override
-  String get audioBackToVerse => 'Bumalik sa tumutugtog na talata';
-
-  @override
-  String get audioSleepTimer => 'Sleep timer';
-
-  @override
-  String get audioSleepOff => 'Naka-off ang sleep timer';
-
-  @override
-  String audioSleepRemaining(Object time) {
-    return '$time ang natitira';
-  }
-
-  @override
-  String get audioDownloadBook => 'I-download ang aklat na ito';
-
-  @override
-  String audioBookDownloading(Object done, Object total) {
-    return '$done sa $total kabanata';
-  }
-
-  @override
-  String get audioListenInWeb => 'Magbasa kasabay sa WEB';
-
-  @override
-  String get audioSyncApprox =>
-      'Tantya lang ang pag-sync. I-tap ang talata para itama.';
-
-  @override
-  String get audioPlayFromVerse => 'I-play mula sa talatang ito';
-
-  @override
-  String get audioAdvanceTitle => 'Kapag natapos ang kabanata';
-
-  @override
-  String get audioAdvanceChapter => 'Magpatuloy';
-
-  @override
-  String get audioAdvanceBook => 'Huminto sa dulo ng aklat';
-
-  @override
-  String get audioAdvanceOff => 'Huminto sa dulo ng kabanata';
-
-  @override
-  String get audioAnchorFromHere => 'I-sync ang audio mula rito';
-
-  @override
-  String get audioContinueListening => 'Magpatuloy makinig';
-
-  @override
-  String audioPausedAt(Object time) {
-    return 'Naka-pause sa $time';
-  }
-
-  @override
-  String get spaceAudioDownloads => 'Mga audio download';
-
-  @override
-  String get spaceAudioExplain =>
-      'Mga kabanatang naka-save para sa offline na pakikinig. Maaari mong i-download muli anumang oras.';
-
-  @override
-  String get spaceClearAudio => 'I-clear ang mga audio download';
-
-  @override
-  String get spaceClearAudioTitle => 'I-clear ang mga audio download?';
-
-  @override
-  String get spaceClearAudioBody =>
-      'Tatanggalin sa device na ito ang mga naka-save na kabanata. Maaari mong i-download muli anumang oras.';
 }

@@ -201,7 +201,14 @@ class V2Card extends StatelessWidget {
         ),
       ),
       padding: padding,
-      child: child,
+      // Rows like ListTile and SwitchListTile paint their ink on the nearest
+      // Material; the card's own fill sits between them and the page, and
+      // Flutter asserts that would hide the ink. A transparent Material here
+      // keeps taps and splashes visible.
+      child: Material(
+        type: MaterialType.transparency,
+        child: child,
+      ),
     );
     if (onTap == null) return card;
     return Material(

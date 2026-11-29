@@ -232,14 +232,24 @@ class _WeeklyJourneyPath extends StatelessWidget {
                           )),
               ),
             ),
+            // Labels used to be squeezed into the 80dp circle's width, so a
+            // real day title ("Song of Solomon 1:1-4:15, 2 Corinthians
+            // 8:16-24 (+2 more)") wrapped into a tall block that painted
+            // over the node and its neighbours. Give the label the width the
+            // path actually leaves (120dp, centred on the node, on screen at
+            // both edges), sit it under the circle, and clamp to two lines.
             Positioned(
-              bottom: -32,
+              left: -20,
+              top: 84,
+              width: 120,
               child: Text(
                 // Custom plans store a generated English "Day N" title.
                 dayData.title == 'Day ${dayData.day}'
                     ? context.l10n.plansDayN(dayData.day)
                     : dayData.title,
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: (isToday || isCompleted)

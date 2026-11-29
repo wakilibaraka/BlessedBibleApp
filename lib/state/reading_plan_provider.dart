@@ -531,10 +531,15 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
         if (prefsState['planId'] != null) {
           planId = prefsState['planId'] as String;
         }
-        if (prefsState.containsKey('reminderEnabled')) {
+        if (prefsState['reminderEnabled'] is bool) {
           reminderEnabled = prefsState['reminderEnabled'] as bool;
-          reminderTimeHour = prefsState['reminderTimeHour'] as int;
-          reminderTimeMinute = prefsState['reminderTimeMinute'] as int;
+          // An older build (or a partial cloud backup) can hold the flag
+          // without the time. Default it instead of failing the whole plan
+          // load with a cast error.
+          final hour = prefsState['reminderTimeHour'];
+          final minute = prefsState['reminderTimeMinute'];
+          reminderTimeHour = hour is int ? hour : 8;
+          reminderTimeMinute = minute is int ? minute : 0;
         }
       }
 

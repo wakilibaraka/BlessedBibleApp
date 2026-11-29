@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/state/reading_plan_provider.dart';
@@ -16,7 +17,9 @@ void main() {
   // NOTE: the provider is pre-loaded here (not after pumpWidget) because
   // rootBundle + compute need real async time, which only runAsync gives.
   Future<ProviderContainer> makeContainer(WidgetTester tester,
-      {bool started = true}) async {
+      {bool started = true,
+      String paceMode = 'scheduled',
+      Map<String, String> completedOn = const {}}) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
@@ -31,8 +34,9 @@ void main() {
         {
           'planId': 'chronological_1yr',
           'planStartedOn': start.toIso8601String(),
-          'paceMode': 'scheduled',
+          'paceMode': paceMode,
           'completedReadings': [1, 2, 3, 4, 5, 6, 7, 8],
+          'completedOn': completedOn,
           'reminderEnabled': false,
           'reminderTimeHour': 8,
           'reminderTimeMinute': 0,
@@ -116,6 +120,69 @@ void main() {
           reason: 'day $d should be marked (current=$current)');
     }
     expect(find.textContaining('marked as read'), findsOneWidget);
+  });
+
+  testWidgets('a started plan says when it ends', (tester) async {
+    final container = await makeContainer(tester);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.lightTheme(1.0),
+          home: const ReadingPlanDetailV2Screen(planId: 'chronological_1yr'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // 365 reading days from a start nine days ago; no rest days.
+    final started = DateTime.now().subtract(const Duration(days: 9));
+    final end = DateTime(started.year, started.month, started.day + 364);
+    expect(
+      find.textContaining('Ends ${DateFormat.MMMd('en_US').format(end)}'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a flexible plan shows no dates at all', (tester) async {
+    final container = await makeContainer(tester, paceMode: 'flexible');
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.lightTheme(1.0),
+          home: const ReadingPlanDetailV2Screen(planId: 'chronological_1yr'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // No goal date, and no scheduled date under the unread days: a plan read
+    // at your own pace is not tied to the calendar.
+    expect(find.textContaining('Ends '), findsNothing);
+    expect(find.textContaining('Day 9 ·'), findsNothing);
+  });
+
+  testWidgets('a completed day shows the day it was read', (tester) async {
+    final container =
+        await makeContainer(tester, completedOn: const {'8': '2026-11-20'});
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.lightTheme(1.0),
+          home: const ReadingPlanDetailV2Screen(planId: 'chronological_1yr'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // Day 8 was read on 20 Nov, not on its scheduled date.
+    final readOn = DateFormat.MMMEd('en_US').format(DateTime(2026, 11, 20));
+    expect(find.textContaining('Read $readOn'), findsOneWidget);
   });
 
   testWidgets('not started: start & read adds the plan and starts day 1',

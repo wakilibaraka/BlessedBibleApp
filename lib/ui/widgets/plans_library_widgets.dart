@@ -56,6 +56,7 @@ class LibraryHeroHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
+          flex: 2,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -84,30 +85,37 @@ class LibraryHeroHeader extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         // Quiet text link: no box, so it doesn't compete with the Today
-        // card below. 48dp tall for the touch target.
-        Semantics(
-          button: true,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.sm),
-            onTap: onProgressPressed,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                  minHeight: kMinTouchTarget, minWidth: kMinTouchTarget),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      progressLabel,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: palette.textMuted,
+        // card below. 48dp tall for the touch target. Flexible + ellipsis so
+        // a long "Day 295 of 365" can never push the date off a 320dp row.
+        Flexible(
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Radii.sm),
+              onTap: onProgressPressed,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                    minHeight: kMinTouchTarget, minWidth: kMinTouchTarget),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          progressLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: palette.textMuted,
+                          ),
+                        ),
                       ),
-                    ),
-                    Icon(Icons.chevron_right_rounded,
-                        size: 18, color: palette.textMuted),
-                  ],
+                      Icon(Icons.chevron_right_rounded,
+                          size: 18, color: palette.textMuted),
+                    ],
+                  ),
                 ),
               ),
             ),

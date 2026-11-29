@@ -193,6 +193,13 @@ void main() {
         advance('Psalms', 1, AudioAdvanceMode.book),
         const AudioChapterRef('Psalms', 2),
       );
+      // A book the app and the recording spell differently is still one book,
+      // so "stop at the end of the book" must not stop after chapter 1.
+      expect(
+        advance('Song of Solomon', 1, AudioAdvanceMode.book),
+        const AudioChapterRef('Song of Solomon', 2),
+      );
+      expect(advance('Song of Solomon', 8, AudioAdvanceMode.book), isNull);
     });
 
     test('off never advances', () {

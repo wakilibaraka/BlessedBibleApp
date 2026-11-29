@@ -8,6 +8,7 @@ import 'package:the_blessed_bible/l10n/generated/app_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/bible_books.dart';
+import 'package:the_blessed_bible/data/curated_plans.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/plans_library_screen.dart';
@@ -57,6 +58,48 @@ void main() {
     });
   });
 
+  group('plan catalogue filter', () {
+    List<String> ids(String query,
+            {PlanLengthFilter length = PlanLengthFilter.all}) =>
+        [
+          for (final plan in filterPlanCatalog(availablePlans,
+              query: query, length: length))
+            plan.id
+        ];
+
+    test('finds plans by title, theme and daily commitment', () {
+      expect(ids('psalms & wisdom'), contains('esv_psalms_and_wisdom'));
+      // Body copy is searchable too: M'Cheyne's description mentions Psalms.
+      expect(
+          ids('psalm'), containsAll(['esv_psalms_and_wisdom', 'mccheyne_1yr']));
+      expect(ids('topical').length, 4, reason: 'the four topical plans');
+      expect(ids('10 chapters'), contains('horner_10_chapters'));
+      expect(ids('   ').length, availablePlans.length,
+          reason: 'an empty query keeps the whole catalogue');
+      expect(ids('no such plan'), isEmpty);
+    });
+
+    test('length buckets split a month from a year', () {
+      final short = ids('', length: PlanLengthFilter.short);
+      final year = ids('', length: PlanLengthFilter.yearLong);
+      expect(short.toSet().intersection(year.toSet()), isEmpty);
+      expect(short.length + year.length, availablePlans.length,
+          reason: 'every curated plan lands in one bucket');
+      expect(
+          filterPlanCatalog(availablePlans, length: PlanLengthFilter.short)
+              .every((p) => p.durationDays <= 31),
+          isTrue);
+      expect(
+          filterPlanCatalog(availablePlans, length: PlanLengthFilter.yearLong)
+              .every((p) => p.durationDays >= 300),
+          isTrue);
+      // Search and length combine: the covenant plan is a week long.
+      expect(ids('covenant', length: PlanLengthFilter.short),
+          ['topical_covenant_7']);
+      expect(ids('covenant', length: PlanLengthFilter.yearLong), isEmpty);
+    });
+  });
+
   group('plans library screen', () {
     Future<void> pumpLibrary(WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -72,6 +115,27 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 100));
     }
+
+    testWidgets('search and length chips narrow the catalogue', (tester) async {
+      await pumpLibrary(tester);
+      expect(find.text("M'Cheyne 1-Year Plan"), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'covenant');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('The Covenant Story — 7 Days'), findsOneWidget);
+      expect(find.text("M'Cheyne 1-Year Plan"), findsNothing);
+
+      // Nothing that matches "covenant" runs for a year.
+      await tester.tap(find.text('One year'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('No plans match your search.'), findsOneWidget);
+
+      // Clearing the search brings the year-long plans back.
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text("M'Cheyne 1-Year Plan"), findsOneWidget);
+      expect(find.text('The Covenant Story — 7 Days'), findsNothing);
+    });
 
     testWidgets('renders header, tabs and curated plans', (tester) async {
       await pumpLibrary(tester);

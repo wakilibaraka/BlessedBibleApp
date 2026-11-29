@@ -76,6 +76,35 @@
   "accountResetDeviceDone": "This device has been reset.",
   "accountCloudDeleteFailed": "Couldn't delete your cloud data, so nothing was erased. Check your connection and try again.",
   "accountDeletingAccount": "Deleting account…",
+  "audioUnavailable": "No recording for this chapter",
+  "audioNetworkError": "Couldn't load the audio. Check your connection.",
+  "audioSpeed": "Playback speed",
+  "audioOffline": "Saved on this device",
+  "audioDownload": "Download chapter",
+  "audioClearDownloads": "Clear downloads",
+  "audioStreamNote": "Streams while you listen · about 1 MB a chapter",
+  "audioListen": "Listen",
+  "audioPlay": "Play",
+  "audioPause": "Pause",
+  "audioNowPlaying": "Verse {verse}",
+  "audioFollow": "Scroll with the audio",
+  "audioFollowPaused": "Scroll paused",
+  "audioBackToVerse": "Back to the playing verse",
+  "audioSleepTimer": "Sleep timer",
+  "audioSleepOff": "Sleep timer off",
+  "audioSleepRemaining": "{time} left",
+  "audioDownloadBook": "Download this book",
+  "audioBookDownloading": "{done} of {total} chapters",
+  "audioListenInWeb": "Read along in WEB",
+  "audioSyncApprox": "Verse sync is estimated. Tap a verse to correct it.",
+  "audioPlayFromVerse": "Play from this verse",
+  "audioAdvanceTitle": "When a chapter ends",
+  "audioAdvanceChapter": "Keep playing",
+  "audioAdvanceBook": "Stop at the end of the book",
+  "audioAdvanceOff": "Stop at the end of the chapter",
+  "audioAnchorFromHere": "Sync the audio from here",
+  "audioContinueListening": "Continue listening",
+  "audioPausedAt": "Paused at {time}",
   "appTitle": "The Blessed Bible",
   "commonCancel": "Cancel",
   "commonContinue": "Continue",
@@ -168,7 +197,7 @@
   "onboardingLookTitle": "Make it comfortable",
   "onboardingLookBody": "Choose a page color, font and text size. Everything can be fine-tuned later.",
   "onboardingThemeDaily": "Daily rotation",
-  "onboardingThemeDailyDesc": "A new theme each day, light or dark to match your phone",
+  "onboardingThemeDailyDesc": "Changes daily to reflect the rich themes of Scripture",
   "onboardingFontFamily": "Font style",
   "onboardingShuffleHint": "Tap to shuffle",
   "onboardingThemeLight": "Light",
@@ -776,6 +805,27 @@
   "todayVotdArchive": "Verse of the day archive",
   "todayVotdArchiveBody": "Catch up on verses from days you missed.",
   "todayVotdArchiveExplore": "Explore your past daily verses",
+  "plansSearchHint": "Search plans",
+  "plansFilterAll": "All",
+  "plansFilterShort": "Short",
+  "plansFilterYear": "One year",
+  "plansNoMatches": "No plans match your search.",
+  "plansEndsOn": "Ends {date}",
+  "@plansEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plansReadOn": "Read {date}",
+  "@plansReadOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readActionBookmark": "Bookmark",
   "readActionNote": "Note",
   "readActionNotes": "Notes",
@@ -1153,15 +1203,6 @@
   "settingsAutoOpenSingleShortSubtitle": "Jump directly if only one result is found",
   "settingsBackgroundGlow": "Enable background glow",
   "settingsBackgroundGlowSubtitle": "Renders a subtle animated light behind the reader",
-  "settingsThemeDailyToday": "Today: {theme}",
-  "@settingsThemeDailyToday": {
-    "description": "Chip on the Daily rotation option naming the theme shown today.",
-    "placeholders": {
-      "theme": {
-        "type": "String"
-      }
-    }
-  },
   "settingsThemeGroupFoundations": "FOUNDATIONS",
   "settingsThemeDawn": "Dawn",
   "settingsThemeFresh": "Fresh",
@@ -1251,6 +1292,15 @@
         "type": "String"
       },
       "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeDailyToday": "Today: {theme}",
+  "@settingsThemeDailyToday": {
+    "description": "Chip on the Daily rotation option naming the theme shown today.",
+    "placeholders": {
+      "theme": {
         "type": "String"
       }
     }
@@ -1563,6 +1613,11 @@
   },
   "welcomeBackTitle": "Welcome back",
   "welcomeBackBody": "Sign in to bring back your highlights, notes, bookmarks and reading plans.",
+  "spaceAudioDownloads": "Audio downloads",
+  "spaceAudioExplain": "Chapters saved for offline listening. You can download them again at any time.",
+  "spaceClearAudio": "Clear audio downloads",
+  "spaceClearAudioTitle": "Clear audio downloads?",
+  "spaceClearAudioBody": "Saved chapters will be removed from this device. You can download them again at any time.",
   "stateLoading": "Loading",
   "stateErrorTitle": "Something went wrong",
   "stateErrorBody": "Please try again in a moment.",
@@ -2342,65 +2397,5 @@
       }
     }
   },
-  "miscPrayerGuide": "Guide my steps in hope and peace, trusting in Your faithful promises.",
-  "audioUnavailable": "No recording for this chapter",
-  "audioNetworkError": "Couldn't load the audio. Check your connection.",
-  "audioSpeed": "Playback speed",
-  "audioOffline": "Saved on this device",
-  "audioDownload": "Download chapter",
-  "audioClearDownloads": "Clear downloads",
-  "audioStreamNote": "Streams while you listen · about 1 MB a chapter",
-  "audioListen": "Listen",
-  "audioPlay": "Play",
-  "audioPause": "Pause",
-  "audioNowPlaying": "Verse {verse}",
-  "audioFollow": "Scroll with the audio",
-  "audioFollowPaused": "Scroll paused",
-  "audioBackToVerse": "Back to the playing verse",
-  "audioSleepTimer": "Sleep timer",
-  "audioSleepOff": "Sleep timer off",
-  "audioSleepRemaining": "{time} left",
-  "audioDownloadBook": "Download this book",
-  "audioBookDownloading": "{done} of {total} chapters",
-  "audioListenInWeb": "Read along in WEB",
-  "audioSyncApprox": "Verse sync is estimated. Tap a verse to correct it.",
-  "audioPlayFromVerse": "Play from this verse",
-  "audioAdvanceTitle": "When a chapter ends",
-  "audioAdvanceChapter": "Keep playing",
-  "audioAdvanceBook": "Stop at the end of the book",
-  "audioAdvanceOff": "Stop at the end of the chapter",
-  "audioAnchorFromHere": "Sync the audio from here",
-  "audioPlay": "Play",
-  "audioPause": "Pause",
-  "audioNowPlaying": "Verse {verse}",
-  "audioFollow": "Scroll with the audio",
-  "audioFollowPaused": "Scroll paused",
-  "audioBackToVerse": "Back to the playing verse",
-  "audioSleepTimer": "Sleep timer",
-  "audioSleepOff": "Sleep timer off",
-  "audioSleepRemaining": "{time} left",
-  "audioDownloadBook": "Download this book",
-  "audioBookDownloading": "{done} of {total} chapters",
-  "audioListenInWeb": "Read along in WEB",
-  "audioSyncApprox": "Verse sync is estimated. Tap a verse to correct it.",
-  "audioPlayFromVerse": "Play from this verse",
-  "audioAdvanceTitle": "When a chapter ends",
-  "audioAdvanceChapter": "Keep playing",
-  "audioAdvanceBook": "Stop at the end of the book",
-  "audioAdvanceOff": "Stop at the end of the chapter",
-  "audioAnchorFromHere": "Sync the audio from here",
-  "audioContinueListening": "Continue listening",
-  "audioPausedAt": "Paused at {time}",
-  "spaceAudioDownloads": "Audio downloads",
-  "spaceAudioExplain": "Chapters saved for offline listening. You can download them again at any time.",
-  "spaceClearAudio": "Clear audio downloads",
-  "spaceClearAudioTitle": "Clear audio downloads?",
-  "spaceClearAudioBody": "Saved chapters will be removed from this device. You can download them again at any time.",
-  "audioContinueListening": "Continue listening",
-  "audioPausedAt": "Paused at {time}",
-  "spaceAudioDownloads": "Audio downloads",
-  "spaceAudioExplain": "Chapters saved for offline listening. You can download them again at any time.",
-  "spaceClearAudio": "Clear audio downloads",
-  "spaceClearAudioTitle": "Clear audio downloads?",
-  "spaceClearAudioBody": "Saved chapters will be removed from this device. You can download them again at any time."
+  "miscPrayerGuide": "Guide my steps in hope and peace, trusting in Your faithful promises."
 }

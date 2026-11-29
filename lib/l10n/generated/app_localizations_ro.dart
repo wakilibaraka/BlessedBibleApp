@@ -181,6 +181,103 @@ class AppLocalizationsRo extends AppLocalizations {
   String get accountDeletingAccount => 'Se șterge contul…';
 
   @override
+  String get audioUnavailable => 'Nu există înregistrare pentru acest capitol';
+
+  @override
+  String get audioNetworkError =>
+      'Audio-ul nu a putut fi încărcat. Verifică conexiunea.';
+
+  @override
+  String get audioSpeed => 'Viteza de redare';
+
+  @override
+  String get audioOffline => 'Salvat pe acest dispozitiv';
+
+  @override
+  String get audioDownload => 'Descarcă capitolul';
+
+  @override
+  String get audioClearDownloads => 'Șterge descărcările';
+
+  @override
+  String get audioStreamNote => 'Redat online · ~1 MB pe capitol';
+
+  @override
+  String get audioListen => 'Ascultă';
+
+  @override
+  String get audioPlay => 'Redă';
+
+  @override
+  String get audioPause => 'Pauză';
+
+  @override
+  String audioNowPlaying(Object verse) {
+    return 'Versul $verse';
+  }
+
+  @override
+  String get audioFollow => 'Derulează cu audio';
+
+  @override
+  String get audioFollowPaused => 'Derulare în pauză';
+
+  @override
+  String get audioBackToVerse => 'Înapoi la versetul redat';
+
+  @override
+  String get audioSleepTimer => 'Temporizator';
+
+  @override
+  String get audioSleepOff => 'Temporizator oprit';
+
+  @override
+  String audioSleepRemaining(Object time) {
+    return 'Mai sunt $time';
+  }
+
+  @override
+  String get audioDownloadBook => 'Descarcă această carte';
+
+  @override
+  String audioBookDownloading(Object done, Object total) {
+    return '$done din $total capitole';
+  }
+
+  @override
+  String get audioListenInWeb => 'Citește în paralel în WEB';
+
+  @override
+  String get audioSyncApprox =>
+      'Sincronizarea este estimată. Atinge un verset pentru a o corecta.';
+
+  @override
+  String get audioPlayFromVerse => 'Redă de la acest verset';
+
+  @override
+  String get audioAdvanceTitle => 'La finalul unui capitol';
+
+  @override
+  String get audioAdvanceChapter => 'Continuă redarea';
+
+  @override
+  String get audioAdvanceBook => 'Oprește la finalul cărții';
+
+  @override
+  String get audioAdvanceOff => 'Oprește la finalul capitolului';
+
+  @override
+  String get audioAnchorFromHere => 'Sincronizează audio de aici';
+
+  @override
+  String get audioContinueListening => 'Continuă ascultarea';
+
+  @override
+  String audioPausedAt(Object time) {
+    return 'Pauză la $time';
+  }
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override
@@ -1275,6 +1372,31 @@ class AppLocalizationsRo extends AppLocalizations {
   String get todayVotdArchiveExplore => 'Explorează versetele zilelor trecute';
 
   @override
+  String get plansSearchHint => 'Caută planuri';
+
+  @override
+  String get plansFilterAll => 'Toate';
+
+  @override
+  String get plansFilterShort => 'Scurt';
+
+  @override
+  String get plansFilterYear => 'Un an';
+
+  @override
+  String get plansNoMatches => 'Niciun plan nu corespunde căutării.';
+
+  @override
+  String plansEndsOn(String date) {
+    return 'Se încheie pe $date';
+  }
+
+  @override
+  String plansReadOn(String date) {
+    return 'Citit pe $date';
+  }
+
+  @override
   String get readActionBookmark => 'Semn de carte';
 
   @override
@@ -2185,11 +2307,6 @@ class AppLocalizationsRo extends AppLocalizations {
       'O lumină animată discretă în spatele textului';
 
   @override
-  String settingsThemeDailyToday(String theme) {
-    return 'Astăzi: $theme';
-  }
-
-  @override
   String get settingsThemeGroupFoundations => 'TEMELII';
 
   @override
@@ -2402,6 +2519,11 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String settingsDayAtTime(String day, String time) {
     return '$day la $time';
+  }
+
+  @override
+  String settingsThemeDailyToday(String theme) {
+    return 'Astăzi: $theme';
   }
 
   @override
@@ -2991,6 +3113,23 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get welcomeBackBody =>
       'Conectează-te pentru a-ți recupera evidențierile, notițele, semnele de carte și planurile de citire.';
+
+  @override
+  String get spaceAudioDownloads => 'Descărcări audio';
+
+  @override
+  String get spaceAudioExplain =>
+      'Capitole salvate pentru ascultare offline. Le poți descărca din nou oricând.';
+
+  @override
+  String get spaceClearAudio => 'Șterge descărcările audio';
+
+  @override
+  String get spaceClearAudioTitle => 'Ștergi descărcările audio?';
+
+  @override
+  String get spaceClearAudioBody =>
+      'Capitolele salvate vor fi eliminate de pe acest dispozitiv. Le poți descărca din nou oricând.';
 
   @override
   String get stateLoading => 'Se încarcă';
@@ -4300,118 +4439,4 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Călăuzește-mi pașii în nădejde și pace, încrezându-mă în promisiunile Tale credincioase.';
-
-  @override
-  String get audioUnavailable => 'Nu există înregistrare pentru acest capitol';
-
-  @override
-  String get audioNetworkError =>
-      'Audio-ul nu a putut fi încărcat. Verifică conexiunea.';
-
-  @override
-  String get audioSpeed => 'Viteza de redare';
-
-  @override
-  String get audioOffline => 'Salvat pe acest dispozitiv';
-
-  @override
-  String get audioDownload => 'Descarcă capitolul';
-
-  @override
-  String get audioClearDownloads => 'Șterge descărcările';
-
-  @override
-  String get audioStreamNote => 'Redat online · ~1 MB pe capitol';
-
-  @override
-  String get audioListen => 'Ascultă';
-
-  @override
-  String get audioPlay => 'Redă';
-
-  @override
-  String get audioPause => 'Pauză';
-
-  @override
-  String audioNowPlaying(Object verse) {
-    return 'Versul $verse';
-  }
-
-  @override
-  String get audioFollow => 'Derulează cu audio';
-
-  @override
-  String get audioFollowPaused => 'Derulare în pauză';
-
-  @override
-  String get audioBackToVerse => 'Înapoi la versetul redat';
-
-  @override
-  String get audioSleepTimer => 'Temporizator';
-
-  @override
-  String get audioSleepOff => 'Temporizator oprit';
-
-  @override
-  String audioSleepRemaining(Object time) {
-    return 'Mai sunt $time';
-  }
-
-  @override
-  String get audioDownloadBook => 'Descarcă această carte';
-
-  @override
-  String audioBookDownloading(Object done, Object total) {
-    return '$done din $total capitole';
-  }
-
-  @override
-  String get audioListenInWeb => 'Citește în paralel în WEB';
-
-  @override
-  String get audioSyncApprox =>
-      'Sincronizarea este estimată. Atinge un verset pentru a o corecta.';
-
-  @override
-  String get audioPlayFromVerse => 'Redă de la acest verset';
-
-  @override
-  String get audioAdvanceTitle => 'La finalul unui capitol';
-
-  @override
-  String get audioAdvanceChapter => 'Continuă redarea';
-
-  @override
-  String get audioAdvanceBook => 'Oprește la finalul cărții';
-
-  @override
-  String get audioAdvanceOff => 'Oprește la finalul capitolului';
-
-  @override
-  String get audioAnchorFromHere => 'Sincronizează audio de aici';
-
-  @override
-  String get audioContinueListening => 'Continuă ascultarea';
-
-  @override
-  String audioPausedAt(Object time) {
-    return 'Pauză la $time';
-  }
-
-  @override
-  String get spaceAudioDownloads => 'Descărcări audio';
-
-  @override
-  String get spaceAudioExplain =>
-      'Capitole salvate pentru ascultare offline. Le poți descărca din nou oricând.';
-
-  @override
-  String get spaceClearAudio => 'Șterge descărcările audio';
-
-  @override
-  String get spaceClearAudioTitle => 'Ștergi descărcările audio?';
-
-  @override
-  String get spaceClearAudioBody =>
-      'Capitolele salvate vor fi eliminate de pe acest dispozitiv. Le poți descărca din nou oricând.';
 }
