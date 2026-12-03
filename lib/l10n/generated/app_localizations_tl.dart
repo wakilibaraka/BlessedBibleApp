@@ -1384,6 +1384,16 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Ipakita';
+
+  @override
+  String get presentUnavailable => 'Hindi available offline ang bahaging ito.';
+
+  @override
+  String get presentKeysHint =>
+      '← → talata    B itim    R sanggunian    + − laki    esc bumalik';
+
+  @override
   String get readActionBookmark => 'Bookmark';
 
   @override

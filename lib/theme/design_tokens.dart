@@ -44,6 +44,24 @@ abstract final class TypeScale {
   static const double display = 32;
 }
 
+/// Projector surfaces. Deliberately black and white instead of theme colours:
+/// a projector washes out tinted palettes, and the room lights are on.
+abstract final class Projection {
+  static const Color background = Color(0xFF000000);
+  static const Color ink = Color(0xFFFFFFFF);
+
+  /// Scripture size as a share of the window's shortest side.
+  static const double textShare = 0.085;
+  static const double minTextSize = 22;
+  static const double maxTextSize = 220;
+
+  /// A wide screen needs a line-length cap, or the eye travels too far.
+  static const double maxLineWidth = 1400;
+
+  /// How long the key legend stays on screen before it fades out.
+  static const Duration hintLinger = Duration(seconds: 4);
+}
+
 /// Durations, so motion feels the same everywhere and can be switched off
 /// in one place when the system asks for reduced motion.
 abstract final class Motion {

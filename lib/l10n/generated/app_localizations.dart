@@ -2228,6 +2228,24 @@ abstract class AppLocalizations {
   /// **'Read {date}'**
   String plansReadOn(String date);
 
+  /// No description provided for @presentOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get presentOpen;
+
+  /// No description provided for @presentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This passage is not available offline.'**
+  String get presentUnavailable;
+
+  /// No description provided for @presentKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'← → verse    B black    R reference    + − size    esc back'**
+  String get presentKeysHint;
+
   /// No description provided for @readActionBookmark.
   ///
   /// In en, this message translates to:

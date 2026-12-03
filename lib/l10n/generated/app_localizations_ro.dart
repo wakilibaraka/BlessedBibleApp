@@ -1397,6 +1397,16 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Proiectează';
+
+  @override
+  String get presentUnavailable => 'Acest pasaj nu este disponibil offline.';
+
+  @override
+  String get presentKeysHint =>
+      '← → verset    B ecran negru    R referință    + − mărime    esc înapoi';
+
+  @override
   String get readActionBookmark => 'Semn de carte';
 
   @override

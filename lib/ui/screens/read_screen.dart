@@ -52,6 +52,7 @@ import '../widgets/share_sheet.dart';
 import '../widgets/radial_action_menu.dart';
 import '../widgets/cross_references_sheet.dart';
 import 'notes_list_screen.dart';
+import 'present_screen.dart';
 
 import '../sheets/translation_picker_sheet.dart';
 
@@ -898,6 +899,20 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     );
   }
 
+  /// Opens the projector view on the chapter being read.
+  void _openPresenter(
+      List<BibleBook> allBooks, String bookName, int chapterNumber) {
+    final bookNumber = allBooks.indexWhere((b) => b.name == bookName) + 1;
+    if (bookNumber < 1) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PresentScreen(
+        bookNumber: bookNumber,
+        bookName: bookName,
+        chapterNumber: chapterNumber,
+      ),
+    ));
+  }
+
   Widget _buildTopRow(BuildContext context, WidgetRef ref, ThemeData theme,
       String currentBookName, int currentChapter, List<BibleBook> allBooks) {
     final tokens = theme.extension<ReadingTokens>()!;
@@ -1005,6 +1020,24 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             }, semanticLabel: context.l10n.readTranslationTitle);
           });
 
+    // Handing a chapter to a projector is a big-screen job: on a phone this
+    // button would squeeze the centred book/chapter pill, so wide windows only.
+    final showPresentButton =
+        !_isPageSelectionMode && MediaQuery.sizeOf(context).width >= 720;
+    final presentButton = showPresentButton
+        ? _buildSideButton(
+            context,
+            tokens,
+            Icon(
+              Icons.cast_rounded,
+              size: 18,
+              color: tokens.readingInk.withValues(alpha: 0.85),
+            ),
+            () => _openPresenter(allBooks, currentBookName, currentChapter),
+            semanticLabel: context.l10n.presentOpen,
+            replaceSemantics: true)
+        : null;
+
     final trailingButton = _isPageSelectionMode
         ? _buildSideButton(
             context,
@@ -1053,7 +1086,16 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             ),
             Align(
               alignment: Alignment.centerRight,
-              child: trailingButton,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (presentButton != null) ...[
+                    presentButton,
+                    const SizedBox(width: 8),
+                  ],
+                  trailingButton,
+                ],
+              ),
             ),
           ],
         ),

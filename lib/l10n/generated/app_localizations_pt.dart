@@ -1375,6 +1375,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Projetar';
+
+  @override
+  String get presentUnavailable => 'Esta passagem não está disponível offline.';
+
+  @override
+  String get presentKeysHint =>
+      '← → versículo    B preto    R referência    + − tamanho    esc voltar';
+
+  @override
   String get readActionBookmark => 'Favorito';
 
   @override

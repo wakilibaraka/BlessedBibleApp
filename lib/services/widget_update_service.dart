@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import '../data/local_storage/preferences_service.dart';
@@ -36,6 +37,13 @@ class WidgetUpdateService {
   }
 
   Future<void> _init() async {
+    // Home-screen widgets exist on Android and iOS only; on desktop every
+    // HomeWidget call would throw MissingPluginException.
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return;
+    }
     // Set iOS App Group
     await HomeWidget.setAppGroupId(appGroupId);
     if (_disposed) return;

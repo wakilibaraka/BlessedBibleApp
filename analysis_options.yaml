@@ -16,6 +16,7 @@ analyzer:
     - lib/firebase_options.dart
     - android/**
     - ios/**
+    - macos/**
 
 linter:
   rules:

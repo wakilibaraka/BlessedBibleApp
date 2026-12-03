@@ -1374,6 +1374,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Proyectar';
+
+  @override
+  String get presentUnavailable =>
+      'Este pasaje no está disponible sin conexión.';
+
+  @override
+  String get presentKeysHint =>
+      '← → versículo    B negro    R referencia    + − tamaño    esc atrás';
+
+  @override
   String get readActionBookmark => 'Marcador';
 
   @override

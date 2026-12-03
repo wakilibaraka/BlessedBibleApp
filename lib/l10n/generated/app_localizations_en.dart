@@ -1370,6 +1370,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Present';
+
+  @override
+  String get presentUnavailable => 'This passage is not available offline.';
+
+  @override
+  String get presentKeysHint =>
+      '← → verse    B black    R reference    + − size    esc back';
+
+  @override
   String get readActionBookmark => 'Bookmark';
 
   @override

@@ -1384,6 +1384,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Projeter';
+
+  @override
+  String get presentUnavailable =>
+      'Ce passage n\'est pas disponible hors ligne.';
+
+  @override
+  String get presentKeysHint =>
+      '← → verset    B noir    R référence    + − taille    esc retour';
+
+  @override
   String get readActionBookmark => 'Signet';
 
   @override

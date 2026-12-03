@@ -1,0 +1,32 @@
+{
+  "presentOpen": {
+    "en": "Present",
+    "fr": "Projeter",
+    "it": "Proietta",
+    "ro": "Proiectează",
+    "sw": "Wasilisha",
+    "tl": "Ipakita",
+    "es": "Proyectar",
+    "pt": "Projetar"
+  },
+  "presentUnavailable": {
+    "en": "This passage is not available offline.",
+    "fr": "Ce passage n'est pas disponible hors ligne.",
+    "it": "Questo passo non è disponibile offline.",
+    "ro": "Acest pasaj nu este disponibil offline.",
+    "sw": "Sehemu hii haipatikani nje ya mtandao.",
+    "tl": "Hindi available offline ang bahaging ito.",
+    "es": "Este pasaje no está disponible sin conexión.",
+    "pt": "Esta passagem não está disponível offline."
+  },
+  "presentKeysHint": {
+    "en": "← → verse    B black    R reference    + − size    esc back",
+    "fr": "← → verset    B noir    R référence    + − taille    esc retour",
+    "it": "← → versetto    B nero    R riferimento    + − dimensione    esc indietro",
+    "ro": "← → verset    B ecran negru    R referință    + − mărime    esc înapoi",
+    "sw": "← → mstari    B nyeusi    R rejea    + − ukubwa    esc rudi",
+    "tl": "← → talata    B itim    R sanggunian    + − laki    esc bumalik",
+    "es": "← → versículo    B negro    R referencia    + − tamaño    esc atrás",
+    "pt": "← → versículo    B preto    R referência    + − tamanho    esc voltar"
+  }
+}

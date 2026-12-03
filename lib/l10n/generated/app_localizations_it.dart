@@ -1380,6 +1380,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Proietta';
+
+  @override
+  String get presentUnavailable => 'Questo passo non è disponibile offline.';
+
+  @override
+  String get presentKeysHint =>
+      '← → versetto    B nero    R riferimento    + − dimensione    esc indietro';
+
+  @override
   String get readActionBookmark => 'Segnalibro';
 
   @override

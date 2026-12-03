@@ -1376,6 +1376,16 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String get presentOpen => 'Wasilisha';
+
+  @override
+  String get presentUnavailable => 'Sehemu hii haipatikani nje ya mtandao.';
+
+  @override
+  String get presentKeysHint =>
+      '← → mstari    B nyeusi    R rejea    + − ukubwa    esc rudi';
+
+  @override
   String get readActionBookmark => 'Alamisho';
 
   @override

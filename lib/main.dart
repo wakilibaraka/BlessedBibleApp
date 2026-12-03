@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:blessed_account/blessed_account.dart';
+import 'package:blessed_account/testing.dart' show FakeAuthGateway;
 import 'firebase_options.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,15 +35,20 @@ import 'state/locale_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Keeps the chapter audio alive in the background with lock-screen and
-  // notification controls. Must run before any player is created.
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.baraka.bibleapp.audio',
-    androidNotificationChannelName: 'Bible audio',
-    androidNotificationOngoing: true,
-  );
+  // notification controls. Must run before any player is created. Desktop has
+  // no media notification, so the plugin is skipped there instead of throwing.
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.baraka.bibleapp.audio',
+      androidNotificationChannelName: 'Bible audio',
+      androidNotificationOngoing: true,
+    );
+  }
   late final SharedPreferences rawPrefs;
   await Future.wait([
-    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+    if (cloudFeaturesEnabled) _guardStartup('Firebase setup', _startFirebase),
     SharedPreferences.getInstance().then((p) => rawPrefs = p),
   ]);
   final prefs = PreferencesService(rawPrefs);
@@ -56,7 +62,10 @@ void main() async {
     return AppErrorFallback(details: details);
   };
 
-  final authGateway = FirebaseAuthGateway();
+  // Desktop runs without Firebase, so it gets the package's in-memory gateway:
+  // signed out, no account, no cloud sync. Everything else works offline.
+  final firebaseGateway = cloudFeaturesEnabled ? FirebaseAuthGateway() : null;
+  final AuthGateway authGateway = firebaseGateway ?? FakeAuthGateway();
 
   runApp(
     ProviderScope(
@@ -72,13 +81,26 @@ void main() async {
   // Flutter schedules its first frame so the native splash dismisses faster.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     Future.wait([
-      _guardStartup('Crash reporting setup',
-          () => initCrashReporting(enabled: prefs.crashReportsEnabled)),
-      activateAppCheck(),
-      _guardStartup('Google sign-in setup', authGateway.initialize),
+      if (cloudFeaturesEnabled)
+        _guardStartup('Crash reporting setup',
+            () => initCrashReporting(enabled: prefs.crashReportsEnabled)),
+      if (cloudFeaturesEnabled) activateAppCheck(),
+      if (firebaseGateway != null)
+        _guardStartup('Google sign-in setup', firebaseGateway.initialize),
     ]);
   });
 }
+
+/// Account, sync and crash reporting all need a Firebase project registered for
+/// this platform. Only the phones have one: on desktop the native SDK aborts the
+/// process on the placeholder keys it finds, so the desktop build is offline.
+final bool cloudFeaturesEnabled = !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
+
+Future<void> _startFirebase() => Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
 
 Future<void> _guardStartup(String what, Future<void> Function() step) async {
   try {
