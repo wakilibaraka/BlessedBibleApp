@@ -132,6 +132,34 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter build appbundle --release
 
+  macos:
+    name: macOS release build
+    runs-on: macos-latest
+    timeout-minutes: 40
+    needs: dart
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read pinned Flutter version
+        id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          cache: true
+
+      # Compile check only: stub Firebase config, no signing.
+      - name: Stub Firebase config
+        run: |
+          test -f lib/firebase_options.dart || cp tool/ci/firebase_options_stub.dart lib/firebase_options.dart
+
+      - name: Build release app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build macos --release
+
   firestore-rules:
     name: Firestore rules tests
     runs-on: ubuntu-latest
