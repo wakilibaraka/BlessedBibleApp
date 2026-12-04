@@ -122,6 +122,8 @@
   "plansTrackRemoved": "Inalis ang ruta",
   "yourSpaceBookmarkRemoved": "Inalis ang bookmark",
   "yourSpaceHighlightRemoved": "Inalis ang highlight",
+  "settingsStretchHome": "Iunat ang home sa window",
+  "settingsStretchHomeSubtitle": "Kung patay, nananatili ang madaling basahing hanay; kung bukas, pinupuno ang buong lapad ng malaking screen.",
   "onboardingTagline": "Ang Kasulatan, walang abala.",
   "onboardingPickLanguage": "Piliin ang iyong wika",
   "onboardingLanguageHint": "Mababago mo ito anumang oras sa Settings.",

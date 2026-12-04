@@ -11,6 +11,7 @@ import '../../state/profile_provider.dart';
 import '../../state/theme_provider.dart';
 import '../../state/hints_provider.dart';
 import '../../state/bible_nav_settings_provider.dart';
+import '../../state/home_layout_provider.dart';
 import '../../state/typography_provider.dart';
 import '../../state/search_settings_provider.dart';
 import '../../state/translation_provider.dart';
@@ -226,6 +227,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   },
                 ),
               ],
+            );
+          }),
+        ],
+      ),
+      // On a big display the home cards can either keep a readable column or
+      // run the full width; the choice is the user's.
+      SettingsPillCard(
+        children: [
+          Consumer(builder: (context, ref, _) {
+            final stretched = ref.watch(homeStretchedProvider);
+            return SwitchListTile(
+              title: Text(context.l10n.settingsStretchHome),
+              subtitle: Text(context.l10n.settingsStretchHomeSubtitle),
+              value: stretched,
+              onChanged: (val) {
+                HapticFeedback.selectionClick();
+                ref.read(homeStretchedProvider.notifier).setStretched(val);
+              },
             );
           }),
         ],

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/state/bible_nav_settings_provider.dart';
+import 'package:the_blessed_bible/state/home_layout_provider.dart';
 import 'package:the_blessed_bible/state/read_settings_provider.dart';
 import 'package:the_blessed_bible/state/search_settings_provider.dart';
 
@@ -39,6 +40,17 @@ Future<T> reloaded<T>(T Function(ProviderContainer c) read) async {
 }
 
 void main() {
+  test('the stretched home choice starts off and persists', () async {
+    final c = await freshContainer();
+    addTearDown(c.dispose);
+
+    expect(c.read(homeStretchedProvider), isFalse);
+    await c.read(homeStretchedProvider.notifier).setStretched(true);
+
+    final reloadedHome = await reloaded((c) => c.read(homeStretchedProvider));
+    expect(reloadedHome, isTrue);
+  });
+
   test('reading settings flip and persist', () async {
     final c = await freshContainer();
     addTearDown(c.dispose);

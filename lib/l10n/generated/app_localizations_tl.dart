@@ -451,6 +451,13 @@ class AppLocalizationsTl extends AppLocalizations {
   String get yourSpaceHighlightRemoved => 'Inalis ang highlight';
 
   @override
+  String get settingsStretchHome => 'Iunat ang home sa window';
+
+  @override
+  String get settingsStretchHomeSubtitle =>
+      'Kung patay, nananatili ang madaling basahing hanay; kung bukas, pinupuno ang buong lapad ng malaking screen.';
+
+  @override
   String get onboardingTagline => 'Ang Kasulatan, walang abala.';
 
   @override

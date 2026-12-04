@@ -122,6 +122,8 @@
   "plansTrackRemoved": "Parcours retiré",
   "yourSpaceBookmarkRemoved": "Signet supprimé",
   "yourSpaceHighlightRemoved": "Surlignage supprimé",
+  "settingsStretchHome": "Étirer l'accueil sur la fenêtre",
+  "settingsStretchHomeSubtitle": "Désactivé garde une colonne lisible ; activé remplit toute la largeur d'un grand écran.",
   "onboardingTagline": "Les Écritures, sans distraction.",
   "onboardingPickLanguage": "Choisissez votre langue",
   "onboardingLanguageHint": "Vous pourrez la changer à tout moment dans les Réglages.",

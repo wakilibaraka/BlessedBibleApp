@@ -448,6 +448,13 @@ class AppLocalizationsSw extends AppLocalizations {
   String get yourSpaceHighlightRemoved => 'Alama ya rangi imeondolewa';
 
   @override
+  String get settingsStretchHome => 'Nyoosha mwanzo kwenye dirisha';
+
+  @override
+  String get settingsStretchHomeSubtitle =>
+      'Imezimwa huweka safu inayosomeka; imewashwa hujaza upana wote wa skrini kubwa.';
+
+  @override
   String get onboardingTagline => 'Maandiko, bila usumbufu.';
 
   @override

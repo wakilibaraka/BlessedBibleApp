@@ -457,6 +457,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get yourSpaceHighlightRemoved => 'Evidențiere eliminată';
 
   @override
+  String get settingsStretchHome => 'Extinde acasă pe fereastră';
+
+  @override
+  String get settingsStretchHomeSubtitle =>
+      'Dezactivat păstrează o coloană lizibilă; activat umple toată lățimea unui ecran mare.';
+
+  @override
   String get onboardingTagline => 'Scriptura, fără distrageri.';
 
   @override

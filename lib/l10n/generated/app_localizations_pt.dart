@@ -447,6 +447,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get yourSpaceHighlightRemoved => 'Highlight removed';
 
   @override
+  String get settingsStretchHome => 'Esticar o início para a janela';
+
+  @override
+  String get settingsStretchHomeSubtitle =>
+      'Desativado mantém uma coluna legível; ativado ocupa toda a largura de um ecrã grande.';
+
+  @override
   String get onboardingTagline => 'As Escrituras, sem distrações.';
 
   @override

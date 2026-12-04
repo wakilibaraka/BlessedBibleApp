@@ -178,6 +178,8 @@
   "plansTrackRemoved": "Track removed",
   "yourSpaceBookmarkRemoved": "Bookmark removed",
   "yourSpaceHighlightRemoved": "Highlight removed",
+  "settingsStretchHome": "Stretch home to the window",
+  "settingsStretchHomeSubtitle": "Off keeps a readable column; on fills the whole width of a wide screen.",
   "onboardingTagline": "Scripture, without distraction.",
   "onboardingPickLanguage": "Choose your language",
   "onboardingLanguageHint": "You can change this any time in Settings.",

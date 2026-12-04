@@ -122,6 +122,8 @@
   "plansTrackRemoved": "Percorso rimosso",
   "yourSpaceBookmarkRemoved": "Segnalibro rimosso",
   "yourSpaceHighlightRemoved": "Evidenziazione rimossa",
+  "settingsStretchHome": "Espandi la home sulla finestra",
+  "settingsStretchHomeSubtitle": "Disattivato mantiene una colonna leggibile; attivato riempie tutta la larghezza di uno schermo ampio.",
   "onboardingTagline": "Le Scritture, senza distrazioni.",
   "onboardingPickLanguage": "Scegli la tua lingua",
   "onboardingLanguageHint": "Puoi cambiarla in qualsiasi momento nelle Impostazioni.",

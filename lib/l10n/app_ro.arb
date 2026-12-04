@@ -122,6 +122,8 @@
   "plansTrackRemoved": "Traseu eliminat",
   "yourSpaceBookmarkRemoved": "Semn de carte eliminat",
   "yourSpaceHighlightRemoved": "Evidențiere eliminată",
+  "settingsStretchHome": "Extinde acasă pe fereastră",
+  "settingsStretchHomeSubtitle": "Dezactivat păstrează o coloană lizibilă; activat umple toată lățimea unui ecran mare.",
   "onboardingTagline": "Scriptura, fără distrageri.",
   "onboardingPickLanguage": "Alege limba",
   "onboardingLanguageHint": "O poți schimba oricând din Setări.",

@@ -122,6 +122,8 @@
   "plansTrackRemoved": "Track removed",
   "yourSpaceBookmarkRemoved": "Bookmark removed",
   "yourSpaceHighlightRemoved": "Highlight removed",
+  "settingsStretchHome": "Ampliar el inicio a la ventana",
+  "settingsStretchHomeSubtitle": "Desactivado mantiene una columna legible; activado ocupa todo el ancho de una pantalla grande.",
   "onboardingTagline": "La Escritura, sin distracciones.",
   "onboardingPickLanguage": "Choose your language",
   "onboardingLanguageHint": "You can change this any time in Settings.",

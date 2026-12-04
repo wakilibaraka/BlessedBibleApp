@@ -448,6 +448,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourSpaceHighlightRemoved => 'Highlight removed';
 
   @override
+  String get settingsStretchHome => 'Stretch home to the window';
+
+  @override
+  String get settingsStretchHomeSubtitle =>
+      'Off keeps a readable column; on fills the whole width of a wide screen.';
+
+  @override
   String get onboardingTagline => 'Scripture, without distraction.';
 
   @override

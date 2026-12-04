@@ -455,6 +455,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get yourSpaceHighlightRemoved => 'Surlignage supprimé';
 
   @override
+  String get settingsStretchHome => 'Étirer l\'accueil sur la fenêtre';
+
+  @override
+  String get settingsStretchHomeSubtitle =>
+      'Désactivé garde une colonne lisible ; activé remplit toute la largeur d\'un grand écran.';
+
+  @override
   String get onboardingTagline => 'Les Écritures, sans distraction.';
 
   @override

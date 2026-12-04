@@ -1,0 +1,22 @@
+{
+  "settingsStretchHome": {
+    "en": "Stretch home to the window",
+    "fr": "Étirer l'accueil sur la fenêtre",
+    "it": "Espandi la home sulla finestra",
+    "ro": "Extinde acasă pe fereastră",
+    "sw": "Nyoosha mwanzo kwenye dirisha",
+    "tl": "Iunat ang home sa window",
+    "es": "Ampliar el inicio a la ventana",
+    "pt": "Esticar o início para a janela"
+  },
+  "settingsStretchHomeSubtitle": {
+    "en": "Off keeps a readable column; on fills the whole width of a wide screen.",
+    "fr": "Désactivé garde une colonne lisible ; activé remplit toute la largeur d'un grand écran.",
+    "it": "Disattivato mantiene una colonna leggibile; attivato riempie tutta la larghezza di uno schermo ampio.",
+    "ro": "Dezactivat păstrează o coloană lizibilă; activat umple toată lățimea unui ecran mare.",
+    "sw": "Imezimwa huweka safu inayosomeka; imewashwa hujaza upana wote wa skrini kubwa.",
+    "tl": "Kung patay, nananatili ang madaling basahing hanay; kung bukas, pinupuno ang buong lapad ng malaking screen.",
+    "es": "Desactivado mantiene una columna legible; activado ocupa todo el ancho de una pantalla grande.",
+    "pt": "Desativado mantém uma coluna legível; ativado ocupa toda a largura de um ecrã grande."
+  }
+}

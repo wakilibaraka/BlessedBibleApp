@@ -842,6 +842,18 @@ abstract class AppLocalizations {
   /// **'Highlight removed'**
   String get yourSpaceHighlightRemoved;
 
+  /// No description provided for @settingsStretchHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch home to the window'**
+  String get settingsStretchHome;
+
+  /// No description provided for @settingsStretchHomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off keeps a readable column; on fills the whole width of a wide screen.'**
+  String get settingsStretchHomeSubtitle;
+
   /// No description provided for @onboardingTagline.
   ///
   /// In en, this message translates to:

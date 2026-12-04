@@ -16,6 +16,7 @@ import '../../state/votd_tracker_provider.dart';
 import '../../state/theme_provider.dart';
 import '../../state/nav_provider.dart';
 import '../../state/bible_nav_settings_provider.dart';
+import '../../state/home_layout_provider.dart';
 import '../widgets/passage_reader_link.dart';
 import '../sheets/appearance_settings_sheet.dart';
 import '../widgets/shared_top_header.dart';
@@ -282,177 +283,192 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final hasVotdCommentary = (excerpt != null && excerpt.isNotEmpty) ||
         ref.watch(commentaryForChapterProvider((votdBook, votdChapter)));
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const SizedBox(height: 12),
+    // A Mac driving a projector-sized display used to stretch every card edge
+    // to edge. Keep a readable column in the middle unless the user asks for
+    // the full width.
+    final stretched = ref.watch(homeStretchedProvider);
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final contentWidth = stretched || viewportWidth <= Layout.homeMaxWidth
+        ? viewportWidth
+        : Layout.homeMaxWidth;
 
-          // ── Header Row ────────────────────────────────────────────────
-          SharedTopHeader(
-            centerContent: Text(
-              _todayLabel(context),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.3,
+    return Center(
+      child: SizedBox(
+        width: contentWidth,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 12),
+
+              // ── Header Row ────────────────────────────────────────────────
+              SharedTopHeader(
+                centerContent: Text(
+                  _todayLabel(context),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.3,
+                  ),
+                ),
               ),
-            ),
-          ),
 
-          // ── Spacer pushes verse downward to balance the layout ────────────
-          const SizedBox(height: 56),
+              // ── Spacer pushes verse downward to balance the layout ────────────
+              const SizedBox(height: 56),
 
-          // ── Verse of the Day ──────────────────────────────────────────
-          Semantics(
-            button: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => openReferenceInChapterReader(context, votdRef),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  BouncyEntrance(
-                    delay: const Duration(milliseconds: 100),
-                    child: Text(
-                      context.l10n.homeVerseOfTheDay,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.primaryColor,
-                        letterSpacing: 2.0,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  BouncyEntrance(
-                    delay: const Duration(milliseconds: 200),
-                    child: Text(
-                      '\u201c${data.verseOfTheDay.text}\u201d',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.42,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  BouncyEntrance(
-                    delay: const Duration(milliseconds: 300),
-                    child: Text(
-                      context.referenceInLocale(data.verseOfTheDay.reference),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: theme.primaryColor,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // ── Unified Reflection + Action Card ─────────────────────────
-          BouncyEntrance(
-            delay: const Duration(milliseconds: 400),
-            child: GlassContainer(
-              isScrollable: true,
-              borderRadius: BorderRadius.circular(Radii.xxl),
-              // Tighter vertical padding so the card fits without nav overlap
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Commentary / Devotional text excerpt (clean view: content text only)
-                  if (excerpt != null) ...[
-                    Text(
-                      excerpt,
-                      maxLines: 12,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        height: 1.60,
-                        color: theme.textTheme.bodyMedium?.color
-                            ?.withValues(alpha: 0.82),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-
-                  // Primary action row: Go Deeper + Share + Bookmark
-                  Row(
+              // ── Verse of the Day ──────────────────────────────────────────
+              Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => openReferenceInChapterReader(context, votdRef),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (hasVotdCommentary)
-                        Expanded(
-                          flex: 3,
-                          child: _PillButton(
-                            label: context.l10n.homeGoDeeper,
-                            filled: true,
-                            onPressed: () {
-                              final refStr = data.verseOfTheDay.reference;
-                              final lastSpaceIdx = refStr.lastIndexOf(' ');
-                              final bookName = lastSpaceIdx != -1
-                                  ? refStr.substring(0, lastSpaceIdx)
-                                  : refStr;
-                              final refParts = lastSpaceIdx != -1
-                                  ? refStr
-                                      .substring(lastSpaceIdx + 1)
-                                      .split(':')
-                                  : <String>[];
-                              final chapterNum = refParts.isNotEmpty
-                                  ? (int.tryParse(refParts[0]) ?? 1)
-                                  : 1;
-                              final verseNum = refParts.length > 1
-                                  ? int.tryParse(refParts[1])
-                                  : null;
-
-                              showCommentaryBottomSheet(
-                                context,
-                                book: bookName,
-                                chapter: chapterNum,
-                                verse: verseNum,
-                                verseText: data.verseOfTheDay.text,
-                              );
-                            },
+                      BouncyEntrance(
+                        delay: const Duration(milliseconds: 100),
+                        child: Text(
+                          context.l10n.homeVerseOfTheDay,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.primaryColor,
+                            letterSpacing: 2.0,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: _PillButton(
-                          label: context.l10n.commonShare,
-                          filled: false,
-                          onPressed: () => _shareVotd(data.verseOfTheDay),
+                      ),
+                      const SizedBox(height: 12),
+                      BouncyEntrance(
+                        delay: const Duration(milliseconds: 200),
+                        child: Text(
+                          '\u201c${data.verseOfTheDay.text}\u201d',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            height: 1.42,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      BouncyEntrance(
+                        delay: const Duration(milliseconds: 300),
+                        child: Text(
+                          context
+                              .referenceInLocale(data.verseOfTheDay.reference),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.primaryColor,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+
+              const SizedBox(height: 24),
+
+              // ── Unified Reflection + Action Card ─────────────────────────
+              BouncyEntrance(
+                delay: const Duration(milliseconds: 400),
+                child: GlassContainer(
+                  isScrollable: true,
+                  borderRadius: BorderRadius.circular(Radii.xxl),
+                  // Tighter vertical padding so the card fits without nav overlap
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20.0, vertical: 14.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Commentary / Devotional text excerpt (clean view: content text only)
+                      if (excerpt != null) ...[
+                        Text(
+                          excerpt,
+                          maxLines: 12,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            height: 1.60,
+                            color: theme.textTheme.bodyMedium?.color
+                                ?.withValues(alpha: 0.82),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+
+                      // Primary action row: Go Deeper + Share + Bookmark
+                      Row(
+                        children: [
+                          if (hasVotdCommentary)
+                            Expanded(
+                              flex: 3,
+                              child: _PillButton(
+                                label: context.l10n.homeGoDeeper,
+                                filled: true,
+                                onPressed: () {
+                                  final refStr = data.verseOfTheDay.reference;
+                                  final lastSpaceIdx = refStr.lastIndexOf(' ');
+                                  final bookName = lastSpaceIdx != -1
+                                      ? refStr.substring(0, lastSpaceIdx)
+                                      : refStr;
+                                  final refParts = lastSpaceIdx != -1
+                                      ? refStr
+                                          .substring(lastSpaceIdx + 1)
+                                          .split(':')
+                                      : <String>[];
+                                  final chapterNum = refParts.isNotEmpty
+                                      ? (int.tryParse(refParts[0]) ?? 1)
+                                      : 1;
+                                  final verseNum = refParts.length > 1
+                                      ? int.tryParse(refParts[1])
+                                      : null;
+
+                                  showCommentaryBottomSheet(
+                                    context,
+                                    book: bookName,
+                                    chapter: chapterNum,
+                                    verse: verseNum,
+                                    verseText: data.verseOfTheDay.text,
+                                  );
+                                },
+                              ),
+                            ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 2,
+                            child: _PillButton(
+                              label: context.l10n.commonShare,
+                              filled: false,
+                              onPressed: () => _shareVotd(data.verseOfTheDay),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // ── Continue listening (audio) ───────────
+              const ContinueListeningCard(),
+
+              // ── Word of the Day Section ──────────────
+              const WordOfTheDaySection(),
+
+              const SizedBox(height: 16),
+
+              // ── Story of the Day Section ──────────────
+              const StoryOfTheDaySection(),
+
+              // Clearance above the floating nav bar
+              const SizedBox(height: 140),
+            ],
           ),
-
-          const SizedBox(height: 16),
-
-          // ── Continue listening (audio) ───────────
-          const ContinueListeningCard(),
-
-          // ── Word of the Day Section ──────────────
-          const WordOfTheDaySection(),
-
-          const SizedBox(height: 16),
-
-          // ── Story of the Day Section ──────────────
-          const StoryOfTheDaySection(),
-
-          // Clearance above the floating nav bar
-          const SizedBox(height: 140),
-        ],
+        ),
       ),
     );
   }

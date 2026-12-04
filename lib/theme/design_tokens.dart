@@ -14,6 +14,12 @@ abstract final class Space {
   static const double huge = 48;
 }
 
+/// Widths that keep a page readable on a display far wider than a phone.
+abstract final class Layout {
+  /// The home page's column on a wide window; the user can stretch it out.
+  static const double homeMaxWidth = 1040;
+}
+
 /// Corner radii for cards, sheets, buttons and inputs.
 abstract final class Radii {
   static const double xs = 4;
