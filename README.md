@@ -17,10 +17,19 @@ Get the latest release APK from [GitHub Releases](https://github.com/wakilibarak
 | Package | Recommended For | Description |
 | :--- | :--- | :--- |
 | **`BlessedBible-v1.0.7-arm64-v8a.apk`** | **Modern 64-bit Android Phones & Tablets** *(Recommended)* | 64-bit ARM build — `versionName` 1.0.7, `versionCode` 2014, `minSdk` 24, ~150 MB. |
+| **`BlessedBible-1.0.7-macos-universal.zip`** | **macOS 11+ (Intel & Apple Silicon)** | Universal (x86_64 + arm64) build — `version` 1.0.7+14, ~102 MB. Ad-hoc signed; drag `Bible.app` out of the archive. |
+| **`BlessedBible-1.0.7-macos.dmg`** | **macOS 11+ (Intel & Apple Silicon)** | Same universal build as a compressed disk image with an `Applications` symlink for drag-to-install, ~115 MB. |
 
-`checksums.txt` sits beside the APK on the release page and carries its SHA256 (`f80667ed…cb22`). The APK is signed with the project's test upload key, so it installs by sideload but is not a Play Store upload.
+`checksums.txt` sits beside the APK on the release page and carries its SHA256 (`f80667ed…cb22`). `checksums-macos.txt` carries the macOS SHA256s:
 
-> **How to install:** Download the APK, tap the downloaded file on your Android device, and allow installation from your browser or file manager when prompted.
+- `BlessedBible-1.0.7-macos-universal.zip` — `2e5ba0b9a16de41992c4d0d8e708af0b4ef7a39a946e08a5c705ee98094ba51f`
+- `BlessedBible-1.0.7-macos.dmg` — `ca6c0bd7d3caff73b6e5367a3b0defc794cc9ef2a4ee95acc2388c2f4ecf5e07`
+
+The APK is signed with the project's test upload key, so it installs by sideload but is not a Play Store upload. The macOS build is **ad-hoc signed** (no Apple Developer ID), so Gatekeeper blocks it on first launch.
+
+> **How to install (Android):** Download the APK, tap the downloaded file on your Android device, and allow installation from your browser or file manager when prompted.
+>
+> **How to install (macOS):** Open the `.dmg` (or unzip the `.zip`), drag `Bible.app` into `Applications`, then right-click (or Control-click) `Bible.app` in `Applications` and choose **Open** the first time — Gatekeeper will warn that the developer cannot be verified; click **Open** to proceed. Subsequent launches work normally. See Apple's Gatekeeper docs for details.
 >
 > **Other architectures:** v1.0.7 ships arm64 only. 32-bit ARM, x86_64 and universal builds can still be produced locally with `flutter build apk --release --split-per-abi`; see Developer Setup below.
 
