@@ -355,7 +355,7 @@
   "plansReadOn": "Letto il {date}",
   "presentOpen": "Proietta",
   "presentUnavailable": "Questo passo non è disponibile offline.",
-  "presentKeysHint": "← → versetto    B nero    R riferimento    + − dimensione    esc indietro",
+  "presentKeysHint": "← → versetto    B nero    R riferimento    F schermo intero    + − dimensione    esc indietro",
   "readActionBookmark": "Segnalibro",
   "readActionNote": "Nota",
   "readActionNotes": "Note",

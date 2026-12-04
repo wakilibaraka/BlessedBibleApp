@@ -355,7 +355,7 @@
   "plansReadOn": "Ilisomwa {date}",
   "presentOpen": "Wasilisha",
   "presentUnavailable": "Sehemu hii haipatikani nje ya mtandao.",
-  "presentKeysHint": "← → mstari    B nyeusi    R rejea    + − ukubwa    esc rudi",
+  "presentKeysHint": "← → mstari    B nyeusi    R rejea    F skrini nzima    + − ukubwa    esc rudi",
   "readActionBookmark": "Alamisho",
   "readActionNote": "Dokezo",
   "readActionNotes": "Madokezo",

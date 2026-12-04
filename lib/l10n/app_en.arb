@@ -828,7 +828,7 @@
   },
   "presentOpen": "Present",
   "presentUnavailable": "This passage is not available offline.",
-  "presentKeysHint": "← → verse    B black    R reference    + − size    esc back",
+  "presentKeysHint": "← → verse    B black    R reference    F full screen    + − size    esc back",
   "readActionBookmark": "Bookmark",
   "readActionNote": "Note",
   "readActionNotes": "Notes",

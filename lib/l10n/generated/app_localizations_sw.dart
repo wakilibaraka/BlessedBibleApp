@@ -1383,7 +1383,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → mstari    B nyeusi    R rejea    + − ukubwa    esc rudi';
+      '← → mstari    B nyeusi    R rejea    F skrini nzima    + − ukubwa    esc rudi';
 
   @override
   String get readActionBookmark => 'Alamisho';

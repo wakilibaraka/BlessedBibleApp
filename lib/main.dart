@@ -6,7 +6,11 @@ import 'package:blessed_account/testing.dart' show FakeAuthGateway;
 import 'firebase_options.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:io';
+
+import 'data/bible_books.dart';
 import 'state/theme_provider.dart';
+import 'ui/screens/present_screen.dart';
 import 'state/surface_style_provider.dart';
 import 'theme/app_theme.dart';
 import 'ui/screens/main_nav_screen.dart';
@@ -108,6 +112,31 @@ Future<void> _guardStartup(String what, Future<void> Function() step) async {
   } catch (e) {
     logDebug('$what failed: $e');
   }
+}
+
+/// `BIBLE_PRESENT="John 3:16"` starts the app straight in the projector.
+///
+/// A church operator pins the Mac to the projector's display and launches it
+/// into the verse to show, instead of clicking through the reader first. It is
+/// also how the projector screen is screenshotted during development.
+final PresentScreen? _launchPresentation = _parsePresentOnLaunch();
+
+PresentScreen? _parsePresentOnLaunch() {
+  if (kIsWeb) return null;
+  final raw = Platform.environment['BIBLE_PRESENT']?.trim();
+  if (raw == null || raw.isEmpty) return null;
+  final match = RegExp(r'^(.+?)\s+(\d+)(?::(\d+))?$').firstMatch(raw);
+  if (match == null) return null;
+  final wanted = match.group(1)!.trim().toLowerCase();
+  final bookNumber =
+      kBibleBookNames.indexWhere((b) => b.toLowerCase() == wanted) + 1;
+  if (bookNumber < 1) return null;
+  return PresentScreen(
+    bookNumber: bookNumber,
+    bookName: kBibleBookNames[bookNumber - 1],
+    chapterNumber: int.parse(match.group(2)!),
+    startVerse: int.tryParse(match.group(3) ?? '') ?? 1,
+  );
 }
 
 class TheBlessedBibleApp extends ConsumerStatefulWidget {
@@ -221,15 +250,16 @@ class _TheBlessedBibleAppState extends ConsumerState<TheBlessedBibleApp> {
       // One gate for the whole app: onboarding, then the splash until the
       // offline Bible is ready, then home. Screens flip these states
       // instead of replacing the root route, so there is always a page.
-      home: AnimatedSwitcher(
-        duration: Motion.of(context, Motion.fast),
-        child: !hasCompletedOnboarding
-            ? const OnboardingScreen(key: ValueKey('onboarding'))
-            : (isBibleLoading
-                ? const SplashLoadingScreen(key: ValueKey('splash'))
-                : const RestorePromptHost(
-                    key: ValueKey('home'), child: MainNavScreen())),
-      ),
+      home: _launchPresentation ??
+          AnimatedSwitcher(
+            duration: Motion.of(context, Motion.fast),
+            child: !hasCompletedOnboarding
+                ? const OnboardingScreen(key: ValueKey('onboarding'))
+                : (isBibleLoading
+                    ? const SplashLoadingScreen(key: ValueKey('splash'))
+                    : const RestorePromptHost(
+                        key: ValueKey('home'), child: MainNavScreen())),
+          ),
     );
   }
 }

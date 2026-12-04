@@ -355,7 +355,7 @@
   "plansReadOn": "Leído el {date}",
   "presentOpen": "Proyectar",
   "presentUnavailable": "Este pasaje no está disponible sin conexión.",
-  "presentKeysHint": "← → versículo    B negro    R referencia    + − tamaño    esc atrás",
+  "presentKeysHint": "← → versículo    B negro    R referencia    F pantalla completa    + − tamaño    esc atrás",
   "readActionBookmark": "Marcador",
   "readActionNote": "Nota",
   "readActionNotes": "Notas",

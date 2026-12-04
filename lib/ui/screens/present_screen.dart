@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/localized_book_names.dart';
 import '../../data/models/bible_model.dart';
+import '../../models/share_content.dart' show cleanShareText;
 import '../../l10n/l10n.dart';
+import '../../services/window_mode.dart';
 import '../../state/bible_provider.dart';
 import '../../state/translation_provider.dart';
 import '../../theme/design_tokens.dart';
@@ -15,16 +17,20 @@ import '../../theme/design_tokens.dart';
 /// Scripture for a projector or a second display: one verse at a time, huge
 /// type, black background, no app chrome.
 ///
-/// A presentation remote sends arrow keys, so they drive everything:
+/// Opening it fills the display with a chrome-free window, and leaving it puts
+/// the window back. A presentation remote sends arrow keys, so they drive
+/// everything:
 ///   right / down / space / enter / page down   next verse
 ///   left / up / page up                        previous verse
 ///   B    black the screen out
 ///   R    hide or show the reference
+///   F    fullscreen on or off
 ///   + / -  bigger or smaller text
 ///   esc  back to the reader
 ///
 /// The whole surface is also clickable, left half back and right half forward,
 /// because a presenter may only have a mouse on the lectern.
+
 class PresentScreen extends ConsumerStatefulWidget {
   const PresentScreen({
     super.key,
@@ -37,6 +43,10 @@ class PresentScreen extends ConsumerStatefulWidget {
   final int bookNumber;
   final String bookName;
   final int chapterNumber;
+
+  /// Verse *number* to open on, not an index: the reader passes the verse at
+  /// the top of its viewport. A number the chapter does not have lands on the
+  /// nearest verse.
   final int startVerse;
 
   @override
@@ -44,24 +54,54 @@ class PresentScreen extends ConsumerStatefulWidget {
 }
 
 class _PresentScreenState extends ConsumerState<PresentScreen> {
-  late int _index;
+  int _index = 0;
   bool _blank = false;
   bool _showReference = true;
   bool _showHints = true;
+  bool _fullScreen = false;
   double _scale = 1.0;
   Timer? _hintTimer;
+
+  ChapterKey get _chapterKey => (
+        translationId: ref.read(activeTranslationProvider),
+        bookNumber: widget.bookNumber,
+        chapterNumber: widget.chapterNumber,
+      );
 
   @override
   void initState() {
     super.initState();
-    _index = widget.startVerse < 1 ? 0 : widget.startVerse - 1;
+    // Align now if the chapter is already cached; the listener in build does
+    // the same when it arrives from the database.
+    _alignToStartVerse(
+        _versesFor(ref.read(translationChapterProvider(_chapterKey)).value));
+    _enterFullScreen();
     _restartHintTimer();
   }
 
   @override
   void dispose() {
     _hintTimer?.cancel();
+    // Leaving the projector hands the window back in its normal chrome.
+    if (_fullScreen) {
+      _fullScreen = false;
+      unawaited(WindowMode.setFullScreen(false));
+    }
     super.dispose();
+  }
+
+  void _enterFullScreen() {
+    if (!WindowMode.isSupported) return;
+    _fullScreen = true;
+    unawaited(WindowMode.setFullScreen(true));
+  }
+
+  /// Verse numbers are not indexes: a chapter can start anywhere, and the
+  /// reader hands us a number from the top of its viewport.
+  void _alignToStartVerse(List<BibleVerse> verses) {
+    if (verses.isEmpty) return;
+    final at = verses.indexWhere((v) => v.number >= widget.startVerse);
+    _index = at < 0 ? verses.length - 1 : at;
   }
 
   /// The key legend fades out so the projector shows only scripture.
@@ -94,12 +134,20 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final translation = ref.watch(activeTranslationProvider);
-    final chapter = ref.watch(translationChapterProvider((
-      translationId: translation,
+    final chapterKey = (
+      translationId: ref.watch(activeTranslationProvider),
       bookNumber: widget.bookNumber,
       chapterNumber: widget.chapterNumber,
-    )));
+    );
+    final chapter = ref.watch(translationChapterProvider(chapterKey));
+    // The chapter arrives asynchronously on a cold open; align to the reader's
+    // verse as soon as it does.
+    ref.listen(translationChapterProvider(chapterKey), (previous, next) {
+      final arrived = _versesFor(next.value);
+      if (arrived.isEmpty) return;
+      setState(() => _alignToStartVerse(arrived));
+    });
+
     final verses = _versesFor(chapter.value);
     final lastIndex = verses.isEmpty ? 0 : verses.length - 1;
     final index = _index.clamp(0, lastIndex);
@@ -122,6 +170,14 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
       setState(() => _scale = (_scale + delta).clamp(0.6, 2.6));
     }
 
+    Future<void> toggleFullScreen() async {
+      if (!WindowMode.isSupported) return;
+      _wakeHints();
+      final wanted = !_fullScreen;
+      setState(() => _fullScreen = wanted);
+      await WindowMode.setFullScreen(wanted);
+    }
+
     return Scaffold(
       backgroundColor: Projection.background,
       body: CallbackShortcuts(
@@ -141,6 +197,9 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
           const SingleActivator(LogicalKeyboardKey.keyR): () {
             _wakeHints();
             setState(() => _showReference = !_showReference);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyF): () {
+            unawaited(toggleFullScreen());
           },
           const SingleActivator(LogicalKeyboardKey.equal): () => resize(0.15),
           const SingleActivator(LogicalKeyboardKey.add): () => resize(0.15),
@@ -169,8 +228,8 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
                 ),
                 if (!_blank && _showHints)
                   Positioned(
-                    left: 0,
-                    right: 0,
+                    left: Space.xxl,
+                    right: Space.xxl,
                     bottom: Space.xxl,
                     child: IgnorePointer(
                       child: AnimatedOpacity(
@@ -247,24 +306,45 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
                     ),
                   ),
                 Flexible(
-                  // Long verses (Esther 8:9) shrink to fit instead of running
-                  // off the bottom of the screen.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: textWidth,
-                      child: Text(
-                        verse.text,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Projection.ink,
-                          fontFamily: 'Literata',
-                          fontSize: fontSize,
-                          height: 1.35,
-                          fontWeight: FontWeight.w500,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      // The database marks Jesus' words with `‹ ›` and supplied
+                      // words with brackets; the reader turns those into
+                      // colour, the projector shows plain white.
+                      final text = cleanShareText(verse.text);
+                      final style = TextStyle(
+                        color: Projection.ink,
+                        fontFamily: 'Literata',
+                        fontSize: fontSize,
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
+                      );
+                      // A long verse keeps the width of the display and loses
+                      // type size instead. Scaling the whole block down would
+                      // leave a narrow column of small text in the middle of a
+                      // projector screen.
+                      // The fitted size fills the width; the scale-down is a
+                      // safety net for the rare verse whose measured height
+                      // sits a line over.
+                      return FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: textWidth,
+                          child: Text(
+                            text,
+                            textAlign: TextAlign.center,
+                            style: style.copyWith(
+                              fontSize: _fitFontSize(
+                                text,
+                                style,
+                                textWidth,
+                                box.maxHeight * 0.97,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
                 if (count > 1)
@@ -285,4 +365,36 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
       ),
     );
   }
+}
+
+/// The largest type size at which [text] still fits the space left over after
+/// the reference and the verse counter, never larger than the shared
+/// projection size and never smaller than the legibility floor.
+double _fitFontSize(
+  String text,
+  TextStyle style,
+  double maxWidth,
+  double maxHeight,
+) {
+  final base = style.fontSize ?? Projection.maxTextSize;
+  if (!maxHeight.isFinite || base <= Projection.minTextSize) return base;
+
+  double lo = Projection.minTextSize;
+  double hi = base;
+  double fits = lo;
+  for (var i = 0; i < 12; i++) {
+    final mid = (lo + hi) / 2;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style.copyWith(fontSize: mid)),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxWidth);
+    if (painter.height <= maxHeight) {
+      fits = mid;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return fits;
 }

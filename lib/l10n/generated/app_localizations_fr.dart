@@ -1392,7 +1392,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → verset    B noir    R référence    + − taille    esc retour';
+      '← → verset    B noir    R référence    F plein écran    + − taille    esc retour';
 
   @override
   String get readActionBookmark => 'Signet';

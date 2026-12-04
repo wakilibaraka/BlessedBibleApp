@@ -355,7 +355,7 @@
   "plansReadOn": "Lu le {date}",
   "presentOpen": "Projeter",
   "presentUnavailable": "Ce passage n'est pas disponible hors ligne.",
-  "presentKeysHint": "← → verset    B noir    R référence    + − taille    esc retour",
+  "presentKeysHint": "← → verset    B noir    R référence    F plein écran    + − taille    esc retour",
   "readActionBookmark": "Signet",
   "readActionNote": "Note",
   "readActionNotes": "Notes",

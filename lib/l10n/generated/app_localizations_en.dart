@@ -1377,7 +1377,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → verse    B black    R reference    + − size    esc back';
+      '← → verse    B black    R reference    F full screen    + − size    esc back';
 
   @override
   String get readActionBookmark => 'Bookmark';

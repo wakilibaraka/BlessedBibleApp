@@ -1387,7 +1387,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → versetto    B nero    R riferimento    + − dimensione    esc indietro';
+      '← → versetto    B nero    R riferimento    F schermo intero    + − dimensione    esc indietro';
 
   @override
   String get readActionBookmark => 'Segnalibro';

@@ -1382,7 +1382,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → versículo    B preto    R referência    + − tamanho    esc voltar';
+      '← → versículo    B preto    R referência    F ecrã inteiro    + − tamanho    esc voltar';
 
   @override
   String get readActionBookmark => 'Favorito';

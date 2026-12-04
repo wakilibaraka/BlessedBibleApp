@@ -2243,7 +2243,7 @@ abstract class AppLocalizations {
   /// No description provided for @presentKeysHint.
   ///
   /// In en, this message translates to:
-  /// **'← → verse    B black    R reference    + − size    esc back'**
+  /// **'← → verse    B black    R reference    F full screen    + − size    esc back'**
   String get presentKeysHint;
 
   /// No description provided for @readActionBookmark.

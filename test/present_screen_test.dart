@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,18 +8,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/data/models/bible_model.dart';
 import 'package:the_blessed_bible/l10n/l10n.dart';
+import 'package:the_blessed_bible/services/window_mode.dart';
 import 'package:the_blessed_bible/state/bible_provider.dart';
 import 'package:the_blessed_bible/ui/screens/present_screen.dart';
 
-/// The projector view: what a remote's arrow keys and the two toggle keys do.
+/// The projector view: which verse it opens on, what a remote's arrow keys do,
+/// and the macOS fullscreen transition.
 void main() {
   final verses = [
     BibleVerse(
         number: 1, text: 'In the beginning God created the heaven and earth.'),
     BibleVerse(number: 2, text: 'And the earth was without form, and void.'),
+    BibleVerse(number: 3, text: 'And God said, Let there be light.'),
   ];
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {int startVerse = 1}) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
@@ -31,10 +35,11 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const PresentScreen(
+          home: PresentScreen(
             bookNumber: 1,
             bookName: 'Genesis',
             chapterNumber: 1,
+            startVerse: startVerse,
           ),
         ),
       ),
@@ -42,44 +47,106 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('opens on verse 1 and advances with the arrow keys',
-      (tester) async {
+  /// Runs [body] as if it were on a Mac, with the window channel mocked.
+  Future<void> asMac(
+      WidgetTester tester, Future<void> Function(List<bool> calls) body) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final calls = <bool>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(WindowMode.channel, (call) async {
+      if (call.method == 'setFullScreen') {
+        calls.add((call.arguments as Map)['value'] as bool);
+      }
+      return null;
+    });
+    try {
+      await body(calls);
+    } finally {
+      messenger.setMockMethodCallHandler(WindowMode.channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  }
+
+  testWidgets('opens on verse 1 by default', (tester) async {
     await pump(tester);
     expect(find.textContaining('In the beginning'), findsOneWidget);
     expect(find.text('Genesis 1:1'), findsOneWidget);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
-
-    expect(find.textContaining('without form'), findsOneWidget);
-    expect(find.text('Genesis 1:2'), findsOneWidget);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump();
-    expect(find.textContaining('In the beginning'), findsOneWidget);
-
-    // Let the hint timer finish so no timer outlives the test.
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('B blacks the screen out twice and R hides the reference',
-      (tester) async {
-    await pump(tester);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
-    await tester.pump();
+  testWidgets('opens on the verse the reader was showing', (tester) async {
+    // The reader passes the verse number at the top of its viewport.
+    await pump(tester, startVerse: 2);
+    expect(find.textContaining('without form'), findsOneWidget);
+    expect(find.text('Genesis 1:2'), findsOneWidget);
     expect(find.textContaining('In the beginning'), findsNothing);
-    expect(find.text('Genesis 1:1'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a verse number past the end lands on the last verse',
+      (tester) async {
+    await pump(tester, startVerse: 99);
+    expect(find.textContaining('Let there be light'), findsOneWidget);
+    expect(find.text('Genesis 1:3'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('arrow keys, blackout and reference toggles', (tester) async {
+    await pump(tester, startVerse: 2);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(find.textContaining('Let there be light'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(find.textContaining('without form'), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
     await tester.pump();
-    expect(find.textContaining('In the beginning'), findsOneWidget);
+    expect(find.textContaining('without form'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pump();
+    expect(find.textContaining('without form'), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
     await tester.pump();
-    expect(find.text('Genesis 1:1'), findsNothing);
-    expect(find.textContaining('In the beginning'), findsOneWidget);
+    expect(find.text('Genesis 1:2'), findsNothing);
 
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets(
+      'on a Mac the presenter goes fullscreen, F toggles it, leaving '
+      'restores the window', (tester) async {
+    await asMac(tester, (calls) async {
+      await pump(tester, startVerse: 2);
+      // Opening the projector is the one action that fills the screen.
+      expect(calls, [true]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pump();
+      expect(calls, [true, false]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pump();
+      expect(calls, [true, false, true]);
+
+      // Leaving the projector hands the window back.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(calls.last, false);
+    });
+  });
+
+  testWidgets('a phone never asks the window channel for fullscreen',
+      (tester) async {
+    await asMac(tester, (calls) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await pump(tester);
+      expect(calls, isEmpty);
+    });
   });
 }

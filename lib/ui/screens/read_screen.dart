@@ -899,7 +899,11 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     );
   }
 
-  /// Opens the projector view on the chapter being read.
+  /// The verse number at the top of the reader's viewport, so the projector
+  /// opens where the operator is reading rather than at verse 1.
+  int _visibleVerseNumber = 1;
+
+  /// Opens the projector on the chapter being read, at the verse on screen.
   void _openPresenter(
       List<BibleBook> allBooks, String bookName, int chapterNumber) {
     final bookNumber = allBooks.indexWhere((b) => b.name == bookName) + 1;
@@ -909,6 +913,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
         bookNumber: bookNumber,
         bookName: bookName,
         chapterNumber: chapterNumber,
+        startVerse: _visibleVerseNumber,
       ),
     ));
   }
@@ -1343,6 +1348,8 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                           _scrollDebounceTimer?.cancel();
                                           _visitTimer?.cancel();
                                           final visibleIdx = firstVisible.index;
+                                          _visibleVerseNumber =
+                                              currentVerses[visibleIdx].number;
                                           final currentBookName = fc.book.name;
                                           final currentChapter =
                                               fc.chapter.number;

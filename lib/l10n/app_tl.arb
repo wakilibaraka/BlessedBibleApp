@@ -355,7 +355,7 @@
   "plansReadOn": "Binasa noong {date}",
   "presentOpen": "Ipakita",
   "presentUnavailable": "Hindi available offline ang bahaging ito.",
-  "presentKeysHint": "← → talata    B itim    R sanggunian    + − laki    esc bumalik",
+  "presentKeysHint": "← → talata    B itim    R sanggunian    F buong screen    + − laki    esc bumalik",
   "readActionBookmark": "Bookmark",
   "readActionNote": "Tala",
   "readActionNotes": "Mga tala",

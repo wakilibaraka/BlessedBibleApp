@@ -1404,7 +1404,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → verset    B ecran negru    R referință    + − mărime    esc înapoi';
+      '← → verset    B ecran negru    R referință    F ecran complet    + − mărime    esc înapoi';
 
   @override
   String get readActionBookmark => 'Semn de carte';

@@ -355,7 +355,7 @@
   "plansReadOn": "Lido em {date}",
   "presentOpen": "Projetar",
   "presentUnavailable": "Esta passagem não está disponível offline.",
-  "presentKeysHint": "← → versículo    B preto    R referência    + − tamanho    esc voltar",
+  "presentKeysHint": "← → versículo    B preto    R referência    F ecrã inteiro    + − tamanho    esc voltar",
   "readActionBookmark": "Favorito",
   "readActionNote": "Nota",
   "readActionNotes": "Notas",

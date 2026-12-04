@@ -1382,7 +1382,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → versículo    B negro    R referencia    + − tamaño    esc atrás';
+      '← → versículo    B negro    R referencia    F pantalla completa    + − tamaño    esc atrás';
 
   @override
   String get readActionBookmark => 'Marcador';

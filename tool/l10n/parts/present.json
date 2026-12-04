@@ -20,13 +20,13 @@
     "pt": "Esta passagem não está disponível offline."
   },
   "presentKeysHint": {
-    "en": "← → verse    B black    R reference    + − size    esc back",
-    "fr": "← → verset    B noir    R référence    + − taille    esc retour",
-    "it": "← → versetto    B nero    R riferimento    + − dimensione    esc indietro",
-    "ro": "← → verset    B ecran negru    R referință    + − mărime    esc înapoi",
-    "sw": "← → mstari    B nyeusi    R rejea    + − ukubwa    esc rudi",
-    "tl": "← → talata    B itim    R sanggunian    + − laki    esc bumalik",
-    "es": "← → versículo    B negro    R referencia    + − tamaño    esc atrás",
-    "pt": "← → versículo    B preto    R referência    + − tamanho    esc voltar"
+    "en": "← → verse    B black    R reference    F full screen    + − size    esc back",
+    "fr": "← → verset    B noir    R référence    F plein écran    + − taille    esc retour",
+    "it": "← → versetto    B nero    R riferimento    F schermo intero    + − dimensione    esc indietro",
+    "ro": "← → verset    B ecran negru    R referință    F ecran complet    + − mărime    esc înapoi",
+    "sw": "← → mstari    B nyeusi    R rejea    F skrini nzima    + − ukubwa    esc rudi",
+    "tl": "← → talata    B itim    R sanggunian    F buong screen    + − laki    esc bumalik",
+    "es": "← → versículo    B negro    R referencia    F pantalla completa    + − tamaño    esc atrás",
+    "pt": "← → versículo    B preto    R referência    F ecrã inteiro    + − tamanho    esc voltar"
   }
 }

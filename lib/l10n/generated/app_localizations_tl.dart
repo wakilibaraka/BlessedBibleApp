@@ -1391,7 +1391,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get presentKeysHint =>
-      '← → talata    B itim    R sanggunian    + − laki    esc bumalik';
+      '← → talata    B itim    R sanggunian    F buong screen    + − laki    esc bumalik';
 
   @override
   String get readActionBookmark => 'Bookmark';
