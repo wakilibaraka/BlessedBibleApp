@@ -175,4 +175,108 @@ void main() {
       expect(calls, isEmpty);
     });
   });
+
+  testWidgets('half taps step a verse when the screen is not blacked out',
+      (tester) async {
+    await pump(tester, startVerse: 2);
+
+    await tester.tapAt(const Offset(700, 300));
+    await tester.pump();
+    expect(find.text('Genesis 1:3'), findsOneWidget);
+
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    expect(find.text('Genesis 1:2'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a tap while blacked out brings the verse back, not the next one',
+      (tester) async {
+    await pump(tester, startVerse: 2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pump();
+    expect(find.textContaining('without form'), findsNothing);
+
+    // Either half only clears the blackout: the operator keeps their place.
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    expect(find.text('Genesis 1:2'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pump();
+    await tester.tapAt(const Offset(700, 300));
+    await tester.pump();
+    expect(find.text('Genesis 1:2'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  /// Opens the projector over an app screen, the way the reader and a launch
+  /// straight into a verse both do.
+  Future<void> pumpPushed(
+    WidgetTester tester, {
+    int chapterNumber = 1,
+    List<BibleVerse>? chapter,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          preferencesProvider.overrideWithValue(PreferencesService(prefs)),
+          translationChapterProvider
+              .overrideWith((ref, key) async => chapter ?? verses),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PresentScreen(
+                        bookNumber: 1,
+                        bookName: 'Genesis',
+                        chapterNumber: chapterNumber,
+                      ),
+                    ),
+                  ),
+                  child: const Text('reader'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('reader'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('escape leaves the projector back to the screen behind it',
+      (tester) async {
+    await pumpPushed(tester);
+    expect(find.text('Genesis 1:1'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.text('reader'), findsOneWidget);
+    expect(find.text('Genesis 1:1'), findsNothing);
+  });
+
+  testWidgets('escape still works when the chapter has nothing to show',
+      (tester) async {
+    await pumpPushed(tester, chapterNumber: 99, chapter: const []);
+    expect(find.text('Genesis 1:1'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.text('reader'), findsOneWidget);
+  });
 }

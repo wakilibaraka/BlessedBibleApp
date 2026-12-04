@@ -29,7 +29,9 @@ import '../../theme/design_tokens.dart';
 ///   esc  back to the reader
 ///
 /// The whole surface is also clickable, left half back and right half forward,
-/// because a presenter may only have a mouse on the lectern.
+/// because a presenter may only have a mouse on the lectern. A click while the
+/// screen is blacked out brings the verse back rather than stepping through the
+/// chapter unseen.
 
 class PresentScreen extends ConsumerStatefulWidget {
   const PresentScreen({
@@ -62,6 +64,9 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
   double _scale = 1.0;
   Timer? _hintTimer;
 
+  /// The chapter on screen, so the hardware key handler can move through it.
+  List<BibleVerse> _verses = const [];
+
   ChapterKey get _chapterKey => (
         translationId: ref.read(activeTranslationProvider),
         bookNumber: widget.bookNumber,
@@ -71,6 +76,7 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKey);
     // Align now if the chapter is already cached; the listener in build does
     // the same when it arrives from the database.
     _alignToStartVerse(
@@ -81,6 +87,7 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKey);
     _hintTimer?.cancel();
     // Leaving the projector hands the window back in its normal chrome.
     if (_fullScreen) {
@@ -149,122 +156,158 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
     });
 
     final verses = _versesFor(chapter.value);
+    // Key handling lives on the state object (it is not tied to a focus
+    // node), so it needs the chapter currently on screen.
+    _verses = verses;
     final lastIndex = verses.isEmpty ? 0 : verses.length - 1;
     final index = _index.clamp(0, lastIndex);
     final verse = verses.isEmpty ? null : verses[index];
 
-    void next() {
-      if (verses.isEmpty) return;
-      _wakeHints();
-      setState(() => _index = (index + 1).clamp(0, lastIndex));
-    }
-
-    void previous() {
-      if (verses.isEmpty) return;
-      _wakeHints();
-      setState(() => _index = (index - 1).clamp(0, lastIndex));
-    }
-
-    void resize(double delta) {
-      _wakeHints();
-      setState(() => _scale = (_scale + delta).clamp(0.6, 2.6));
-    }
-
-    Future<void> toggleFullScreen() async {
-      if (!WindowMode.isSupported) return;
-      _wakeHints();
-      final wanted = !_fullScreen;
-      setState(() => _fullScreen = wanted);
-      await WindowMode.setFullScreen(wanted);
-    }
-
     return Scaffold(
       backgroundColor: Projection.background,
-      body: CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.arrowRight): next,
-          const SingleActivator(LogicalKeyboardKey.arrowDown): next,
-          const SingleActivator(LogicalKeyboardKey.space): next,
-          const SingleActivator(LogicalKeyboardKey.enter): next,
-          const SingleActivator(LogicalKeyboardKey.pageDown): next,
-          const SingleActivator(LogicalKeyboardKey.arrowLeft): previous,
-          const SingleActivator(LogicalKeyboardKey.arrowUp): previous,
-          const SingleActivator(LogicalKeyboardKey.pageUp): previous,
-          const SingleActivator(LogicalKeyboardKey.keyB): () {
-            _wakeHints();
-            setState(() => _blank = !_blank);
+      body: Focus(
+        autofocus: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) {
+            // A tap on a blacked-out screen brings the verse back instead of
+            // stepping through the chapter behind it: a stray touch during
+            // the sermon recovers the picture, and the operator keeps the
+            // verse they were on.
+            if (_blank) {
+              _wakeHints();
+              setState(() => _blank = false);
+              return;
+            }
+            final width = MediaQuery.sizeOf(context).width;
+            if (details.localPosition.dx < width / 2) {
+              _previous();
+            } else {
+              _next();
+            }
           },
-          const SingleActivator(LogicalKeyboardKey.keyR): () {
-            _wakeHints();
-            setState(() => _showReference = !_showReference);
-          },
-          const SingleActivator(LogicalKeyboardKey.keyF): () {
-            unawaited(toggleFullScreen());
-          },
-          const SingleActivator(LogicalKeyboardKey.equal): () => resize(0.15),
-          // The plus key is shift and equals on a Mac keyboard, so the key
-          // event carries both a modifier and the `add` key code.
-          const SingleActivator(LogicalKeyboardKey.equal, shift: true): () =>
-              resize(0.15),
-          const SingleActivator(LogicalKeyboardKey.add): () => resize(0.15),
-          const SingleActivator(LogicalKeyboardKey.add, shift: true): () =>
-              resize(0.15),
-          const SingleActivator(LogicalKeyboardKey.numpadAdd): () =>
-              resize(0.15),
-          const SingleActivator(LogicalKeyboardKey.minus): () => resize(-0.15),
-          const SingleActivator(LogicalKeyboardKey.numpadSubtract): () =>
-              resize(-0.15),
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              Navigator.of(context).maybePop(),
-        },
-        child: Focus(
-          autofocus: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) {
-              final width = MediaQuery.sizeOf(context).width;
-              if (details.localPosition.dx < width / 2) {
-                previous();
-              } else {
-                next();
-              }
-            },
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _blank
-                      ? const ColoredBox(color: Projection.background)
-                      : _buildVerse(context, verse, index, verses.length),
-                ),
-                if (!_blank && _showHints)
-                  Positioned(
-                    left: Space.xxl,
-                    right: Space.xxl,
-                    bottom: Space.xxl,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: _showHints ? 1 : 0,
-                        duration: Motion.normal,
-                        child: Center(
-                          child: Text(
-                            context.l10n.presentKeysHint,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Projection.ink.withValues(alpha: 0.38),
-                              fontSize: TypeScale.caption,
-                              letterSpacing: 0.4,
-                            ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: _blank
+                    ? const ColoredBox(color: Projection.background)
+                    : _buildVerse(context, verse, index, verses.length),
+              ),
+              if (!_blank && _showHints)
+                Positioned(
+                  left: Space.xxl,
+                  right: Space.xxl,
+                  bottom: Space.xxl,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: _showHints ? 1 : 0,
+                      duration: Motion.normal,
+                      child: Center(
+                        child: Text(
+                          context.l10n.presentKeysHint,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Projection.ink.withValues(alpha: 0.38),
+                            fontSize: TypeScale.caption,
+                            letterSpacing: 0.4,
                           ),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  void _next() {
+    if (_verses.isEmpty) return;
+    _wakeHints();
+    setState(() => _index = (_index + 1).clamp(0, _verses.length - 1));
+  }
+
+  void _previous() {
+    if (_verses.isEmpty) return;
+    _wakeHints();
+    setState(() => _index = (_index - 1).clamp(0, _verses.length - 1));
+  }
+
+  void _resize(double delta) {
+    _wakeHints();
+    setState(() => _scale = (_scale + delta).clamp(0.6, 2.6));
+  }
+
+  void _toggleBlank() {
+    _wakeHints();
+    setState(() => _blank = !_blank);
+  }
+
+  void _toggleReference() {
+    _wakeHints();
+    setState(() => _showReference = !_showReference);
+  }
+
+  Future<void> _toggleFullScreen() async {
+    if (!WindowMode.isSupported) return;
+    _wakeHints();
+    final wanted = !_fullScreen;
+    setState(() => _fullScreen = wanted);
+    await WindowMode.setFullScreen(wanted);
+  }
+
+  /// Back to the reader, or wherever the projector was opened from.
+  void _leave() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
+  }
+
+  /// Keys are read off the hardware keyboard rather than a focus node: a
+  /// presentation remote has to work even when some other widget in the tree
+  /// holds focus, which is exactly how the remote went dead on a Mac.
+  bool _handleKey(KeyEvent event) {
+    if (event is KeyUpEvent) return false;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowRight:
+      case LogicalKeyboardKey.arrowDown:
+      case LogicalKeyboardKey.space:
+      case LogicalKeyboardKey.enter:
+      case LogicalKeyboardKey.pageDown:
+        _next();
+        return true;
+      case LogicalKeyboardKey.arrowLeft:
+      case LogicalKeyboardKey.arrowUp:
+      case LogicalKeyboardKey.pageUp:
+        _previous();
+        return true;
+      case LogicalKeyboardKey.keyB:
+        _toggleBlank();
+        return true;
+      case LogicalKeyboardKey.keyR:
+        _toggleReference();
+        return true;
+      case LogicalKeyboardKey.keyF:
+        unawaited(_toggleFullScreen());
+        return true;
+      // `+` is shift and equals on a Mac keyboard, which arrives as `add`
+      // with a modifier held, so both keys count.
+      case LogicalKeyboardKey.equal:
+      case LogicalKeyboardKey.add:
+      case LogicalKeyboardKey.numpadAdd:
+        _resize(0.15);
+        return true;
+      case LogicalKeyboardKey.minus:
+      case LogicalKeyboardKey.numpadSubtract:
+        _resize(-0.15);
+        return true;
+      case LogicalKeyboardKey.escape:
+        _leave();
+        return true;
+      default:
+        return false;
+    }
   }
 
   Widget _buildVerse(

@@ -146,6 +146,40 @@ class TheBlessedBibleApp extends ConsumerStatefulWidget {
   ConsumerState<TheBlessedBibleApp> createState() => _TheBlessedBibleAppState();
 }
 
+/// Shows the app and, when the operator pinned the Mac to a verse, opens the
+/// projector as a route on top of it.
+///
+/// The projector used to be the root screen in that path, which left Esc with
+/// nothing to pop: an operator launching into a verse could not get back to
+/// the reader at all.
+class _LaunchIntoProjector extends StatefulWidget {
+  const _LaunchIntoProjector({required this.child, this.presentation});
+
+  final Widget child;
+  final Widget? presentation;
+
+  @override
+  State<_LaunchIntoProjector> createState() => _LaunchIntoProjectorState();
+}
+
+class _LaunchIntoProjectorState extends State<_LaunchIntoProjector> {
+  @override
+  void initState() {
+    super.initState();
+    final presentation = widget.presentation;
+    if (presentation == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => presentation,
+      ));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _TheBlessedBibleAppState extends ConsumerState<TheBlessedBibleApp> {
   @override
   Widget build(BuildContext context) {
@@ -250,16 +284,21 @@ class _TheBlessedBibleAppState extends ConsumerState<TheBlessedBibleApp> {
       // One gate for the whole app: onboarding, then the splash until the
       // offline Bible is ready, then home. Screens flip these states
       // instead of replacing the root route, so there is always a page.
-      home: _launchPresentation ??
-          AnimatedSwitcher(
-            duration: Motion.of(context, Motion.fast),
-            child: !hasCompletedOnboarding
-                ? const OnboardingScreen(key: ValueKey('onboarding'))
-                : (isBibleLoading
-                    ? const SplashLoadingScreen(key: ValueKey('splash'))
-                    : const RestorePromptHost(
-                        key: ValueKey('home'), child: MainNavScreen())),
-          ),
+      // The projector opens over the app's own pages even when the operator
+      // launched straight into it, so escaping it leaves them in the reader
+      // instead of a stranded root screen.
+      home: _LaunchIntoProjector(
+        presentation: _launchPresentation,
+        child: AnimatedSwitcher(
+          duration: Motion.of(context, Motion.fast),
+          child: !hasCompletedOnboarding
+              ? const OnboardingScreen(key: ValueKey('onboarding'))
+              : (isBibleLoading
+                  ? const SplashLoadingScreen(key: ValueKey('splash'))
+                  : const RestorePromptHost(
+                      key: ValueKey('home'), child: MainNavScreen())),
+        ),
+      ),
     );
   }
 }

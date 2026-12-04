@@ -6,6 +6,7 @@ class MainFlutterWindow: NSWindow {
   private var savedFrame: NSRect?
   private var savedMask: NSWindow.StyleMask?
   private var presented = false
+  private var focusWatch: Timer?
 
   /// A borderless window still has to take key events, or a presentation
   /// remote's arrow keys never reach the projector.
@@ -38,12 +39,12 @@ class MainFlutterWindow: NSWindow {
     // remote dead until the next click. Claim it again on every activation.
     NotificationCenter.default.addObserver(
       forName: NSWindow.didBecomeKeyNotification, object: self, queue: .main
-    ) { [weak self] _ in
-      guard let self = self else { return }
-      if let view = self.contentViewController?.view, self.firstResponder !== view {
-        self.makeFirstResponder(view)
-      }
-    }
+    ) { [weak self] _ in self?.claimFirstResponder() }
+    // Activation is the other moment AppKit can hand the responder back to the
+    // window, which leaves a presentation remote with nowhere to send keys.
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in self?.claimFirstResponder() }
 
     let windowChannel = FlutterMethodChannel(
       name: "blessed/window",
@@ -81,6 +82,7 @@ class MainFlutterWindow: NSWindow {
       if styleMask.contains(.fullScreen) {
         presented = true
         NSApp.presentationOptions = [.autoHideDock, .autoHideMenuBar]
+        raiseAboveSystemChrome()
         return
       }
 
@@ -93,6 +95,10 @@ class MainFlutterWindow: NSWindow {
       self.isMovable = false
       // The menu bar and Dock slide away, leaving only the verse on screen.
       NSApp.presentationOptions = [.autoHideDock, .autoHideMenuBar]
+      // Hiding the menu bar and Dock is not enough on its own: they stay in
+      // front of a normal-level window, and so do notification banners. A
+      // projector must show scripture and nothing else.
+      raiseAboveSystemChrome()
       fillDisplay()
 
       // The menu bar and the Dock slide away asynchronously. Until they have
@@ -105,9 +111,13 @@ class MainFlutterWindow: NSWindow {
         self?.fillDisplay()
       }
       takeKeyboardFocus()
+      startFocusWatch()
     } else {
       presented = false
+      focusWatch?.invalidate()
+      focusWatch = nil
       NSApp.presentationOptions = []
+      self.level = .normal
       if styleMask.contains(.fullScreen) {
         toggleFullScreen(nil)
       }
@@ -133,6 +143,33 @@ class MainFlutterWindow: NSWindow {
     }
   }
 
+  /// While presenting, keep the window key and the Flutter view first
+  /// responder. Both can silently drift during a service — a notification, a
+  /// Space switch, a display waking up — and a projector that has quietly
+  /// stopped hearing the remote is worse than one that is obviously off.
+  /// Only acts while this app is active, so it never steals focus from the
+  /// operator's other apps.
+  private func startFocusWatch() {
+    focusWatch?.invalidate()
+    focusWatch = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) {
+      [weak self] _ in
+      guard let self = self, self.presented else { return }
+      if !NSApp.isActive {
+        NSApp.activate(ignoringOtherApps: true)
+      }
+      if !self.isKeyWindow {
+        self.makeKeyAndOrderFront(nil)
+      }
+      self.claimFirstResponder()
+    }
+  }
+
+  /// Put the projector over the menu bar, the Dock and notification banners.
+  private func raiseAboveSystemChrome() {
+    self.level = NSWindow.Level(
+      rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)))
+  }
+
   /// Cover the whole display, menu bar and Dock included.
   private func fillDisplay() {
     guard presented else { return }
@@ -146,8 +183,21 @@ class MainFlutterWindow: NSWindow {
   private func takeKeyboardFocus() {
     NSApp.activate(ignoringOtherApps: true)
     self.makeKeyAndOrderFront(nil)
-    if let view = self.contentViewController?.view {
-      self.makeFirstResponder(view)
+    claimFirstResponder()
+    // Neither the view nor the key status is guaranteed the instant the window
+    // changes shape or level: retry once the run loop has settled, so a
+    // projector launched straight into a verse takes keys without a click.
+    DispatchQueue.main.async { [weak self] in self?.claimFirstResponder() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+      self?.claimFirstResponder()
     }
+  }
+
+  /// Hand key events to Flutter, which only sees them while its view is the
+  /// window's first responder.
+  private func claimFirstResponder() {
+    guard let view = self.contentViewController?.view else { return }
+    if self.firstResponder === view { return }
+    self.makeFirstResponder(view)
   }
 }
