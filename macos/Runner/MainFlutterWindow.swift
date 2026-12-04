@@ -85,6 +85,7 @@ class MainFlutterWindow: NSWindow {
       if let target = self.screen ?? NSScreen.main ?? NSScreen.screens.first {
         self.setFrame(target.frame, display: true, animate: true)
       }
+      takeKeyboardFocus()
     } else {
       presented = false
       NSApp.presentationOptions = []
@@ -102,6 +103,18 @@ class MainFlutterWindow: NSWindow {
       }
       savedFrame = nil
       savedMask = nil
+      takeKeyboardFocus()
+    }
+  }
+
+  /// Changing the style mask can leave the window without key status, and a
+  /// window that is not key never passes a presentation remote's keys on to
+  /// Flutter.
+  private func takeKeyboardFocus() {
+    NSApp.activate(ignoringOtherApps: true)
+    self.makeKeyAndOrderFront(nil)
+    if let view = self.contentViewController?.view {
+      self.makeFirstResponder(view)
     }
   }
 }
