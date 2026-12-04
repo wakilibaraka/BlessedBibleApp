@@ -118,6 +118,32 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('the size keys resize the verse, including the plus key',
+      (tester) async {
+    await pump(tester);
+    double size() => tester
+        .widget<Text>(find.textContaining('In the beginning'))
+        .style!
+        .fontSize!;
+    final base = size();
+
+    // "+" is shift and equals on a Mac keyboard, so the size key arrives
+    // with a modifier held. The simulator cannot synthesise the `add` key
+    // itself, so this drives the physical equals key with shift down.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    final bigger = size();
+    expect(bigger, greaterThan(base));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.minus);
+    await tester.pump();
+    expect(size(), lessThan(bigger));
+
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets(
       'on a Mac the presenter goes fullscreen, F toggles it, leaving '
       'restores the window', (tester) async {

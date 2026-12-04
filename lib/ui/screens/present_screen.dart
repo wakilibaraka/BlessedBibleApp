@@ -202,8 +202,18 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
             unawaited(toggleFullScreen());
           },
           const SingleActivator(LogicalKeyboardKey.equal): () => resize(0.15),
+          // The plus key is shift and equals on a Mac keyboard, so the key
+          // event carries both a modifier and the `add` key code.
+          const SingleActivator(LogicalKeyboardKey.equal, shift: true): () =>
+              resize(0.15),
           const SingleActivator(LogicalKeyboardKey.add): () => resize(0.15),
+          const SingleActivator(LogicalKeyboardKey.add, shift: true): () =>
+              resize(0.15),
+          const SingleActivator(LogicalKeyboardKey.numpadAdd): () =>
+              resize(0.15),
           const SingleActivator(LogicalKeyboardKey.minus): () => resize(-0.15),
+          const SingleActivator(LogicalKeyboardKey.numpadSubtract): () =>
+              resize(-0.15),
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               Navigator.of(context).maybePop(),
         },

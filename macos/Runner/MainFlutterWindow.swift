@@ -33,6 +33,18 @@ class MainFlutterWindow: NSWindow {
     // and can be refused, so presentation mode is set here by hand: a
     // borderless window (the only kind macOS lets cover the menu bar), with
     // the menu bar and Dock auto-hidden.
+    // Activating the app can hand first responder back to the window itself,
+    // which leaves Flutter without a view to route keys to and the projector's
+    // remote dead until the next click. Claim it again on every activation.
+    NotificationCenter.default.addObserver(
+      forName: NSWindow.didBecomeKeyNotification, object: self, queue: .main
+    ) { [weak self] _ in
+      guard let self = self else { return }
+      if let view = self.contentViewController?.view, self.firstResponder !== view {
+        self.makeFirstResponder(view)
+      }
+    }
+
     let windowChannel = FlutterMethodChannel(
       name: "blessed/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger)
@@ -81,9 +93,16 @@ class MainFlutterWindow: NSWindow {
       self.isMovable = false
       // The menu bar and Dock slide away, leaving only the verse on screen.
       NSApp.presentationOptions = [.autoHideDock, .autoHideMenuBar]
+      fillDisplay()
 
-      if let target = self.screen ?? NSScreen.main ?? NSScreen.screens.first {
-        self.setFrame(target.frame, display: true, animate: true)
+      // The menu bar and the Dock slide away asynchronously. Until they have
+      // gone, AppKit still keeps a window below the menu bar, which is how a
+      // second trip through presentation mode used to end a bar short of the
+      // top of the display. Re-apply the display frame once it has settled,
+      // without animation so the projector snaps rather than grows.
+      DispatchQueue.main.async { [weak self] in self?.fillDisplay() }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        self?.fillDisplay()
       }
       takeKeyboardFocus()
     } else {
@@ -98,13 +117,27 @@ class MainFlutterWindow: NSWindow {
         self.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
       }
       self.isMovable = true
-      if let frame = savedFrame {
-        self.setFrame(frame, display: true, animate: true)
-      }
+      let frame = savedFrame
       savedFrame = nil
       savedMask = nil
+      if let frame = frame {
+        self.setFrame(frame, display: true)
+        // Restoring the chrome lets AppKit constrain the window again; put the
+        // saved frame back once the menu bar has returned.
+        DispatchQueue.main.async { [weak self] in
+          guard let self = self, !self.presented else { return }
+          self.setFrame(frame, display: true)
+        }
+      }
       takeKeyboardFocus()
     }
+  }
+
+  /// Cover the whole display, menu bar and Dock included.
+  private func fillDisplay() {
+    guard presented else { return }
+    guard let target = self.screen ?? NSScreen.main ?? NSScreen.screens.first else { return }
+    self.setFrame(target.frame, display: true)
   }
 
   /// Changing the style mask can leave the window without key status, and a
