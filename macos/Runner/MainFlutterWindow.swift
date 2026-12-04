@@ -7,6 +7,7 @@ class MainFlutterWindow: NSWindow {
   private var savedMask: NSWindow.StyleMask?
   private var presented = false
   private var focusWatch: Timer?
+  private var keyFallback: Any?
 
   /// A borderless window still has to take key events, or a presentation
   /// remote's arrow keys never reach the projector.
@@ -45,6 +46,16 @@ class MainFlutterWindow: NSWindow {
     NotificationCenter.default.addObserver(
       forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
     ) { [weak self] _ in self?.claimFirstResponder() }
+    // A projector plugged in or unplugged mid-service must not leave the verse
+    // on the wrong display, or on a screen that no longer exists.
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didChangeScreenParametersNotification,
+      object: nil, queue: .main
+    ) { [weak self] _ in
+      guard let self = self, self.presented else { return }
+      self.fillDisplay()
+      self.raiseAboveSystemChrome()
+    }
 
     let windowChannel = FlutterMethodChannel(
       name: "blessed/window",
@@ -112,10 +123,15 @@ class MainFlutterWindow: NSWindow {
       }
       takeKeyboardFocus()
       startFocusWatch()
+      startKeyFallback()
     } else {
       presented = false
       focusWatch?.invalidate()
       focusWatch = nil
+      if let monitor = keyFallback {
+        NSEvent.removeMonitor(monitor)
+        keyFallback = nil
+      }
       NSApp.presentationOptions = []
       self.level = .normal
       if styleMask.contains(.fullScreen) {
@@ -164,6 +180,28 @@ class MainFlutterWindow: NSWindow {
     }
   }
 
+  /// Hand key events straight to Flutter when AppKit has taken the view out of
+  /// first responder (a screenshot, a notification, a Space switch). Without
+  /// this the next click restores the keyboard — and also advances the verse,
+  /// which is not what pressing a remote should cost.
+  private func startKeyFallback() {
+    guard keyFallback == nil else { return }
+    keyFallback = NSEvent.addLocalMonitorForEvents(
+      matching: [.keyDown, .keyUp]
+    ) { [weak self] event in
+      guard let self = self, self.presented else { return event }
+      guard let view = self.contentViewController?.view else { return event }
+      if self.firstResponder === view { return event }
+      self.makeFirstResponder(view)
+      if event.type == .keyDown {
+        view.keyDown(with: event)
+      } else {
+        view.keyUp(with: event)
+      }
+      return nil
+    }
+  }
+
   /// Put the projector over the menu bar, the Dock and notification banners.
   private func raiseAboveSystemChrome() {
     self.level = NSWindow.Level(
@@ -173,8 +211,39 @@ class MainFlutterWindow: NSWindow {
   /// Cover the whole display, menu bar and Dock included.
   private func fillDisplay() {
     guard presented else { return }
-    guard let target = self.screen ?? NSScreen.main ?? NSScreen.screens.first else { return }
+    guard let target = presentationScreen() else { return }
     self.setFrame(target.frame, display: true)
+  }
+
+  /// The display the verse belongs on.
+  ///
+  /// A church Mac is usually a laptop with the projector plugged in: the
+  /// window is on the laptop, but the verse has to appear on the projector
+  /// without the operator dragging anything. So an extra display wins over
+  /// the built-in one; a single display presents where it is.
+  private func presentationScreen() -> NSScreen? {
+    let screens = NSScreen.screens
+    guard screens.count > 1 else {
+      return self.screen ?? NSScreen.main ?? screens.first
+    }
+    if let current = self.screen, !isBuiltInScreen(current) {
+      return current
+    }
+    if let projector = screens.first(where: { !isBuiltInScreen($0) }) {
+      return projector
+    }
+    return self.screen ?? NSScreen.main ?? screens.first
+  }
+
+  /// The laptop panel, as opposed to anything plugged in. Keyed off the
+  /// display itself rather than the menu bar, so a projector set as the main
+  /// display still counts as the projector.
+  private func isBuiltInScreen(_ screen: NSScreen) -> Bool {
+    guard
+      let number = screen.deviceDescription[
+        NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+    else { return false }
+    return CGDisplayIsBuiltin(CGDirectDisplayID(number.uint32Value)) != 0
   }
 
   /// Changing the style mask can leave the window without key status, and a
