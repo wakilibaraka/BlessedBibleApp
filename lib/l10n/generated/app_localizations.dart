@@ -572,6 +572,42 @@ abstract class AppLocalizations {
   /// **'Paused at {time}'**
   String audioPausedAt(Object time);
 
+  /// No description provided for @studyWordStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Word study'**
+  String get studyWordStudy;
+
+  /// No description provided for @studyTermsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 term} other{{count} terms}}'**
+  String studyTermsCount(int count);
+
+  /// No description provided for @studyShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show more} other{Show {count} more}}'**
+  String studyShowMore(int count);
+
+  /// No description provided for @studyAllVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'All verses'**
+  String get studyAllVerses;
+
+  /// No description provided for @studyGreekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gk'**
+  String get studyGreekLabel;
+
+  /// No description provided for @studyHebrewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hb'**
+  String get studyHebrewLabel;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

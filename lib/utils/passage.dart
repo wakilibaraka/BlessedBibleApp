@@ -1,7 +1,8 @@
 import '../data/models/bible_model.dart';
+import 'verse_aliases.dart';
 
-/// A parsed scripture reference: "Book C", "Book C:V", "Book C:V-V" or
-/// "Book C:V-C:V".
+/// A parsed scripture reference: "Book C", "Book C:V", "Book C:V-V",
+/// "Book C:V-C:V", or a comma list of verses ("Book C:V, V").
 class PassageRef {
   final String bookName;
   final int chapter;
@@ -14,6 +15,9 @@ class PassageRef {
   /// Whole-chapter reference ("Genesis 1"): every verse.
   final bool wholeChapter;
 
+  /// Further verses named after a comma ("Joh 1:3, 10").
+  final List<int> moreVerses;
+
   const PassageRef({
     required this.bookName,
     required this.chapter,
@@ -21,6 +25,7 @@ class PassageRef {
     this.endVerse,
     this.endChapter,
     this.wholeChapter = false,
+    this.moreVerses = const [],
   });
 
   static final RegExp _exp =
@@ -28,7 +33,9 @@ class PassageRef {
 
   /// Parses [reference]; null when it is not a recognizable reference.
   static PassageRef? parse(String reference) {
-    final match = _exp.firstMatch(reference.trim());
+    // Comma lists carry the book/chapter on the first item only.
+    final items = reference.split(',');
+    final match = _exp.firstMatch(items.first.trim());
     if (match == null) return null;
     final startVerseStr = match.group(3);
     final midChapterStr = match.group(4);
@@ -36,8 +43,9 @@ class PassageRef {
     final endChapter = midChapterStr != null && endVerseStr != null
         ? int.parse(midChapterStr)
         : null;
+    final book = match.group(1)!.trim();
     return PassageRef(
-      bookName: match.group(1)!,
+      bookName: VerseBookAliases.canonical(book) ?? book,
       chapter: int.parse(match.group(2)!),
       startVerse: startVerseStr == null ? 1 : int.parse(startVerseStr),
       endChapter: endChapter,
@@ -45,6 +53,10 @@ class PassageRef {
           ? int.parse(endVerseStr!)
           : (midChapterStr != null ? int.parse(midChapterStr) : null),
       wholeChapter: startVerseStr == null,
+      moreVerses: [
+        for (final item in items.skip(1))
+          if (int.tryParse(item.trim()) case final verse?) verse,
+      ],
     );
   }
 }
@@ -70,6 +82,7 @@ List<PassageVerse>? resolvePassage(List<BibleBook> books, PassageRef passage) {
   final lastChapter =
       (passage.endChapter ?? chapter).clamp(chapter, book.chapters.length);
   final out = <PassageVerse>[];
+  final seen = <int>{};
   for (var ch = chapter; ch <= lastChapter; ch++) {
     final chapterData = book.chapters[ch - 1];
     final firstV = ch == chapter ? passage.startVerse : 1;
@@ -80,11 +93,24 @@ List<PassageVerse>? resolvePassage(List<BibleBook> books, PassageRef passage) {
         : chapterData.verses.length;
     for (final verse in chapterData.verses) {
       if (verse.number < firstV || verse.number > lastV) continue;
+      if (!seen.add(ch * 1000 + verse.number)) continue;
       out.add((
         label:
             lastChapter == chapter ? '${verse.number}' : '$ch:${verse.number}',
         text: verse.text,
       ));
+    }
+  }
+
+  // "Joh 1:3, 10" names verses outside the range; append them in order.
+  if (!passage.wholeChapter && lastChapter == chapter) {
+    for (final number in passage.moreVerses) {
+      if (number <= 0 || number > book.chapters[chapter - 1].verses.length) {
+        continue;
+      }
+      if (!seen.add(chapter * 1000 + number)) continue;
+      final verse = book.chapters[chapter - 1].verses[number - 1];
+      out.add((label: '$number', text: verse.text));
     }
   }
   return out;

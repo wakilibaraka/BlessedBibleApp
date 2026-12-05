@@ -2889,6 +2889,14 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
               color: tokens?.readingAccent ?? theme.primaryColor,
               fontWeight: FontWeight.bold,
               fontSize: typography.fontSize * 0.75, // Scale number down
+              // A verse with a study keeps a quiet, persistent marker; the
+              // inline icon alone is easy to miss and vanishes on selection.
+              decoration: hasCommentary
+                  ? TextDecoration.underline
+                  : TextDecoration.none,
+              decorationStyle: TextDecorationStyle.dotted,
+              decorationColor: (tokens?.readingAccent ?? theme.primaryColor)
+                  .withValues(alpha: 0.6),
             ),
           ),
         ...textSpans,

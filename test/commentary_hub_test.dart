@@ -79,8 +79,8 @@ void main() {
         findsOneWidget);
     // Paragraphs are rendered by VerseLinkText (lazily built list).
     expect(find.byType(VerseLinkText), findsAtLeastNWidgets(2));
-    // Refined eyebrow: source uppercased, author in the footer.
-    expect(find.text('DANIEL AND THE REVELATION'), findsOneWidget);
+    // Refined header: the source as printed, author on its own line.
+    expect(find.text('Daniel and the Revelation'), findsOneWidget);
     expect(find.text('Uriah Smith'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,86 +1,23 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-class VerseLinker {
-  static const List<String> _books = [
-    'Genesis',
-    'Exodus',
-    'Leviticus',
-    'Numbers',
-    'Deuteronomy',
-    'Joshua',
-    'Judges',
-    'Ruth',
-    '1 Samuel',
-    '2 Samuel',
-    '1 Kings',
-    '2 Kings',
-    '1 Chronicles',
-    '2 Chronicles',
-    'Ezra',
-    'Nehemiah',
-    'Esther',
-    'Job',
-    'Psalms',
-    'Psalm',
-    'Proverbs',
-    'Ecclesiastes',
-    'Song of Solomon',
-    'Song of Songs',
-    'Isaiah',
-    'Jeremiah',
-    'Lamentations',
-    'Ezekiel',
-    'Daniel',
-    'Hosea',
-    'Joel',
-    'Amos',
-    'Obadiah',
-    'Jonah',
-    'Micah',
-    'Nahum',
-    'Habakkuk',
-    'Zephaniah',
-    'Haggai',
-    'Zechariah',
-    'Malachi',
-    'Matthew',
-    'Mark',
-    'Luke',
-    'John',
-    'Acts',
-    'Romans',
-    '1 Corinthians',
-    '2 Corinthians',
-    'Galatians',
-    'Ephesians',
-    'Philippians',
-    'Colossians',
-    '1 Thessalonians',
-    '2 Thessalonians',
-    '1 Timothy',
-    '2 Timothy',
-    'Titus',
-    'Philemon',
-    'Hebrews',
-    'James',
-    '1 Peter',
-    '2 Peter',
-    '1 John',
-    '2 John',
-    '3 John',
-    'Jude',
-    'Revelation'
-  ];
+import 'verse_aliases.dart';
 
+/// Finds scripture references in commentary prose and makes them tappable.
+///
+/// Recognises the canonical book names and the packs' abbreviations
+/// ("Heb 7:1", "2Ti 3:5", "Ps 119:105"), including comma verse lists and
+/// ranges. A reference is passed on in canonical form so [PassageRef] can
+/// resolve it.
+class VerseLinker {
   static final RegExp _regex = () {
-    final booksPattern = _books.join('|');
-    // Group 1: Book name
-    // Group 2: Numbers — chapter only ("Genesis 1"), verse ("John 3:16"),
-    //   same-chapter range ("John 3:16-18") or cross-chapter range
-    //   ("Genesis 1:1-3:24").
+    final aliases = VerseBookAliases.aliases
+        .map((alias) => alias.replaceAll(' ', r'\s+').replaceAll('.', r'\.'))
+        .join('|');
+    // Group 1: book spelling. Group 2: chapter, verse(s) and ranges.
     return RegExp(
-        r'\b(' + booksPattern + r')\s+(\d+(?::\d+(?:-\d+(?::\d+)?)?)?)\b');
+      '(?<![A-Za-z0-9])($aliases)\\.?\\s+(${VerseBookAliases.numbersPattern})(?!\\d)',
+    );
   }();
 
   /// Parses a string and returns a list of TextSpans, separating normal text from Bible references.
@@ -102,9 +39,13 @@ class VerseLinker {
         ));
       }
 
-      final reference = match.group(0)!;
-      final bookName = match.group(1)!;
+      final book = match.group(1)!;
       final numbers = match.group(2)!;
+      // The sheet, deep link and preview all resolve canonical names, so an
+      // abbreviation is linked as the book it stands for ("Heb 7:1" opens
+      // Hebrews 7:1) while the page keeps the printer's spelling.
+      final canonical = VerseBookAliases.canonical(book) ?? book;
+      final reference = '$canonical $numbers';
 
       // NOTE: the recognizer must live on the leaf spans, not the parent:
       // Flutter's hit test only consults the deepest span under the
@@ -113,7 +54,7 @@ class VerseLinker {
       spans.add(TextSpan(
         style: referenceStyle ?? defaultStyle,
         children: [
-          TextSpan(text: bookName, recognizer: recognizer),
+          TextSpan(text: book, recognizer: recognizer),
           TextSpan(text: ' ', recognizer: recognizer),
           TextSpan(
             text: numbers,

@@ -90,6 +90,10 @@ class VerseLinkText extends StatefulWidget {
   /// after markup is stripped. See [applySpanMarks].
   final List<SpanMark> marks;
 
+  /// Long passages can be clamped until the reader asks for the rest.
+  final int? maxLines;
+  final TextOverflow overflow;
+
   const VerseLinkText({
     super.key,
     required this.text,
@@ -102,6 +106,8 @@ class VerseLinkText extends StatefulWidget {
     this.parseMarkup = false,
     this.underlineStyle,
     this.marks = const [],
+    this.maxLines,
+    this.overflow = TextOverflow.clip,
   });
 
   @override
@@ -196,6 +202,8 @@ class _VerseLinkTextState extends State<VerseLinkText> {
   Widget build(BuildContext context) {
     return RichText(
       textAlign: widget.textAlign,
+      maxLines: widget.maxLines,
+      overflow: widget.overflow,
       // RichText ignores the system text size unless told otherwise.
       textScaler: MediaQuery.textScalerOf(context),
       // Selectable inside a SelectionArea; no effect elsewhere.

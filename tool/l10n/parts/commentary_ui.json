@@ -1,0 +1,76 @@
+{
+ "studyWordStudy": {
+  "en": "Word study",
+  "fr": "Étude de mots",
+  "it": "Studio delle parole",
+  "ro": "Studiu de cuvinte",
+  "sw": "Uchunguzi wa maneno",
+  "tl": "Pag-aaral ng salita",
+  "es": "Estudio de palabras",
+  "pt": "Estudo de palavras"
+ },
+ "studyTermsCount": {
+  "en": "{count, plural, =1{1 term} other{{count} terms}}",
+  "fr": "{count, plural, =1{1 terme} other{{count} termes}}",
+  "it": "{count, plural, =1{1 termine} other{{count} termini}}",
+  "ro": "{count, plural, =1{1 termen} few{{count} termeni} other{{count} de termeni}}",
+  "sw": "{count, plural, =1{Neno 1} other{Maneno {count}}}",
+  "tl": "{count, plural, =1{1 termino} other{{count} termino}}",
+  "es": "{count, plural, =1{1 término} other{{count} términos}}",
+  "pt": "{count, plural, =1{1 termo} other{{count} termos}}",
+  "@": {
+   "placeholders": {
+    "count": {
+     "type": "int"
+    }
+   }
+  }
+ },
+ "studyShowMore": {
+  "en": "{count, plural, =1{Show more} other{Show {count} more}}",
+  "fr": "{count, plural, =1{Afficher la suite} other{Afficher {count} de plus}}",
+  "it": "{count, plural, =1{Mostra altro} other{Mostra altri {count}}}",
+  "ro": "{count, plural, =1{Arată mai mult} few{Arată încă {count}} other{Arată încă {count}}}",
+  "sw": "{count, plural, =1{Onyesha zaidi} other{Onyesha {count} zaidi}}",
+  "tl": "{count, plural, =1{Ipakita pa} other{Magpakita ng {count} pa}}",
+  "es": "{count, plural, =1{Mostrar más} other{Mostrar {count} más}}",
+  "pt": "{count, plural, =1{Mostrar mais} other{Mostrar mais {count}}}",
+  "@": {
+   "placeholders": {
+    "count": {
+     "type": "int"
+    }
+   }
+  }
+ },
+ "studyAllVerses": {
+  "en": "All verses",
+  "fr": "Tous les versets",
+  "it": "Tutti i versetti",
+  "ro": "Toate versetele",
+  "sw": "Mistari yote",
+  "tl": "Lahat ng talata",
+  "es": "Todos los versículos",
+  "pt": "Todos os versículos"
+ },
+ "studyGreekLabel": {
+  "en": "Gk",
+  "fr": "Gr",
+  "it": "Gr",
+  "ro": "Gr",
+  "sw": "Gr",
+  "tl": "Gr",
+  "es": "Gr",
+  "pt": "Gr"
+ },
+ "studyHebrewLabel": {
+  "en": "Hb",
+  "fr": "Hé",
+  "it": "Eb",
+  "ro": "Eb",
+  "sw": "Eb",
+  "tl": "Hb",
+  "es": "Hb",
+  "pt": "Hb"
+ }
+}

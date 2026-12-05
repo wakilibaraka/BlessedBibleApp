@@ -68,6 +68,28 @@ List<String> proseParagraphs(String text) {
       .toList(growable: false);
 }
 
+final RegExp _apostrophe = RegExp(r"(\w)'(\w)");
+final RegExp _doubleQuote = RegExp('"');
+final RegExp _spacedEllipsis = RegExp(r'\s\.\.\.\s');
+
+/// Display-only typography for text that came off a typesetter's keyboard:
+/// the packs print `--` for dashes, straight quotes and spaced ellipses.
+/// Search still indexes the raw text, so this only runs on the way to screen.
+String typographicProse(String text) {
+  var out = text
+      .replaceAll(_spacedEllipsis, ' … ')
+      .replaceAll('...', '…')
+      .replaceAll('--', '\u2014');
+  out = out.replaceAllMapped(_apostrophe, (m) => '${m[1]}\u2019${m[2]}');
+  var open = true;
+  out = out.replaceAllMapped(_doubleQuote, (_) {
+    final mark = open ? '\u201c' : '\u201d';
+    open = !open;
+    return mark;
+  });
+  return out;
+}
+
 /// Removes the straight or curly quotes around [text]; the content
 /// packs already quote key verses and the reader adds its own pair.
 String stripQuotes(String text) {

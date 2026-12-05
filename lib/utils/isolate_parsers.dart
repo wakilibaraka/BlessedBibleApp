@@ -77,9 +77,22 @@ List<CommentaryEntry> _parseCommentaryEntries(dynamic decoded) {
     return [];
   }
 
-  return entriesList
-      .map((e) => CommentaryEntry.fromJson(e as Map<String, dynamic>))
-      .toList();
+  // Imported volumes repeat whole paragraphs (Revelation 10 arrived three
+  // times). Keep the first copy so the reader never shows the same study twice.
+  final seen = <String>{};
+  final out = <CommentaryEntry>[];
+  for (final json in entriesList) {
+    final entry = CommentaryEntry.fromJson(json as Map<String, dynamic>);
+    if (seen.add(_dedupeKey(entry))) out.add(entry);
+  }
+  return out;
+}
+
+String _dedupeKey(CommentaryEntry entry) {
+  final scope = entry.scope;
+  final text = entry.text.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+  return '${scope.type}|${scope.book}|${scope.chapter}|${scope.verse}|'
+      '${scope.topic}|${entry.source}|$text';
 }
 
 /// Top-level function to parse Pericopes JSON on a background isolate
