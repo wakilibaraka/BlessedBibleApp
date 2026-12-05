@@ -37,3 +37,8 @@ macOS rasterize edges differently; see `test/goldens_test.dart`.
 Keep branches short-lived: open the PR, merge it, delete the branch (the merge
 commit keeps it recoverable). No permanent `claude/*`, `release/*`, `backup/*`
 or `freebuff/*` refs.
+
+## Implementation style
+
+The one copy of the house style is `.agents/rules/ponytail.md`: the smallest
+complete change, no unasked features, no new dependency for a few lines.
