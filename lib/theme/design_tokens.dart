@@ -18,6 +18,9 @@ abstract final class Space {
 abstract final class Layout {
   /// The home page's column on a wide window; the user can stretch it out.
   static const double homeMaxWidth = 1040;
+
+  /// A comfortable measure for long-form study text (~68 characters).
+  static const double readingMaxWidth = 720;
 }
 
 /// Corner radii for cards, sheets, buttons and inputs.

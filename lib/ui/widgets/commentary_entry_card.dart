@@ -133,7 +133,15 @@ class CommentaryEntryCard extends StatelessWidget {
       ],
     );
 
-    if (!standalone) return content;
+    // A wide window must not stretch the study into 120-character lines.
+    final capped = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Layout.readingMaxWidth),
+        child: content,
+      ),
+    );
+
+    if (!standalone) return capped;
 
     return Container(
       margin: const EdgeInsets.only(bottom: Space.md),
@@ -150,7 +158,7 @@ class CommentaryEntryCard extends StatelessWidget {
               : tokens.readingBorder.withValues(alpha: 0.6),
         ),
       ),
-      child: content,
+      child: capped,
     );
   }
 }
