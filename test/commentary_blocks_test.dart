@@ -51,6 +51,21 @@ void main() {
       expect(blocks.single.kind, CommentaryBlockKind.heading);
     });
 
+    test('a wall imported without breaks is split into readable blocks', () {
+      final sentences = [
+        for (var i = 0; i < 40; i++) 'Sentence number $i carries the argument.'
+      ];
+      final blocks = parseCommentaryBlocks(sentences.join(' '));
+
+      expect(blocks.length, greaterThan(1));
+      expect(
+          blocks.every((b) => b.kind == CommentaryBlockKind.paragraph), isTrue);
+      expect(blocks.first.text, startsWith('Sentence number 0 '));
+      expect(blocks.last.text, contains('Sentence number 39 '));
+      expect(blocks.every((b) => b.text.length <= 700), isTrue,
+          reason: 'a block is still a wall of text');
+    });
+
     test('running prose stays prose and keeps paragraph breaks', () {
       final blocks = parseCommentaryBlocks(
         'The overthrow of Absalom did not at once bring peace.\n\n'

@@ -27,15 +27,49 @@ List<String> _references(String text) {
 
 String _plain(InlineSpan span) => span.toPlainText();
 
-class _JohnBible extends BibleNotifier {
+/// Builds chapters at their real numbers (the resolver indexes by number), so
+/// Psalm 119 does not have to bring 118 empty chapters along.
+BibleBook _book(
+  String name,
+  Map<int, Map<int, String>> chapters,
+) {
+  final last = chapters.keys.fold(0, (a, b) => b > a ? b : a);
+  return BibleBook(name: name, abbreviation: name, chapters: [
+    for (var number = 1; number <= last; number++)
+      BibleChapter(
+        number: number,
+        verses: [
+          for (final verse in (chapters[number] ?? const {}).entries)
+            BibleVerse(number: verse.key, text: verse.value),
+        ],
+      ),
+  ]);
+}
+
+/// Just enough of the canon to resolve the references the packs actually
+/// print, so the sample links are proven against real verses.
+class _SampleBible extends BibleNotifier {
   @override
   BibleState build() => BibleState(books: [
-        BibleBook(name: 'John', abbreviation: 'Joh', chapters: [
-          BibleChapter(number: 1, verses: [
-            BibleVerse(number: 3, text: 'Verse three.'),
-            BibleVerse(number: 10, text: 'Verse ten.'),
-          ]),
-        ]),
+        _book('Genesis', {
+          1: {1: 'In the beginning God created.', 2: 'And the earth was void.'}
+        }),
+        _book('Psalms', {
+          119: {105: 'Thy word is a lamp.', 130: 'The entrance of thy words.'}
+        }),
+        _book('John', {
+          1: {3: 'All things were made by him.', 10: 'He was in the world.'},
+          5: {26: 'As the Father hath life in himself.'},
+        }),
+        _book('Romans', {
+          8: {3: 'God sending his own Son.'}
+        }),
+        _book('2 Timothy', {
+          3: {5: 'Having a form of godliness.'}
+        }),
+        _book('Hebrews', {
+          7: {1: 'Melchizedek met Abraham.'}
+        }),
       ]);
 }
 
@@ -46,7 +80,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         preferencesProvider.overrideWithValue(PreferencesService(prefs)),
-        bibleProvider.overrideWith(_JohnBible.new),
+        bibleProvider.overrideWith(_SampleBible.new),
       ],
       child: MaterialApp(
         theme: AppTheme.lightTheme(16),
@@ -73,8 +107,8 @@ void main() {
 
     recognizer!.onTap!();
     await tester.pumpAndSettle();
-    expect(find.textContaining('Verse three.'), findsOneWidget);
-    expect(find.textContaining('Verse ten.'), findsOneWidget,
+    expect(find.textContaining('All things were made by him.'), findsOneWidget);
+    expect(find.textContaining('He was in the world.'), findsOneWidget,
         reason: 'the second verse of the comma list did not resolve');
   });
 
@@ -119,6 +153,42 @@ void main() {
     test('keeps the printer’s spelling in the page text', () {
       final spans = VerseLinker.parse('See Heb 7:1 now.');
       expect(_plain(spans[1]), 'Heb 7:1');
+      final printed = VerseLinker.parse('See Heb ch. 7 ver. 3 now.');
+      expect(_plain(printed[1]), 'Heb ch. 7 ver. 3');
+    });
+
+    test('links the print ch./ver. forms', () {
+      expect(_references('See Heb ch. 7 ver. 3.'), ['Hebrews 7:3']);
+      expect(_references('Compare Ro 8 v. 3'), ['Romans 8:3']);
+      expect(_references('Read Ps. 119:105'), ['Psalms 119:105']);
+      expect(_references('Heb ch. 7'), ['Hebrews 7']);
+    });
+
+    test('sample references resolve to the right verse', () {
+      final books = _SampleBible().build().books;
+      final cases = <String, (List<String>, List<String>)>{
+        'Heb 7:1': (['1'], ['Melchizedek met Abraham.']),
+        'Ro 8:3': (['3'], ['God sending his own Son.']),
+        '2Ti 3:5': (['5'], ['Having a form of godliness.']),
+        'Joh 5:26': (['26'], ['As the Father hath life in himself.']),
+        'Joh 1:3, 10': (
+          ['3', '10'],
+          ['All things were made by him.', 'He was in the world.']
+        ),
+        'Ge 1:1, 2': (
+          ['1', '2'],
+          ['In the beginning God created.', 'And the earth was void.']
+        ),
+        'Ps. 119:105': (['105'], ['Thy word is a lamp.']),
+      };
+      for (final entry in cases.entries) {
+        final reference = _references(entry.key).single;
+        final verses = resolvePassage(books, PassageRef.parse(reference)!)!;
+        expect(verses.map((v) => v.label).toList(), entry.value.$1,
+            reason: entry.key);
+        expect(verses.map((v) => v.text).toList(), entry.value.$2,
+            reason: entry.key);
+      }
     });
   });
 }

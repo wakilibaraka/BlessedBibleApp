@@ -10,7 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/data/models/bible_model.dart';
 import 'package:the_blessed_bible/l10n/l10n.dart';
+import 'package:the_blessed_bible/models/commentary_entry.dart';
+import 'package:the_blessed_bible/models/study_content_category.dart';
 import 'package:the_blessed_bible/state/bible_provider.dart';
+import 'package:the_blessed_bible/state/commentary_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/study_reader_screen.dart';
 import 'package:the_blessed_bible/ui/widgets/passage_reader_link.dart';
@@ -34,6 +37,22 @@ class _FakeBible extends BibleNotifier {
       ]);
 }
 
+/// Daniel 11:26 has a study; 11:25 does not.
+class _FakeCommentary extends CommentaryNotifier {
+  @override
+  Future<List<CommentaryEntry>> build() async => [
+        CommentaryEntry(
+          id: 'dan-11-26',
+          author: 'A',
+          source: 'Commentary',
+          scope: CommentaryScope(
+              type: 'verse', book: 'Daniel', chapter: 11, verse: 26),
+          text: 'A study of verse twenty-six only.',
+          category: StudyContentCategory.commentary,
+        ),
+      ];
+}
+
 Future<void> _pumpReader(WidgetTester tester, {Locale? locale}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -41,6 +60,7 @@ Future<void> _pumpReader(WidgetTester tester, {Locale? locale}) async {
     overrides: [
       preferencesProvider.overrideWithValue(PreferencesService(prefs)),
       bibleProvider.overrideWith(_FakeBible.new),
+      commentaryProvider.overrideWith(_FakeCommentary.new),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme(16),
@@ -66,6 +86,29 @@ Future<void> _pumpReader(WidgetTester tester, {Locale? locale}) async {
 BoxDecoration _decorationOf(WidgetTester tester, String key) =>
     tester.widget<AnimatedContainer>(find.byKey(ValueKey(key))).decoration
         as BoxDecoration;
+
+/// How the verse number itself is marked, or null when the reader that
+/// rendered [verse] has no marker on it.
+TextDecorationStyle? _verseNumberMarker(WidgetTester tester, int verse) {
+  for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+    if (!rich.text.toPlainText().startsWith('$verse  ')) continue;
+    TextSpan? number;
+    rich.text.visitChildren((span) {
+      if (span is TextSpan && span.text == '$verse  ') {
+        number = span;
+        return false;
+      }
+      return true;
+    });
+    final style = number?.style;
+    // The reader sets the dotted style on every verse number; only an actual
+    // underline means "this verse has a study".
+    return style?.decoration == TextDecoration.underline
+        ? style?.decorationStyle
+        : null;
+  }
+  return null;
+}
 
 void main() {
   group('resolvePassageTarget', () {
@@ -117,6 +160,22 @@ void main() {
     expect(_decorationOf(tester, 'verse-11-26').border, isNotNull);
     expect(_decorationOf(tester, 'verse-11-25').border, isNull);
     expect(_decorationOf(tester, 'verse-11-27').border, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a verse with a study keeps its marker while selecting',
+      (tester) async {
+    await _pumpReader(tester);
+
+    expect(_verseNumberMarker(tester, 26), TextDecorationStyle.dotted,
+        reason: 'verse 26 has a study but its number is not marked');
+    expect(_verseNumberMarker(tester, 25), isNot(TextDecorationStyle.dotted));
+
+    // Entering selection mode must not drop the marker.
+    await tester.tap(find.byKey(const ValueKey('verse-11-26')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_verseNumberMarker(tester, 26), TextDecorationStyle.dotted,
+        reason: 'the study marker vanished in selection mode');
     expect(tester.takeException(), isNull);
   });
 

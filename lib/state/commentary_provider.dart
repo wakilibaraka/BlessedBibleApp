@@ -77,7 +77,26 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
     }
   }
 
-  Set<String> get versesWithCommentarySet => _cachedVersesWithCommentary;
+  /// Verses with a commentary study, as `book|chapter|verse`.
+  ///
+  /// The load fills this cache; deriving it from the entries when it is empty
+  /// keeps readers correct when the entries arrive some other way (tests, a
+  /// provider override) instead of silently losing every marker.
+  Set<String> get versesWithCommentarySet {
+    if (_cachedVersesWithCommentary.isNotEmpty) {
+      return _cachedVersesWithCommentary;
+    }
+    final entries = state.value;
+    if (entries == null || entries.isEmpty) return _cachedVersesWithCommentary;
+    final set = <String>{};
+    for (final e in entries) {
+      if (e.scope.type != 'verse' || e.scope.verse == null) continue;
+      if (e.category != StudyContentCategory.commentary) continue;
+      set.add('${e.scope.book}|${e.scope.chapter}|${e.scope.verse}');
+    }
+    return _cachedVersesWithCommentary = set;
+  }
+
   Set<String> get versesWithDevotionalsSet => _cachedVersesWithDevotionals;
   Set<String> get versesWithNotesSet => _cachedVersesWithNotes;
   Set<String> get chaptersWithCommentarySet => _cachedChapters;

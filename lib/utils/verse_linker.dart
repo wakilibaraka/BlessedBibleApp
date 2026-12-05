@@ -40,7 +40,10 @@ class VerseLinker {
       }
 
       final book = match.group(1)!;
-      final numbers = match.group(2)!;
+      // Displayed exactly as printed ("ch. 7 v. 3" stays on the page) while
+      // the recognizer receives the canonical "7:3" it can resolve.
+      final printedNumbers = match.group(2)!;
+      final numbers = VerseBookAliases.normalizeNumbers(printedNumbers);
       // The sheet, deep link and preview all resolve canonical names, so an
       // abbreviation is linked as the book it stands for ("Heb 7:1" opens
       // Hebrews 7:1) while the page keeps the printer's spelling.
@@ -57,7 +60,7 @@ class VerseLinker {
           TextSpan(text: book, recognizer: recognizer),
           TextSpan(text: ' ', recognizer: recognizer),
           TextSpan(
-            text: numbers,
+            text: printedNumbers,
             style: numberStyle,
             recognizer: recognizer,
           ),

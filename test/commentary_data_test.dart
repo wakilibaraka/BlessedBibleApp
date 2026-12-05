@@ -6,12 +6,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:the_blessed_bible/models/commentary_work.dart';
 import 'package:the_blessed_bible/utils/commentary_blocks.dart';
 import 'package:the_blessed_bible/utils/isolate_parsers.dart';
 import 'package:the_blessed_bible/utils/passage.dart';
+import 'package:the_blessed_bible/utils/prose.dart';
 import 'package:the_blessed_bible/utils/verse_aliases.dart';
+import 'package:the_blessed_bible/utils/verse_linker.dart';
 
 void main() {
   final data = jsonDecode(
@@ -133,6 +136,74 @@ void main() {
     expect(parsed.bookName, 'Hebrews');
     expect(parsed.moreVerses, [10]);
     expect(VerseBookAliases.canonical('2Ti'), '2 Timothy');
+  });
+
+  test('the packs’ own abbreviations become links to the right verse', () {
+    final all = [
+      ...parseCommentaryJson(
+          File('assets/commentary/commentary.json').readAsStringSync()),
+      ...parseGzipCommentaryJson(
+          File('assets/commentary/jfb.json.gz').readAsBytesSync()),
+    ];
+    const samples = {
+      'Heb 7:1': 'Hebrews 7:1',
+      'Ro 8:3': 'Romans 8:3',
+      '2Ti 3:5': '2 Timothy 3:5',
+      'Joh 5:26': 'John 5:26',
+      'Joh 1:3, 10': 'John 1:3, 10',
+    };
+    for (final sample in samples.entries) {
+      // A word boundary, or "Heb 7:1" would match inside "Heb 7:14".
+      final pattern = RegExp('${RegExp.escape(sample.key)}(?!\\d)');
+      final entry = all.firstWhere((e) => pattern.hasMatch(e.text));
+      final refs = <String>[];
+      VerseLinker.parse(entry.text, recognizerBuilder: (reference) {
+        refs.add(reference);
+        return TapGestureRecognizer();
+      });
+      // The pack may continue the reference ("2Ti 3:5, 8"); the link still
+      // names the sample verse.
+      expect(
+          refs.any(
+              (r) => r == sample.value || r.startsWith('${sample.value}, ')),
+          isTrue,
+          reason: '${sample.key} in ${entry.id}');
+      final parsed = PassageRef.parse(sample.value)!;
+      // The canonical form is a full book name, not a leftover alias.
+      expect(VerseBookAliases.canonical(parsed.bookName), parsed.bookName,
+          reason: sample.value);
+      expect(parsed.chapter, greaterThan(0), reason: sample.value);
+      expect(parsed.startVerse, greaterThan(0), reason: sample.value);
+    }
+  });
+
+  test('an entry imported without paragraph breaks is split for reading', () {
+    final wall = entries.firstWhere((entry) {
+      final text = textOf(entry);
+      return !text.contains('\n') &&
+          !text.contains('--') &&
+          !text.contains('"') &&
+          !text.contains("'") &&
+          !text.contains('…') &&
+          !text.contains('...') &&
+          text.length > 1200;
+    });
+    final text = textOf(wall);
+    final blocks = parseCommentaryBlocks(text);
+
+    expect(blocks.length, greaterThan(1), reason: label(wall));
+    expect(blocks.every((b) => b.kind == CommentaryBlockKind.paragraph), isTrue,
+        reason: label(wall));
+    expect(blocks.every((b) => b.text.length <= 700), isTrue,
+        reason: 'a block in ${label(wall)} is still a wall');
+    // Splitting is display-only: every word survives, in order.
+    String wordsOf(String value) =>
+        value.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ');
+    // normalizeProse (which ProseText applies) restores the missing space in
+    // "B.C."; compare against the text after that same pass.
+    expect(wordsOf(blocks.map((b) => b.text).join(' ')),
+        wordsOf(normalizeProse(text)),
+        reason: label(wall));
   });
 
   test('sources fold into the volumes the library shelves', () {

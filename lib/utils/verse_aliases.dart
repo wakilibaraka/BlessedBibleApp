@@ -170,7 +170,20 @@ abstract final class VerseBookAliases {
   static String? canonical(String alias) => _byAlias[alias];
 
   /// Chapter/verse expression after the book: "7", "7:1", "7:1-3", "7:1-8:2",
-  /// "7:1, 10", "7:1, 10-12".
-  static const String numbersPattern =
-      r'\d+(?::\d+(?:-(?:\d+:)?\d+)?(?:,\s*\d+(?::\d+)?)*)?';
+  /// "7:1, 10", "7:1, 10-12", and the print forms "ch. 7", "7 ver. 3",
+  /// "ch. 7 v. 3".
+  static const String numbersPattern = r'(?:ch(?:ap|apter)?\.?\s*)?\d+'
+      r'(?::\d+(?:-(?:\d+:)?\d+)?(?:,\s*\d+(?::\d+)?)*)?'
+      r'(?:\s*(?:ver(?:se)?\.?|vs\.?|v\.)\s*\d+(?:-(?:\d+:)?\d+)?)?';
+
+  /// The same expression in canonical chapter:verse form, so a matched
+  /// "ch. 7 v. 3" can be resolved even though the page keeps its own wording.
+  static final RegExp _chapterWord = RegExp(r'^ch(?:ap|apter)?\.?\s*');
+  static final RegExp _verseWord =
+      RegExp(r'\s*(?:ver(?:se)?\.?|vs\.?|v\.)\s*(?=\d)');
+
+  static String normalizeNumbers(String raw) => raw
+      .replaceFirst(_chapterWord, '')
+      .replaceAllMapped(_verseWord, (_) => ':')
+      .trim();
 }

@@ -57,6 +57,11 @@ List<CommentaryBlock> parseCommentaryBlocks(String raw) {
 
 final RegExp _sentenceBreak =
     RegExp(r'(?<=[.!?])\s+(?=[A-Z0-9"“(\u2018\u201c])');
+
+/// Print-era entries imported without their paragraph breaks arrive as one
+/// 1,400-character run. Break those into readable blocks at sentence ends; a
+/// paragraph the source itself broke stays exactly as it is.
+const int _proseBlockLimit = 480;
 final RegExp _languageLead = RegExp(r'^(Greek|Hebrew)\s*,\s*');
 
 void _parseParagraph(String paragraph, List<CommentaryBlock> blocks) {
@@ -85,6 +90,7 @@ void _parseParagraph(String paragraph, List<CommentaryBlock> blocks) {
       } else {
         pending.write(typographicProse(sentence));
         pending.write(' ');
+        if (pending.length >= _proseBlockLimit) flush();
       }
       continue;
     }
