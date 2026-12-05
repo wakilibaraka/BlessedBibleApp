@@ -1,6 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
+import 'package:the_blessed_bible/data/models/bible_model.dart';
+import 'package:the_blessed_bible/l10n/l10n.dart';
+import 'package:the_blessed_bible/state/bible_provider.dart';
+import 'package:the_blessed_bible/theme/app_theme.dart';
+import 'package:the_blessed_bible/ui/widgets/verse_link_text.dart';
 import 'package:the_blessed_bible/utils/passage.dart';
 import 'package:the_blessed_bible/utils/verse_linker.dart';
 
@@ -18,7 +27,57 @@ List<String> _references(String text) {
 
 String _plain(InlineSpan span) => span.toPlainText();
 
+class _JohnBible extends BibleNotifier {
+  @override
+  BibleState build() => BibleState(books: [
+        BibleBook(name: 'John', abbreviation: 'Joh', chapters: [
+          BibleChapter(number: 1, verses: [
+            BibleVerse(number: 3, text: 'Verse three.'),
+            BibleVerse(number: 10, text: 'Verse ten.'),
+          ]),
+        ]),
+      ]);
+}
+
 void main() {
+  testWidgets('a tapped comma list shows every named verse', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWithValue(PreferencesService(prefs)),
+        bibleProvider.overrideWith(_JohnBible.new),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.lightTheme(16),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: const Scaffold(
+          body: VerseLinkText(text: 'See Joh 1:3, 10 for the list.'),
+        ),
+      ),
+    ));
+
+    TapGestureRecognizer? recognizer;
+    final rich = tester.widget<RichText>(find.byType(RichText));
+    rich.text.visitChildren((span) {
+      if (span is TextSpan &&
+          span.text == '1:3, 10' &&
+          span.recognizer is TapGestureRecognizer) {
+        recognizer = span.recognizer as TapGestureRecognizer;
+        return false;
+      }
+      return true;
+    });
+    expect(recognizer, isNotNull);
+
+    recognizer!.onTap!();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Verse three.'), findsOneWidget);
+    expect(find.textContaining('Verse ten.'), findsOneWidget,
+        reason: 'the second verse of the comma list did not resolve');
+  });
+
   group('abbreviated references', () {
     test('links the packs’ abbreviations in canonical form', () {
       expect(_references('Heb 7:1'), ['Hebrews 7:1']);

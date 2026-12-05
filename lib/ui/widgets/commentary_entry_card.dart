@@ -74,7 +74,9 @@ class CommentaryEntryCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     entry.author,
-                    maxLines: 1,
+                    // A three-name credit line needs two lines on a narrow
+                    // phone; clipping it to one would ellipsize the author.
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.readingInkMuted,

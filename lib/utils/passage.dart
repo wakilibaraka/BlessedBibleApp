@@ -102,15 +102,18 @@ List<PassageVerse>? resolvePassage(List<BibleBook> books, PassageRef passage) {
     }
   }
 
-  // "Joh 1:3, 10" names verses outside the range; append them in order.
+  // "Joh 1:3, 10" names verses outside the range; append them in order. Look
+  // the verse up by its number, never by list index: a pack may hold only the
+  // verses it has text for.
   if (!passage.wholeChapter && lastChapter == chapter) {
+    final chapterData = book.chapters[chapter - 1];
     for (final number in passage.moreVerses) {
-      if (number <= 0 || number > book.chapters[chapter - 1].verses.length) {
-        continue;
-      }
       if (!seen.add(chapter * 1000 + number)) continue;
-      final verse = book.chapters[chapter - 1].verses[number - 1];
-      out.add((label: '$number', text: verse.text));
+      for (final verse in chapterData.verses) {
+        if (verse.number != number) continue;
+        out.add((label: '$number', text: verse.text));
+        break;
+      }
     }
   }
   return out;

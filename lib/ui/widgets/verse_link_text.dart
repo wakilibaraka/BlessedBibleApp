@@ -243,6 +243,7 @@ void showVersePreviewSheet(
           endVerse: passage.endVerse,
           endChapter: passage.endChapter,
           wholeChapter: passage.wholeChapter,
+          moreVerses: passage.moreVerses,
         ),
       );
     },

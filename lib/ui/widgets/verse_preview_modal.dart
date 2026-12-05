@@ -23,6 +23,9 @@ class VersePreviewModal extends ConsumerWidget {
   /// Whole-chapter reference ("Genesis 1"): shows every verse.
   final bool wholeChapter;
 
+  /// Further verses named after a comma ("Joh 1:3, 10").
+  final List<int> moreVerses;
+
   const VersePreviewModal({
     super.key,
     required this.reference,
@@ -32,6 +35,7 @@ class VersePreviewModal extends ConsumerWidget {
     this.endVerse,
     this.endChapter,
     this.wholeChapter = false,
+    this.moreVerses = const [],
   });
 
   @override
@@ -52,6 +56,7 @@ class VersePreviewModal extends ConsumerWidget {
           endVerse: endVerse,
           endChapter: endChapter,
           wholeChapter: wholeChapter,
+          moreVerses: moreVerses,
         ),
       );
       if (verses == null) {
