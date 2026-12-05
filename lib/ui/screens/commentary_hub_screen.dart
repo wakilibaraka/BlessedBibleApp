@@ -15,9 +15,10 @@ import '../../state/typography_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/reading_tokens.dart';
+import '../widgets/commentary_blocks_view.dart';
+import '../widgets/commentary_entry_card.dart';
 import '../widgets/commentary_prose.dart';
 import '../widgets/passage_reader_link.dart';
-import '../widgets/prose_text.dart';
 import '../widgets/commentary_view.dart' show shareCommentaryEntry;
 import '../widgets/state_views.dart';
 
@@ -408,107 +409,15 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
 
   Widget _buildRefinedEntry(ThemeData theme, ReadingTokens tokens,
       TypographyState typography, CommentaryEntry entry) {
-    final isDevotional = entry.category == StudyContentCategory.devotional;
-    final isStudyNote = entry.category == StudyContentCategory.studyNote;
-    final icon = isDevotional
-        ? Icons.favorite_rounded
-        : (isStudyNote ? Icons.edit_note_rounded : Icons.library_books_rounded);
-    final source = entry.source.isNotEmpty
-        ? entry.source
-        : context.l10n.studyCommentaryEyebrow;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: isDevotional
-            ? tokens.readingAccent.withValues(alpha: 0.05)
-            : tokens.readingSurface.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(
-          color: isDevotional
-              ? tokens.readingAccent.withValues(alpha: 0.22)
-              : tokens.readingBorder.withValues(alpha: 0.6),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 14, color: tokens.readingAccent),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    source.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: tokens.readingAccent,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                      fontSize: TypeScale.micro,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.commonShare,
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 18,
-                  icon: Icon(Icons.ios_share_rounded,
-                      color: tokens.readingAccent.withValues(alpha: 0.8)),
-                  onPressed: () => shareCommentaryEntry(context, entry,
-                      book: widget.book, chapter: widget.chapter),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: ProseText(
-                text: entry.text,
-                typography: typography,
-                accent: tokens.readingAccent,
-                baseStyle: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: typography.fontSize,
-                  height: typography.lineHeight,
-                  fontFamily: typography.fontFamily,
-                  fontStyle: typography.fontStyle,
-                  color: tokens.readingInk,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: Row(
-                children: [
-                  _ScopeTag(
-                    label: entry.scope.type == 'verse'
-                        ? context.l10n.studyVerseLabel('${entry.scope.verse}')
-                        : context.l10n.studyChapterView,
-                    accent: tokens.readingAccent,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      entry.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: tokens.readingInkMuted,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return CommentaryEntryCard(
+      entry: entry,
+      typography: typography,
+      tokens: tokens,
+      scopeLabel: entry.scope.type == 'verse'
+          ? context.l10n.studyVerseLabel('${entry.scope.verse}')
+          : context.l10n.studyChapterView,
+      onShare: () => shareCommentaryEntry(context, entry,
+          book: widget.book, chapter: widget.chapter),
     );
   }
 
@@ -573,12 +482,12 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          ProseText(
+          CommentaryBlocksView(
             text: entry.text,
             typography: typography,
             accent: tokens.readingAccent,
-            refined: false,
-            baseStyle: theme.textTheme.bodyLarge?.copyWith(
+            ink: tokens.readingInk,
+            bodyStyle: theme.textTheme.bodyLarge?.copyWith(
               fontSize: typography.fontSize,
               height: typography.lineHeight,
               fontFamily: typography.fontFamily,
@@ -720,32 +629,6 @@ class _ScopeMenu extends StatelessWidget {
             if (value != null) onChanged(value);
           },
         ),
-      ),
-    );
-  }
-}
-
-class _ScopeTag extends StatelessWidget {
-  final String label;
-  final Color accent;
-
-  const _ScopeTag({required this.label, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(Radii.sm),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.bold,
-              fontSize: TypeScale.micro,
-            ),
       ),
     );
   }

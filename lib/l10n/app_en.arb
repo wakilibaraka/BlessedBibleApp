@@ -105,6 +105,26 @@
   "audioAnchorFromHere": "Sync the audio from here",
   "audioContinueListening": "Continue listening",
   "audioPausedAt": "Paused at {time}",
+  "studyWordStudy": "Word study",
+  "studyTermsCount": "{count, plural, =1{1 term} other{{count} terms}}",
+  "@studyTermsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyShowMore": "{count, plural, =1{Show more} other{Show {count} more}}",
+  "@studyShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyAllVerses": "All verses",
+  "studyGreekLabel": "Gk",
+  "studyHebrewLabel": "Hb",
   "appTitle": "The Blessed Bible",
   "commonCancel": "Cancel",
   "commonContinue": "Continue",

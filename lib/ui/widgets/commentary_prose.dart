@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/localized_book_names.dart';
 import '../../state/typography_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../../l10n/l10n.dart';
@@ -10,7 +11,7 @@ import 'verse_link_text.dart';
 ///
 /// [refined] is the editorial layout (accent rule, left-aligned quote);
 /// otherwise the original centred card is rendered.
-class CommentaryVerseCard extends StatelessWidget {
+class CommentaryVerseCard extends StatefulWidget {
   final String reference;
   final String verseText;
   final VoidCallback? onTap;
@@ -37,34 +38,65 @@ class CommentaryVerseCard extends StatelessWidget {
   });
 
   @override
+  State<CommentaryVerseCard> createState() => _CommentaryVerseCardState();
+}
+
+class _CommentaryVerseCardState extends State<CommentaryVerseCard> {
+  bool _expanded = false;
+
+  /// Verses longer than this get a "show more" control; below it the clamp
+  /// would never trigger and the extra row is just noise.
+  bool get _clampable => normalizeProse(widget.verseText).length > 220;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final text = normalizeProse(verseText);
+    final text = typographicProse(normalizeProse(widget.verseText));
 
-    // The packs carry **bold** and __underline__ markers and scripture
-    // references; the pull-quote renders them like the commentary body does
-    // instead of showing the markers literally.
     final cardStyle = theme.textTheme.titleMedium?.copyWith(
       height: 1.6,
-      fontSize: typography.fontSize * 1.02,
-      fontFamily: typography.fontFamily,
-      fontStyle: typography.fontStyle,
+      fontSize: widget.typography.fontSize * 1.02,
+      fontFamily: widget.typography.fontFamily,
+      fontStyle: widget.typography.fontStyle,
       fontWeight: FontWeight.w500,
-      color: ink,
+      color: widget.ink,
     );
 
-    if (!refined) {
+    final verse = VerseLinkText(
+      text: text,
+      parseMarkup: true,
+      maxLines: _expanded ? null : (_clampable ? 7 : null),
+      defaultStyle: cardStyle,
+      referenceStyle: cardStyle?.copyWith(
+        color: widget.accent,
+        fontWeight: FontWeight.w600,
+      ),
+      numberStyle: cardStyle?.copyWith(
+        color: widget.accent,
+        fontWeight: FontWeight.w700,
+        decoration: TextDecoration.underline,
+        decorationColor: widget.accent.withValues(alpha: 0.7),
+      ),
+      underlineStyle: cardStyle?.copyWith(
+        decoration: TextDecoration.underline,
+        decorationColor: widget.accent.withValues(alpha: 0.7),
+      ),
+    );
+
+    if (!widget.refined) {
       return GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           decoration: BoxDecoration(
-            color: surface,
+            color: widget.surface,
             borderRadius: BorderRadius.circular(Radii.xxl),
-            border: Border.all(color: border),
+            border: Border.all(color: widget.border),
             boxShadow: [
               BoxShadow(
-                  color: shadow, blurRadius: 20, offset: const Offset(0, 8)),
+                  color: widget.shadow,
+                  blurRadius: 20,
+                  offset: const Offset(0, 8)),
             ],
           ),
           child: Column(
@@ -76,95 +108,98 @@ class CommentaryVerseCard extends StatelessWidget {
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   height: 1.42,
-                  fontSize: typography.fontSize * 1.05,
-                  fontFamily: typography.fontFamily,
-                  fontStyle: typography.fontStyle,
-                  color: ink,
+                  fontSize: widget.typography.fontSize * 1.05,
+                  fontFamily: widget.typography.fontFamily,
+                  fontStyle: widget.typography.fontStyle,
+                  color: widget.ink,
                 ),
               ),
-              const SizedBox(height: 12),
-              _TapHint(ink: ink),
+              const SizedBox(height: 8),
+              _OpenInContext(
+                  accent: widget.accent,
+                  onTap: widget.onTap,
+                  alignStart: false),
             ],
           ),
         ),
       );
     }
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          border: Border.all(color: border),
-          boxShadow: [
-            BoxShadow(
-              color: shadow,
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 3, color: accent.withValues(alpha: 0.7)),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.format_quote_rounded,
-                                size: 16, color: accent),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                reference,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.6,
-                                ),
+    return Container(
+      decoration: BoxDecoration(
+        color: widget.surface,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: widget.border),
+        boxShadow: [
+          BoxShadow(
+            color: widget.shadow,
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.xl),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 3, color: widget.accent.withValues(alpha: 0.7)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.format_quote_rounded,
+                              size: 15, color: widget.accent),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              context.referenceInLocale(widget.reference),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: widget.accent,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        VerseLinkText(
-                          text: text,
-                          parseMarkup: true,
-                          defaultStyle: cardStyle,
-                          referenceStyle: cardStyle?.copyWith(
-                            color: accent,
-                            fontWeight: FontWeight.w600,
                           ),
-                          numberStyle: cardStyle?.copyWith(
-                            color: accent,
-                            fontWeight: FontWeight.w700,
-                            decoration: TextDecoration.underline,
-                            decorationColor: accent.withValues(alpha: 0.7),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      verse,
+                      if (_clampable && !_expanded)
+                        TextButton(
+                          onPressed: () => setState(() => _expanded = true),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size.fromHeight(kMinTouchTarget),
+                            alignment: Alignment.centerLeft,
+                            padding: EdgeInsets.zero,
+                            foregroundColor: widget.accent,
                           ),
-                          underlineStyle: cardStyle?.copyWith(
-                            decoration: TextDecoration.underline,
-                            decorationColor: accent.withValues(alpha: 0.7),
+                          child: Text(
+                            context.l10n.studyShowMore(1),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: widget.accent,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        _TapHint(ink: ink, alignStart: true),
-                      ],
-                    ),
+                        )
+                      else
+                        const SizedBox(height: 2),
+                      _OpenInContext(
+                          accent: widget.accent,
+                          onTap: widget.onTap,
+                          alignStart: true),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -172,31 +207,46 @@ class CommentaryVerseCard extends StatelessWidget {
   }
 }
 
-class _TapHint extends StatelessWidget {
-  final Color ink;
+/// The card's single action: leave the sheet and open the passage in the
+/// reader. Kept at a full touch target so it is not a small text hint.
+class _OpenInContext extends StatelessWidget {
+  final Color accent;
+  final VoidCallback? onTap;
   final bool alignStart;
 
-  const _TapHint({required this.ink, this.alignStart = false});
+  const _OpenInContext({
+    required this.accent,
+    required this.onTap,
+    required this.alignStart,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final muted = ink.withValues(alpha: 0.55);
-    final children = <Widget>[
-      Text(
-        context.l10n.studyTapToReadInContext,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: muted,
-              letterSpacing: 0.3,
+    final theme = Theme.of(context);
+    return SizedBox(
+      height: kMinTouchTarget,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.sm),
+        child: Row(
+          mainAxisSize: alignStart ? MainAxisSize.min : MainAxisSize.max,
+          mainAxisAlignment:
+              alignStart ? MainAxisAlignment.start : MainAxisAlignment.center,
+          children: [
+            Text(
+              context.l10n.studyTapToReadInContext,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: accent.withValues(alpha: 0.85),
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+              ),
             ),
+            const SizedBox(width: 4),
+            Icon(Icons.arrow_forward_rounded,
+                size: 13, color: accent.withValues(alpha: 0.85)),
+          ],
+        ),
       ),
-      const SizedBox(width: 4),
-      Icon(Icons.open_in_new_rounded, size: 12, color: muted),
-    ];
-    return Row(
-      mainAxisSize: alignStart ? MainAxisSize.min : MainAxisSize.max,
-      mainAxisAlignment:
-          alignStart ? MainAxisAlignment.start : MainAxisAlignment.center,
-      children: children,
     );
   }
 }

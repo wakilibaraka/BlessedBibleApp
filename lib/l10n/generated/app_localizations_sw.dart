@@ -275,6 +275,40 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String get studyWordStudy => 'Uchunguzi wa maneno';
+
+  @override
+  String studyTermsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Maneno $count',
+      one: 'Neno 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyShowMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Onyesha $count zaidi',
+      one: 'Onyesha zaidi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyAllVerses => 'Mistari yote';
+
+  @override
+  String get studyGreekLabel => 'Gr';
+
+  @override
+  String get studyHebrewLabel => 'Eb';
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override

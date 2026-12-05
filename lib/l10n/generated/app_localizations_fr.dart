@@ -278,6 +278,40 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get studyWordStudy => 'Étude de mots';
+
+  @override
+  String studyTermsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count termes',
+      one: '1 terme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyShowMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Afficher $count de plus',
+      one: 'Afficher la suite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyAllVerses => 'Tous les versets';
+
+  @override
+  String get studyGreekLabel => 'Gr';
+
+  @override
+  String get studyHebrewLabel => 'Hé';
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override

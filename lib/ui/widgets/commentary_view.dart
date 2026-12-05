@@ -14,13 +14,12 @@ import '../screens/read_screen.dart' show VerseActionLogic;
 
 import '../../models/commentary_entry.dart';
 import '../../models/share_content.dart';
-import '../../models/study_content_category.dart';
 import 'share_sheet.dart';
 
 import '../screens/commentary_hub_screen.dart';
 import 'passage_reader_link.dart';
 import 'commentary_prose.dart';
-import 'prose_text.dart';
+import 'commentary_entry_card.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/design_tokens.dart';
 import 'state_views.dart';
@@ -54,6 +53,7 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
   bool _userToggledChapter = false;
   bool _showBook = false;
   bool _userToggledBook = false;
+  int? _chapterVerseFilter;
   int? _currentVerseNum;
   final Map<int, GlobalKey> _entryKeys = {};
 
@@ -154,6 +154,10 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
             ? '$bookName $chapterNum:$displayVerse'
             : '$bookName $chapterNum',
         Localizations.localeOf(context).languageCode);
+    // The compact sheet shows the chapter in its header; the verse reference
+    // lives on the pull-quote card right below it, so the two do not repeat.
+    final chapterReferenceString = localizedReference(
+        '$bookName $chapterNum', Localizations.localeOf(context).languageCode);
 
     final isBookmarked = displayVerse != null
         ? ref
@@ -214,30 +218,62 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: IconButton(
-                  icon: Icon(Icons.arrow_back_ios_new_rounded,
+                  icon: Icon(
+                      widget.isCompact
+                          ? Icons.close_rounded
+                          : Icons.arrow_back_ios_new_rounded,
                       color: theme.primaryColor),
                   onPressed: () => Navigator.pop(context),
-                  tooltip: context.l10n.commonBack,
+                  tooltip: widget.isCompact
+                      ? context.l10n.commonClose
+                      : context.l10n.commonBack,
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(Radii.xxxl),
-                  border: Border.all(
-                      color: tokens.readingAccent.withValues(alpha: 0.5)),
-                ),
-                child: Text(
-                  referenceString,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: tokens.readingAccent,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+              if (widget.isCompact)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      chapterReferenceString,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: tokens.readingInk,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.studyCommentaryEntries(
+                          verseEntries.isNotEmpty
+                              ? verseEntries.length
+                              : chapterEntries.length),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.readingInkMuted,
+                        fontSize: TypeScale.micro,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(Radii.xxxl),
+                    border: Border.all(
+                        color: tokens.readingAccent.withValues(alpha: 0.5)),
+                  ),
+                  child: Text(
+                    referenceString,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: tokens.readingAccent,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
-              ),
               Align(
                 alignment: Alignment.centerRight,
                 child: Row(
@@ -426,6 +462,10 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
                       : (verseEntries.isEmpty || _showChapter),
                   entries: chapterEntries,
                   typography: typography,
+                  showVerseIndex: true,
+                  selectedVerse: _chapterVerseFilter,
+                  onSelectVerse: (verse) =>
+                      setState(() => _chapterVerseFilter = verse),
                   onToggle: () => setState(() {
                     final currentlyExpanded = _userToggledChapter
                         ? _showChapter
@@ -510,9 +550,22 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
     required List<CommentaryEntry> entries,
     required TypographyState typography,
     required VoidCallback onToggle,
+    bool showVerseIndex = false,
+    int? selectedVerse,
+    ValueChanged<int?>? onSelectVerse,
   }) {
+    final verseNumbers = <int>{
+      for (final entry in entries)
+        if (entry.scope.verse != null) entry.scope.verse!,
+    }.toList()
+      ..sort();
+    final visible = selectedVerse == null
+        ? entries
+        : entries.where((e) => e.scope.verse == selectedVerse).toList();
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+      padding:
+          const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -522,8 +575,8 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
             child: InkWell(
               onTap: onToggle,
               borderRadius: BorderRadius.circular(Radii.md),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: kMinTouchTarget),
                 child: Row(
                   children: [
                     Expanded(
@@ -535,6 +588,14 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
                         ),
                       ),
                     ),
+                    Text(
+                      context.l10n.studyCommentaryEntries(entries.length),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.readingInkMuted,
+                        fontSize: TypeScale.micro,
+                      ),
+                    ),
+                    const SizedBox(width: Space.sm),
                     Icon(
                         isExpanded
                             ? Icons.keyboard_arrow_up
@@ -545,19 +606,50 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
               ),
             ),
           ),
-          if (isExpanded)
+          if (isExpanded) ...[
+            if (showVerseIndex && verseNumbers.length > 1)
+              _VerseIndex(
+                verses: verseNumbers,
+                selected: selectedVerse,
+                accent: tokens.readingAccent,
+                onSelect: onSelectVerse,
+              ),
             Padding(
-              padding: const EdgeInsets.only(bottom: 20.0),
+              padding: const EdgeInsets.only(bottom: Space.xl),
               child: Column(
-                children: entries
-                    .map((entry) => Padding(
-                          padding: const EdgeInsets.only(top: 16.0),
-                          child: _buildEntryContent(
-                              theme, tokens, entry, typography),
-                        ))
-                    .toList(),
+                children: [
+                  for (var i = 0; i < visible.length; i++) ...[
+                    if (showVerseIndex &&
+                        visible[i].scope.verse != null &&
+                        (i == 0 ||
+                            visible[i - 1].scope.verse !=
+                                visible[i].scope.verse))
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.lg),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            context.l10n
+                                .studyVerseLabel('${visible[i].scope.verse}'),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: tokens.readingAccent,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                              fontSize: TypeScale.caption,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.md),
+                      child: _buildEntryContent(
+                          theme, tokens, visible[i], typography),
+                    ),
+                  ],
+                ],
               ),
             ),
+          ],
         ],
       ),
     );
@@ -565,29 +657,25 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
 
   Widget _buildEntryCard(ThemeData theme, ReadingTokens tokens,
       CommentaryEntry entry, TypographyState typography) {
-    final isDevotional = entry.category == StudyContentCategory.devotional;
-    final isStudyNote = entry.category == StudyContentCategory.studyNote;
-
-    final bgColor = isDevotional
-        ? tokens.readingAccent.withValues(alpha: 0.05)
-        : isStudyNote
-            ? tokens.readingInkMuted.withValues(alpha: 0.05)
-            : Colors.transparent;
-
-    final border = isDevotional
-        ? Border.all(color: tokens.readingAccent.withValues(alpha: 0.2))
-        : null;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      padding: const EdgeInsets.all(20.0),
-      decoration: BoxDecoration(
-        color: bgColor,
-        border: border,
-        borderRadius: BorderRadius.circular(Radii.lg),
+    return Padding(
+      padding:
+          const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.xs),
+      child: CommentaryEntryCard(
+        entry: entry,
+        typography: typography,
+        tokens: tokens,
+        scopeLabel: _scopeLabel(entry),
+        onShare: () => _shareEntry(entry),
       ),
-      child: _buildEntryContent(theme, tokens, entry, typography),
     );
+  }
+
+  /// The verse a study covers, so consecutive entries in chapter mode are
+  /// distinguishable instead of looking like repeated text.
+  String? _scopeLabel(CommentaryEntry entry) {
+    final verse = entry.scope.verse;
+    if (entry.scope.type != 'verse' || verse == null) return null;
+    return context.l10n.studyVerseLabel('$verse');
   }
 
   void _shareEntry(CommentaryEntry entry) => shareCommentaryEntry(
@@ -599,70 +687,80 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
 
   Widget _buildEntryContent(ThemeData theme, ReadingTokens tokens,
       CommentaryEntry entry, TypographyState typography) {
-    final isDevotional = entry.category == StudyContentCategory.devotional;
-    final isStudyNote = entry.category == StudyContentCategory.studyNote;
-
-    final baseStyle = theme.textTheme.bodyLarge?.copyWith(
-      fontSize: typography.fontSize,
-      height: typography.lineHeight,
-      fontFamily: typography.fontFamily,
-      fontStyle: typography.fontStyle,
-      color: tokens.readingInk,
-    );
-
-    IconData sourceIcon = Icons.library_books_rounded;
-    if (isDevotional) sourceIcon = Icons.favorite_rounded;
-    if (isStudyNote) sourceIcon = Icons.edit_note_rounded;
-
     return SelectionArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: CommentaryEntryCard(
+        entry: entry,
+        typography: typography,
+        tokens: tokens,
+        scopeLabel: _scopeLabel(entry),
+        onShare: () => _shareEntry(entry),
+        standalone: false,
+      ),
+    );
+  }
+}
+
+/// Verse chips for a chapter's commentary, so a long chapter can be read one
+/// verse at a time instead of scrolled as an undifferentiated column.
+class _VerseIndex extends StatelessWidget {
+  final List<int> verses;
+  final int? selected;
+  final Color accent;
+  final ValueChanged<int?>? onSelect;
+
+  const _VerseIndex({
+    required this.verses,
+    required this.selected,
+    required this.accent,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xs),
+      child: Wrap(
+        spacing: Space.sm,
+        runSpacing: Space.sm,
         children: [
-          Row(
-            children: [
-              Icon(sourceIcon, size: 16, color: tokens.readingAccent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  entry.source.isNotEmpty
-                      ? entry.source
-                      : context.l10n.studyCommentaryEyebrow,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.1,
-                    color: tokens.readingAccent,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Text(
-                entry.author,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: tokens.readingInkMuted,
-                ),
-              ),
-              IconButton(
-                tooltip: context.l10n.commonShare,
-                visualDensity: VisualDensity.compact,
-                iconSize: 18,
-                icon: Icon(
-                  Icons.ios_share_rounded,
-                  color: tokens.readingAccent.withValues(alpha: 0.8),
-                ),
-                onPressed: () => _shareEntry(entry),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ProseText(
-            text: entry.text,
-            typography: typography,
-            accent: tokens.readingAccent,
-            baseStyle: baseStyle,
-            refined: ref.read(readSettingsProvider).commentaryStyle ==
-                CommentaryStyle.refined,
-          ),
+          _chip(context, context.l10n.studyAllVerses, selected == null,
+              () => onSelect?.call(null)),
+          for (final verse in verses)
+            _chip(context, '$verse', selected == verse,
+                () => onSelect?.call(selected == verse ? null : verse)),
         ],
+      ),
+    );
+  }
+
+  Widget _chip(
+      BuildContext context, String label, bool isSelected, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? accent : accent.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(Radii.pill),
+            border: Border.all(
+              color: isSelected ? accent : accent.withValues(alpha: 0.18),
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: isSelected ? AppPalette.onColor(accent) : accent,
+            ),
+          ),
+        ),
       ),
     );
   }

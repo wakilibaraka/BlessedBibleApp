@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/bible_model.dart';
 import '../../data/localized_book_names.dart';
 import '../../state/bible_provider.dart';
+import '../../state/commentary_provider.dart';
 import '../../state/reading_plan_provider.dart';
 import '../../state/translation_provider.dart';
 import '../widgets/textured_glass_container.dart';
@@ -476,6 +477,12 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     // Resolve highlights/bookmarks once before the builder — never inside it
     final highlights = ref.watch(highlightsProvider);
     final bookmarks = ref.watch(bookmarksProvider);
+    // A verse with a study keeps a quiet marker on its number, including while
+    // verses are being selected; the inline icon alone is easy to miss.
+    final commentary = ref.watch(commentaryProvider);
+    final versesWithStudy = commentary.value == null
+        ? const <String>{}
+        : ref.read(commentaryProvider.notifier).versesWithCommentarySet;
 
     // ── Nav footer widget (built once, appended to scroll content) ───────────
     // Mid-day: back + "Next passage" with what comes next. Last passage
@@ -852,6 +859,8 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
                           final isFocused =
                               _focusVerse == verse.number && !isSelected;
                           final isBookmarked = bookmarks.contains(verseKey);
+                          final hasStudy = versesWithStudy.contains(
+                              '${passage.book.name}|${passage.chapterNum}|${verse.number}');
                           void openVerseMenu() {
                             showModalBottomSheet<void>(
                               context: context,
@@ -1068,6 +1077,14 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
                                                 fontWeight: FontWeight.bold,
                                                 fontSize:
                                                     typography.fontSize * 0.75,
+                                                decoration: hasStudy
+                                                    ? TextDecoration.underline
+                                                    : null,
+                                                decorationStyle:
+                                                    TextDecorationStyle.dotted,
+                                                decorationColor: theme
+                                                    .primaryColor
+                                                    .withValues(alpha: 0.6),
                                               ),
                                             ),
                                             ...spans,

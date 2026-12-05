@@ -8,7 +8,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:the_blessed_bible/models/commentary_work.dart';
+import 'package:the_blessed_bible/utils/commentary_blocks.dart';
 import 'package:the_blessed_bible/utils/isolate_parsers.dart';
+import 'package:the_blessed_bible/utils/passage.dart';
+import 'package:the_blessed_bible/utils/verse_aliases.dart';
 
 void main() {
   final data = jsonDecode(
@@ -73,7 +76,16 @@ void main() {
     final parsed = parseCommentaryJson(
       File('assets/commentary/commentary.json').readAsStringSync(),
     );
-    expect(parsed.length, entries.length);
+    // Imports repeat whole paragraphs; the parser keeps the first copy.
+    expect(parsed.length, lessThanOrEqualTo(entries.length));
+    expect(parsed.length, greaterThan(4000));
+    final keys = <String>{};
+    for (final entry in parsed) {
+      final scope = entry.scope;
+      keys.add('${scope.type}|${scope.book}|${scope.chapter}|'
+          '${scope.verse}|${entry.source}|${entry.text}');
+    }
+    expect(keys.length, parsed.length, reason: 'duplicate entries survived');
     expect(parsed.every((e) => e.text.trim().isNotEmpty), isTrue);
     expect(
       parsed.where((e) => e.scope.book == 'Matthew').length,
@@ -90,6 +102,37 @@ void main() {
       expect(control.hasMatch(text), isFalse, reason: label(entry));
       expect(invisible.hasMatch(text), isFalse, reason: label(entry));
     }
+  });
+
+  test('the shipped study reads as word-study blocks, not a wall', () {
+    final jfb = parseGzipCommentaryJson(
+      File('assets/commentary/jfb.json.gz').readAsBytesSync(),
+    );
+    final entry = jfb.firstWhere((e) => e.id == 'jfb_58_007_002');
+    final blocks = parseCommentaryBlocks(entry.text);
+
+    expect(blocks[0].term, 'gave');
+    expect(blocks[0].language, 'Greek');
+    expect(blocks[1].term, 'tenth … of all');
+    expect(blocks.every((b) => !b.text.contains('--')), isTrue);
+  });
+
+  test('Revelation 10’s repeated sections collapse to one', () {
+    final parsed = parseCommentaryJson(
+      File('assets/commentary/commentary.json').readAsStringSync(),
+    );
+    final proclamations = parsed.where((e) =>
+        e.scope.book == 'Revelation' &&
+        e.scope.chapter == 10 &&
+        e.text == 'The Proclamation of the Advent');
+    expect(proclamations, hasLength(1));
+  });
+
+  test('abbreviated references in the shipped text resolve', () {
+    final parsed = PassageRef.parse('Heb 7:1, 10')!;
+    expect(parsed.bookName, 'Hebrews');
+    expect(parsed.moreVerses, [10]);
+    expect(VerseBookAliases.canonical('2Ti'), '2 Timothy');
   });
 
   test('sources fold into the volumes the library shelves', () {
@@ -124,6 +167,8 @@ void main() {
     final daniel =
         works.firstWhere((w) => w.title == 'Daniel and the Revelation');
     expect(daniel.books, ['Daniel', 'Revelation']);
-    expect(daniel.entryCount, greaterThan(400));
+    // Repeated sections were imported more than once; the unique count is
+    // lower than the raw shelf count but still a whole volume.
+    expect(daniel.entryCount, greaterThan(250));
   });
 }
