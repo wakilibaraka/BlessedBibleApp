@@ -22,8 +22,8 @@ Get the latest release APK from [GitHub Releases](https://github.com/wakilibarak
 
 `checksums.txt` sits beside the APK on the release page and carries its SHA256 (`f80667ed…cb22`). `checksums-macos.txt` carries the macOS SHA256s:
 
-- `BlessedBible-1.0.8-macos-universal.zip` — `a303d2076e887987bf85bef3fedfbb2b10a983cc693429b03783011a0985651f`
-- `BlessedBible-1.0.8-macos.dmg` — `93287cbb24e33fc7c7714ea5fef384181b63785a57cccf7d365276bcb5390b53`
+- `BlessedBible-1.0.8-macos-universal.zip` — `d0c4daa57ac0c8dbcfecae3795fdcbf097c8a9e3b2bf4a41a73949caceeb8b21`
+- `BlessedBible-1.0.8-macos.dmg` — `de311a8f573b9b6cfc51bb0be1b00530b5577f5beccc552a6a3cef17fa5d9c12`
 
 The APK is signed with the project's test upload key, so it installs by sideload but is not a Play Store upload. The macOS build is **ad-hoc signed** (no Apple Developer ID), so Gatekeeper blocks it on first launch.
 
