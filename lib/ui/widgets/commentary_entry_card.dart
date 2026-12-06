@@ -131,6 +131,8 @@ class CommentaryEntryCard extends StatelessWidget {
           accent: tokens.readingAccent,
           ink: tokens.readingInk,
           bodyStyle: bodyStyle,
+          scopeBook: entry.scope.book,
+          scopeChapter: entry.scope.chapter,
         ),
       ],
     );

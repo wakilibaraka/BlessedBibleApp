@@ -23,6 +23,7 @@ import '../widgets/shared_top_header.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/continue_listening_card.dart';
 import '../widgets/bouncy_entrance.dart';
+import '../widgets/votd_reflection.dart';
 import '../widgets/commentary_view.dart';
 import '../../state/commentary_provider.dart';
 import '../../models/share_content.dart';
@@ -385,16 +386,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     children: [
                       // Commentary / Devotional text excerpt (clean view: content text only)
                       if (excerpt != null) ...[
-                        Text(
-                          excerpt,
-                          maxLines: 12,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            height: 1.60,
-                            color: theme.textTheme.bodyMedium?.color
-                                ?.withValues(alpha: 0.82),
-                          ),
-                        ),
+                        VotdReflection(excerpt: excerpt),
                         const SizedBox(height: 14),
                       ],
 

@@ -94,6 +94,12 @@ class VerseLinkText extends StatefulWidget {
   final int? maxLines;
   final TextOverflow overflow;
 
+  /// The passage the surrounding entry discusses, so a book-less citation
+  /// ("chapter 7", "verse 44") still opens the right place. Null leaves it
+  /// plain text.
+  final String? scopeBook;
+  final int? scopeChapter;
+
   const VerseLinkText({
     super.key,
     required this.text,
@@ -108,6 +114,8 @@ class VerseLinkText extends StatefulWidget {
     this.marks = const [],
     this.maxLines,
     this.overflow = TextOverflow.clip,
+    this.scopeBook,
+    this.scopeChapter,
   });
 
   @override
@@ -134,7 +142,9 @@ class _VerseLinkTextState extends State<VerseLinkText> {
         oldWidget.parseBold != widget.parseBold ||
         oldWidget.boldStyle != widget.boldStyle ||
         oldWidget.parseMarkup != widget.parseMarkup ||
-        oldWidget.underlineStyle != widget.underlineStyle) {
+        oldWidget.underlineStyle != widget.underlineStyle ||
+        oldWidget.scopeBook != widget.scopeBook ||
+        oldWidget.scopeChapter != widget.scopeChapter) {
       _disposeRecognizers();
       _buildSpans();
     }
@@ -184,6 +194,8 @@ class _VerseLinkTextState extends State<VerseLinkText> {
           defaultStyle: segmentStyle,
           referenceStyle: widget.referenceStyle,
           numberStyle: widget.numberStyle,
+          scopeBook: widget.scopeBook,
+          scopeChapter: widget.scopeChapter,
           recognizerBuilder: (reference) {
             final recognizer = TapGestureRecognizer()
               ..onTap = () => _handleTap(reference);

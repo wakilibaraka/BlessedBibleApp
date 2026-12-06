@@ -19,6 +19,11 @@ class CommentaryBlocksView extends StatefulWidget {
   final Color ink;
   final int definitionsBeforeMore;
 
+  /// The passage this entry comments on, so book-less citations ("chapter 7",
+  /// "verse 44") link to it instead of staying dead text.
+  final String? scopeBook;
+  final int? scopeChapter;
+
   const CommentaryBlocksView({
     super.key,
     required this.text,
@@ -27,6 +32,8 @@ class CommentaryBlocksView extends StatefulWidget {
     required this.ink,
     this.bodyStyle,
     this.definitionsBeforeMore = 5,
+    this.scopeBook,
+    this.scopeChapter,
   });
 
   @override
@@ -58,6 +65,8 @@ class _CommentaryBlocksViewState extends State<CommentaryBlocksView> {
           bodyStyle: widget.bodyStyle,
           accent: widget.accent,
           ink: widget.ink,
+          scopeBook: widget.scopeBook,
+          scopeChapter: widget.scopeChapter,
           showAll: _showAll || run.length <= widget.definitionsBeforeMore,
           onShowAll: () => setState(() => _showAll = true),
         ));
@@ -88,6 +97,8 @@ class _CommentaryBlocksViewState extends State<CommentaryBlocksView> {
                 ? widget.bodyStyle?.copyWith(fontSize: _ledeSize)
                 : widget.bodyStyle,
             paragraphGap: Space.md,
+            scopeBook: widget.scopeBook,
+            scopeChapter: widget.scopeChapter,
           ),
         ));
         firstParagraph = false;
@@ -113,6 +124,8 @@ class _WordStudy extends StatelessWidget {
   final Color ink;
   final bool showAll;
   final VoidCallback onShowAll;
+  final String? scopeBook;
+  final int? scopeChapter;
 
   const _WordStudy({
     required this.definitions,
@@ -122,6 +135,8 @@ class _WordStudy extends StatelessWidget {
     required this.ink,
     required this.showAll,
     required this.onShowAll,
+    required this.scopeBook,
+    required this.scopeChapter,
   });
 
   @override
@@ -192,6 +207,8 @@ class _WordStudy extends StatelessWidget {
                 glossStyle: glossStyle,
                 typography: typography,
                 accent: accent,
+                scopeBook: scopeBook,
+                scopeChapter: scopeChapter,
               ),
             ),
           if (hidden > 0)
@@ -226,6 +243,8 @@ class _Definition extends StatelessWidget {
   final TextStyle glossStyle;
   final TypographyState typography;
   final Color accent;
+  final String? scopeBook;
+  final int? scopeChapter;
 
   const _Definition({
     required this.definition,
@@ -233,6 +252,8 @@ class _Definition extends StatelessWidget {
     required this.glossStyle,
     required this.typography,
     required this.accent,
+    required this.scopeBook,
+    required this.scopeChapter,
   });
 
   @override
@@ -258,6 +279,8 @@ class _Definition extends StatelessWidget {
           accent: accent,
           baseStyle: glossStyle,
           paragraphGap: Space.md,
+          scopeBook: scopeBook,
+          scopeChapter: scopeChapter,
         ),
       ],
     );

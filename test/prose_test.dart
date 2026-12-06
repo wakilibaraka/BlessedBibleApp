@@ -109,6 +109,37 @@ void main() {
           reason: 'the excerpt is a prefix of the entry');
     });
 
+    test('a printed pause stays one ellipsis, not a row of dots', () {
+      const entry = 'your faith ... vain--(1Co 15:11). The Greek for "vain" '
+          'here is, empty, unreal: in 1Co 15:17, on the other hand, it is, '
+          'without use, frustrated. The principal argument of the first '
+          'preachers in support of Christianity was that God had raised Christ '
+          'from the dead.';
+      final snippet = extractVotdSnippet(entry);
+      expect(snippet, startsWith('your faith \u2026 vain--(1Co 15:11).'),
+          reason: 'the pause must not split into one-word stub sentences');
+      expect(snippet.contains(' . '), isFalse,
+          reason: 'stray dots read as an entry that ran out');
+    });
+
+    test('adds a long second sentence rather than stop at one short line', () {
+      // The real shape of the JFB note on 1 Corinthians 15:18: a 65-character
+      // opening sentence, then one near the whole length budget.
+      const entry = 'fallen asleep in Christ--in communion with Christ as His '
+          'members. "In Christ\'s case the term used is death, to assure us '
+          'of the reality of His suffering; in our case, sleep, to give us '
+          'consolation: In His case, His resurrection having actually taken '
+          'place, Paul shrinks not from the term death; in ours, the '
+          'resurrection being still only a matter of hope, he uses the term '
+          'falling asleep."';
+      final snippet = extractVotdSnippet(entry);
+      expect(snippet.length, greaterThanOrEqualTo(200),
+          reason: 'a 65-character opening line is not a reflection');
+      expect(snippet.trimRight(), endsWith('."'),
+          reason: 'the excerpt keeps the closing quote and stops on the '
+              'sentence boundary');
+    });
+
     test('keeps short entries whole and tolerates missing punctuation', () {
       expect(extractVotdSnippet('Here is the patience of the saints.'),
           'Here is the patience of the saints.');

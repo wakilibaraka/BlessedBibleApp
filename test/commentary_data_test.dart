@@ -107,6 +107,96 @@ void main() {
     }
   });
 
+  test('the re-imported entries carry no scanner damage', () {
+    // docs/commentary_reimport_needed.md tracked 22 entries whose scan had
+    // turned whole words into character soup. They were re-imported from clean
+    // editions of their source volumes, so the damage must not come back.
+    const reimported = [
+      'c_da_0089988b',
+      'c_da_5966d52c',
+      'c_da_991f644d',
+      'c_da_b8569e76',
+      'c_th_06e5090d',
+      'c_th_0b0e7ca6',
+      'c_th_19b5452b',
+      'c_th_30d6af90',
+      'c_th_4b11de6c',
+      'c_th_4f247427',
+      'c_th_813190cb',
+      'c_th_8249134f',
+      'c_th_aabd1822',
+      'c_th_b2ec8589',
+      'c_th_b5fb54fd',
+      'c_th_bb4f744e',
+      'c_th_bd6b5d00',
+      'c_th_c286c1e2',
+      'c_th_cb2a8dfb',
+      'c_th_34f3950a',
+      'c_pa_81440772',
+      'c_pa_e07d5c12',
+    ];
+    const damage = [
+      's,coinmg',
+      'ha4',
+      'r;uii',
+      'i.vcvy',
+      'will.be',
+      'th.at.it',
+      'decided,change',
+      'j:o ',
+      'v;kn',
+      'wha;t',
+      'Ik.LisLij',
+      'JF,v',
+      'ItJ.sjjmtten',
+      'H:s work',
+      'Heb.n',
+      'eWs.Jl',
+      'slept1',
+      'h.ng" Co.',
+      'Beginning,s',
+      's\u00a3olje',
+      'F\u00a3d of Days',
+      'e.JI',
+      'merv;J',
+      'io:S',
+      'fR.V. 182',
+      '\u00a326.36',
+      'p.p.P.a.',
+      'meena',
+      'ccliaieiaiet',
+      'falK-r',
+      'Jairrio',
+      'dymr;',
+      'Canawas',
+      'fJICODEMUS',
+      'fast hdld',
+      'warringagainst',
+      'enricliing',
+      'Everythingwas',
+      'fulfilled hfe',
+      'twinkling of ah eye',
+      'Page in.',
+      'tne entire',
+    ];
+    final byId = {for (final entry in entries) entry['id']: entry};
+    for (final id in reimported) {
+      final entry = byId[id];
+      expect(entry, isNotNull, reason: '$id went missing');
+      final text = textOf(entry!);
+      for (final fragment in damage) {
+        expect(text.contains(fragment), isFalse, reason: '$fragment in $id');
+      }
+      // A word with listing punctuation or a price glyph welded into it is the
+      // signature of the old scan ("j:o", "i;vcvy").
+      final soup = RegExp(r'[A-Za-z][;:\u00a3$]{1,2}[A-Za-z]{1,3}\b');
+      expect(soup.hasMatch(text), isFalse, reason: 'scanner soup in $id');
+      // Each entry still opens with a capital and closes a sentence.
+      expect(text.trimLeft(), matches(RegExp(r'^[A-Z\u201c"]')));
+      expect(text.trimRight(), matches(RegExp(r'[.!?\u201d"]$')));
+    }
+  });
+
   test('the shipped study reads as word-study blocks, not a wall', () {
     final jfb = parseGzipCommentaryJson(
       File('assets/commentary/jfb.json.gz').readAsBytesSync(),

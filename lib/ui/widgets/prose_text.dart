@@ -34,6 +34,11 @@ class ProseText extends StatelessWidget {
   /// newline, markup stripped. Used for story highlights and underlines.
   final List<SpanMark> marks;
 
+  /// The passage the entry discusses, so book-less citations in it
+  /// ("chapter 7", "verse 44") still link. Null leaves them plain text.
+  final String? scopeBook;
+  final int? scopeChapter;
+
   const ProseText({
     super.key,
     required this.text,
@@ -43,6 +48,8 @@ class ProseText extends StatelessWidget {
     this.refined = true,
     this.paragraphGap,
     this.marks = const [],
+    this.scopeBook,
+    this.scopeChapter,
   });
 
   @override
@@ -90,6 +97,8 @@ class ProseText extends StatelessWidget {
               text: paragraphs[i],
               parseMarkup: true,
               marks: marksFor(i),
+              scopeBook: scopeBook,
+              scopeChapter: scopeChapter,
               defaultStyle: style,
               referenceStyle: style?.copyWith(
                 color: accent,

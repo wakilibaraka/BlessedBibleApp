@@ -487,6 +487,8 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
             typography: typography,
             accent: tokens.readingAccent,
             ink: tokens.readingInk,
+            scopeBook: entry.scope.book,
+            scopeChapter: entry.scope.chapter,
             bodyStyle: theme.textTheme.bodyLarge?.copyWith(
               fontSize: typography.fontSize,
               height: typography.lineHeight,

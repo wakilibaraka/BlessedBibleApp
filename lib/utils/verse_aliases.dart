@@ -33,9 +33,11 @@ abstract final class VerseBookAliases {
     '1Sa': '1 Samuel',
     '1Sam': '1 Samuel',
     '1 Sm': '1 Samuel',
+    '1 Sam': '1 Samuel',
     '2Sa': '2 Samuel',
     '2Sam': '2 Samuel',
     '2 Sm': '2 Samuel',
+    '2 Sam': '2 Samuel',
     '1Ki': '1 Kings',
     '1Kgs': '1 Kings',
     '1 Ki': '1 Kings',
@@ -45,9 +47,11 @@ abstract final class VerseBookAliases {
     '1Ch': '1 Chronicles',
     '1Chr': '1 Chronicles',
     '1 Chr': '1 Chronicles',
+    '1 Chron': '1 Chronicles',
     '2Ch': '2 Chronicles',
     '2Chr': '2 Chronicles',
     '2 Chr': '2 Chronicles',
+    '2 Chron': '2 Chronicles',
     'Ezr': 'Ezra',
     'Ne': 'Nehemiah',
     'Neh': 'Nehemiah',
@@ -66,7 +70,9 @@ abstract final class VerseBookAliases {
     'Song': 'Song of Solomon',
     'Song of Songs': 'Song of Solomon',
     'Song of Sol': 'Song of Solomon',
+    'Cant': 'Song of Solomon',
     'Isa': 'Isaiah',
+    'Is': 'Isaiah',
     'Jer': 'Jeremiah',
     'La': 'Lamentations',
     'Lam': 'Lamentations',
@@ -122,9 +128,11 @@ abstract final class VerseBookAliases {
     '1Th': '1 Thessalonians',
     '1Thess': '1 Thessalonians',
     '1 Th': '1 Thessalonians',
+    '1 Thess': '1 Thessalonians',
     '2Th': '2 Thessalonians',
     '2Thess': '2 Thessalonians',
     '2 Th': '2 Thessalonians',
+    '2 Thess': '2 Thessalonians',
     '1Ti': '1 Timothy',
     '1Tim': '1 Timothy',
     '1 Tim': '1 Timothy',
@@ -156,9 +164,24 @@ abstract final class VerseBookAliases {
     'Rev': 'Revelation',
   };
 
+  /// Print forms that can stand for either of two books. The first entry is
+  /// the printer's usual meaning ("Cor." is the first epistle unless numbered),
+  /// and an entry scoped to one of the books resolves to it, so "Jud 1:17" in
+  /// a Jude commentary opens Jude rather than Judges.
+  static const Map<String, List<String>> _ambiguous = {
+    'Jud': ['Judges', 'Jude'],
+    'Cor': ['1 Corinthians', '2 Corinthians'],
+    'Pet': ['1 Peter', '2 Peter'],
+    'Thess': ['1 Thessalonians', '2 Thessalonians'],
+    'Tim': ['2 Timothy', '1 Timothy'],
+    'Kin': ['1 Kings', '2 Kings'],
+    'Kings': ['1 Kings', '2 Kings'],
+  };
+
   static final Map<String, String> _byAlias = {
     for (final name in kBibleBookNames) name: name,
     ..._abbreviations,
+    for (final entry in _ambiguous.entries) entry.key: entry.value.first,
   };
 
   /// Every recognised book spelling, longest first so "1 Corinthians" wins over
@@ -168,6 +191,64 @@ abstract final class VerseBookAliases {
 
   /// Canonical book name for [alias], or null when it is not a book.
   static String? canonical(String alias) => _byAlias[alias];
+
+  /// Every book [alias] can stand for, preferred meaning first.
+  static List<String> candidates(String alias) {
+    final group = _ambiguous[alias];
+    if (group != null) return group;
+    final name = canonical(alias);
+    return name == null ? const [] : [name];
+  }
+
+  /// Spellings the OCR pass damaged inside the word rather than around it.
+  static const Map<String, String> _ocrDamage = {
+    'Rorn': 'Romans',
+    'Mai': 'Malachi',
+    'Mieah': 'Micah',
+    'IPS': 'Psalms',
+  };
+
+  /// The base books that also exist in numbered editions, and the longest any
+  /// of those editions runs. A chapter beyond it settles a fused digit as print
+  /// damage: "2John 15:10" can only be John 15:10. (Only John is both a book
+  /// name and a numbered set; the other families are covered by [_ambiguous].)
+  static const Map<String, int> _numberedVariantMaxChapter = {'John': 5};
+
+  /// Resolves a book spelling the linker does not know because a footnote
+  /// digit or stray glyph is fused to it: "1Matt.", "JLuke", "2John", "1 Kin".
+  ///
+  /// [chapter] is the printed chapter, which is what tells a numbered book from
+  /// its short epistles. Returns null whenever the repair would be a guess, so a
+  /// damaged spelling stays plain text instead of opening the wrong passage.
+  /// The printed text is not touched: only the link target is repaired.
+  static String? resolveDamaged(String token, int chapter) {
+    final exact = canonical(token);
+    if (exact != null) return exact;
+
+    final damaged = _ocrDamage[token];
+    if (damaged != null) return damaged;
+
+    if (token.length < 2) return null;
+    final prefix = token[0];
+    if (!'123JTI'.contains(prefix)) return null;
+    final base = token.substring(1).trim();
+
+    // "1 Kin" / "2 Kin": the digit picks one of the numbered books.
+    final group = _ambiguous[base];
+    if (group != null) {
+      final numbered = group.where((name) => name.startsWith(prefix));
+      return numbered.length == 1 ? numbered.single : null;
+    }
+
+    final book = canonical(base) ?? _ocrDamage[base];
+    if (book == null) return null;
+    final variantChapters = _numberedVariantMaxChapter[book];
+    if (variantChapters != null && chapter <= variantChapters) {
+      // It really could be the numbered book; do not guess.
+      return null;
+    }
+    return book;
+  }
 
   /// Chapter/verse expression after the book: "7", "7:1", "7:1-3", "7:1-8:2",
   /// "7:1, 10", "7:1, 10-12", and the print forms "ch. 7", "7 ver. 3",
