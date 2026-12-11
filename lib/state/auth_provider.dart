@@ -2,11 +2,10 @@ import 'package:blessed_account/blessed_account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_storage/preferences_service.dart';
+import '../services/device_reset.dart';
+import '../sync/bible_sync.dart';
 import '../ui/widgets/restore_prompt.dart';
-import 'journal_provider.dart';
-import 'notes_provider.dart';
 import 'profile_provider.dart';
-import 'user_data_provider.dart';
 
 export 'package:blessed_account/blessed_account.dart'
     show
@@ -78,15 +77,21 @@ class AuthActions {
   /// Deletes the account, both apps' cloud data and this device's study
   /// data. Throws [SignInCancelledException] if the user dismisses the
   /// re-authentication prompt (nothing is deleted).
-  Future<void> deleteAccount() =>
-      _account.deleteAccount(clearLocalData: () async {
-        await ref.read(preferencesProvider).clearAllUserData();
-        await ref.read(guestNameProvider.notifier).set(null);
-        ref
-          ..invalidate(bookmarkDataProvider)
-          ..invalidate(highlightsProvider)
-          ..invalidate(notesProvider)
-          ..invalidate(journalProvider);
-        await _setSignedOutByUser(true);
-      });
+  Future<void> deleteAccount() async {
+    Future<void> clearLocalData() async {
+      await ref.read(preferencesProvider).clearAllUserData();
+      await ref.read(guestNameProvider.notifier).set(null);
+      invalidateUserDataProviders(ref.invalidate);
+      await _setSignedOutByUser(true);
+    }
+
+    Future<void> run() =>
+        _account.deleteAccount(clearLocalData: clearLocalData);
+
+    if (ref.exists(syncControllerProvider)) {
+      await ref.read(syncControllerProvider.notifier).whilePaused(run);
+    } else {
+      await run();
+    }
+  }
 }

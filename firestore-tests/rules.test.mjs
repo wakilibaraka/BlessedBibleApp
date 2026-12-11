@@ -38,35 +38,18 @@ before(async () => {
 after(async () => env.cleanup());
 beforeEach(async () => env.clearFirestore());
 
-describe('users/{uid}/plans', () => {
-  test('owner can create, read and delete a valid plan', async () => {
-    const ref = doc(db(ALICE), 'users', ALICE, 'plans', 'p1');
-    await assertSucceeds(setDoc(ref, plan('p1')));
-    await assertSucceeds(getDoc(ref));
-    await assertSucceeds(deleteDoc(ref));
-  });
-
-  test('other users and signed-out clients are denied', async () => {
+describe('users/{uid}/plans (legacy)', () => {
+  test('owner can read and delete legacy plans, but can no longer write', async () => {
     await env.withSecurityRulesDisabled((ctx) =>
       setDoc(doc(ctx.firestore(), 'users', ALICE, 'plans', 'p1'), plan('p1')));
+    const ref = doc(db(ALICE), 'users', ALICE, 'plans', 'p1');
+    await assertSucceeds(getDoc(ref));
+    await assertFails(setDoc(ref, plan('p1')));
+    await assertFails(setDoc(doc(db(ALICE), 'users', ALICE, 'plans', 'p2'), plan('p2')));
+    await assertSucceeds(deleteDoc(ref));
     await assertFails(getDoc(doc(db(BOB), 'users', ALICE, 'plans', 'p1')));
-    await assertFails(setDoc(doc(db(BOB), 'users', ALICE, 'plans', 'p2'), plan('p2')));
     await assertFails(deleteDoc(doc(db(BOB), 'users', ALICE, 'plans', 'p1')));
     await assertFails(getDoc(doc(db(null), 'users', ALICE, 'plans', 'p1')));
-  });
-
-  test('id must match the document id', async () => {
-    await assertFails(setDoc(doc(db(ALICE), 'users', ALICE, 'plans', 'p1'), plan('other')));
-  });
-
-  test('rejects unknown fields, bad types and out-of-range values', async () => {
-    const ref = doc(db(ALICE), 'users', ALICE, 'plans', 'p1');
-    await assertFails(setDoc(ref, plan('p1', { isAdmin: true })));
-    await assertFails(setDoc(ref, plan('p1', { title: 'x'.repeat(201) })));
-    await assertFails(setDoc(ref, plan('p1', { days: 0 })));
-    await assertFails(setDoc(ref, plan('p1', { days: 731 })));
-    await assertFails(setDoc(ref, plan('p1', { days: '30' })));
-    await assertFails(setDoc(ref, plan('p1', { schedule: 'nope' })));
   });
 });
 

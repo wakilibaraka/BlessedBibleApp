@@ -30,7 +30,7 @@ struct Provider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
-        let userDefaults = UserDefaults(suiteName: "group.com.yourdomain.blessedbible")
+        let userDefaults = UserDefaults(suiteName: "group.com.baraka.bibleapp")
         
         let votdText = userDefaults?.string(forKey: "votd_text") ?? "Open app to sync verse"
         let votdReference = userDefaults?.string(forKey: "votd_reference") ?? ""

@@ -1,6 +1,7 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -13,14 +14,47 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
 });
 
 class NotificationService {
+  static const MethodChannel _tzChannel =
+      MethodChannel('com.baraka.bibleapp/timezone');
+
   final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+
+  /// Resolves a best-effort [tz.Location] from Dart's [now] when the native
+  /// timezone plugin is unavailable (e.g. unit tests or fallback).
+  @visibleForTesting
+  static tz.Location resolveLocalLocation(DateTime now) {
+    final locations = tz.timeZoneDatabase.locations;
+    final direct = locations[now.timeZoneName];
+    if (direct != null) return direct;
+
+    final utcMs = now.toUtc().millisecondsSinceEpoch;
+    tz.Location? offsetFallback;
+    for (final loc in locations.values) {
+      final tzZone = loc.timeZone(utcMs);
+      if (tzZone.offset == now.timeZoneOffset) {
+        if (tzZone.abbreviation == now.timeZoneName) return loc;
+        offsetFallback ??= loc;
+      }
+    }
+    return offsetFallback ?? tz.UTC;
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;
 
     tz.initializeTimeZones();
+    try {
+      final id = await _tzChannel.invokeMethod<String>('getLocalTimezone');
+      if (id != null && id.isNotEmpty) {
+        tz.setLocalLocation(tz.getLocation(id));
+      } else {
+        tz.setLocalLocation(resolveLocalLocation(DateTime.now()));
+      }
+    } catch (_) {
+      tz.setLocalLocation(resolveLocalLocation(DateTime.now()));
+    }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');

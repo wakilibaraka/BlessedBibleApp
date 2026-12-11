@@ -1,17 +1,52 @@
 import 'package:blessed_account/blessed_account.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../data/local_storage/preferences_service.dart';
+import '../state/commentary_provider.dart';
+import '../state/devotional_provider.dart';
+import '../state/dictionary_provider.dart';
 import '../state/journal_provider.dart';
+import '../state/last_played_audio_provider.dart';
+import '../state/most_read_provider.dart';
 import '../state/notes_provider.dart';
+import '../state/read_location_provider.dart';
 import '../state/reading_plan_provider.dart';
+import '../state/search_provider.dart';
 import '../state/streak_provider.dart';
 import '../state/translation_provider.dart';
 import '../state/user_data_provider.dart'
-    show bookmarkDataProvider, highlightsProvider;
+    show bookmarkDataProvider, bookmarksProvider, highlightsProvider;
+import '../state/votd_tracker_provider.dart';
 import 'bible_database_service.dart';
 import 'translation_pack_store.dart';
+
+/// Invalidates every provider whose state backs user study data or reading
+/// progress, so local wipes, account deletion, and backup restores leave no
+/// stale in-memory state.
+void invalidateUserDataProviders(
+  void Function(ProviderOrFamily) invalidate,
+) {
+  invalidate(bookmarkDataProvider);
+  invalidate(bookmarksProvider);
+  invalidate(highlightsProvider);
+  invalidate(notesProvider);
+  invalidate(journalProvider);
+  invalidate(streakProvider);
+  invalidate(activePlanIdsProvider);
+  invalidate(readingPlanProvider);
+  invalidate(storyMarksProvider);
+  invalidate(devotionalFavoritesProvider);
+  invalidate(devotionalReadProvider);
+  invalidate(bookmarkedWordsProvider);
+  invalidate(mostReadProvider);
+  invalidate(lastPlayedAudioProvider);
+  invalidate(commentaryBookmarksProvider);
+  invalidate(votdTrackerProvider);
+  invalidate(searchStateProvider);
+  invalidate(readLocationProvider);
+}
 
 /// Erases this device's study data (bookmarks, plans, progress, downloaded
 /// translations, streaks) while keeping settings, theme, the profile name
@@ -33,18 +68,6 @@ Future<void> wipeDeviceData(ProviderContainer container) async {
   await prefsSvc.clearAllUserData();
 
   final sp = prefsSvc.prefs;
-  await sp.remove('active_plan_ids');
-  final customIds = sp.getStringList('custom_plan_ids') ?? [];
-  for (final id in customIds) {
-    await sp.remove('custom_plan_$id');
-  }
-  await sp.remove('custom_plan_ids');
-  for (final key in sp
-      .getKeys()
-      .where((k) => k.startsWith('reading_plan_state_'))
-      .toList()) {
-    await sp.remove(key);
-  }
   await sp.remove('deleted_packs');
   await sp.remove('study_layout');
 
@@ -64,15 +87,8 @@ Future<void> wipeDeviceData(ProviderContainer container) async {
         .timeout(packCleanupTimeout);
   } catch (_) {}
 
-  container
-    ..invalidate(bookmarkDataProvider)
-    ..invalidate(highlightsProvider)
-    ..invalidate(notesProvider)
-    ..invalidate(journalProvider)
-    ..invalidate(streakProvider)
-    ..invalidate(activePlanIdsProvider)
-    ..invalidate(availableTranslationsProvider)
-    ..invalidate(readingPlanProvider);
+  invalidateUserDataProviders(container.invalidate);
+  container.invalidate(availableTranslationsProvider);
 }
 
 /// Deletes this app's synced data from the account (`users/{uid}/...`):

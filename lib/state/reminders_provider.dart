@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/local_storage/preferences_service.dart';
 import '../services/notification_service.dart';
@@ -104,9 +106,25 @@ class RemindersNotifier extends Notifier<RemindersState> {
         initial.prayerEnabled ||
         initial.customWeeklyEnabled ||
         initial.sabbathEnabled) {
-      ref.read(notificationServiceProvider).initialize().catchError((Object e) {
+      final ns = ref.read(notificationServiceProvider);
+      unawaited(ns.initialize().then((_) async {
+        if (!ref.mounted) return;
+        // Read current state instead of initial, in case the user toggled
+        // Sabbath off before NotificationService finished initializing.
+        final current = state;
+        // Refresh the rolling 4-week Sabbath sunset window on startup.
+        if (current.sabbathEnabled &&
+            current.sabbathLat != null &&
+            current.sabbathLng != null) {
+          await ns.scheduleSabbathReminder(
+            current.sabbathLat!,
+            current.sabbathLng!,
+            askPermission: false,
+          );
+        }
+      }).catchError((Object e) {
         logDebug('notification init failed (non-fatal): $e');
-      });
+      }));
     }
 
     return initial;

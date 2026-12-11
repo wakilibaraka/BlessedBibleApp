@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:archive/archive.dart';
 import '../data/bible_books.dart';
 import '../data/models/bible_model.dart';
 import '../models/commentary_entry.dart';
@@ -63,7 +63,7 @@ List<CommentaryEntry> parseCommentaryJson(String jsonString) {
 /// Kept as a top-level function so Flutter can run decompression and JSON
 /// parsing on a background isolate.
 List<CommentaryEntry> parseGzipCommentaryJson(List<int> bytes) {
-  final jsonString = utf8.decode(GZipDecoder().decodeBytes(bytes));
+  final jsonString = utf8.decode(gzip.decode(bytes));
   return parseCommentaryJson(jsonString);
 }
 

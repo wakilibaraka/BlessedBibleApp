@@ -10,6 +10,7 @@ import 'bible_database_service.dart';
 class TranslationDownloader {
   static const int _maxRetries = 3;
   static const Duration _retryDelay = Duration(seconds: 2);
+  static const Duration _timeout = Duration(seconds: 30);
 
   /// Free Use Bible API (bible.helloao.org): free, no key, texts sourced
   /// from eBible.org. Each translation is one `complete.json` file.
@@ -120,7 +121,7 @@ class TranslationDownloader {
       'langName': 'Romanian',
       'name': 'Romanian BTF Bible',
       'abbr': 'BTF',
-      'license': '© 2015 Brian J. Nibbe, Sr.',
+      'license': '© 2015 Dr. Brian J. Nibbe, Sr.',
       'sizeMB': 5.4,
       'source': 'bundled',
     },
@@ -214,20 +215,30 @@ class TranslationDownloader {
 
   /// GETs [url] with retries, reporting progress against the
   /// Content-Length (or [expectedBytes] when the server omits it).
+  /// Applies [_timeout] to connect/headers and per-chunk idle gaps, not total
+  /// transfer duration.
   static Future<List<int>> _fetchBytes(
       String url, int expectedBytes, void Function(double) onProgress) async {
     Exception? lastError;
     for (int i = 0; i < _maxRetries; i++) {
+      final client = http.Client();
       try {
-        final response = await http.Request('GET', Uri.parse(url)).send();
+        final response = await client
+            .send(http.Request('GET', Uri.parse(url)))
+            .timeout(_timeout);
         if (response.statusCode != 200) {
           throw Exception('HTTP ${response.statusCode}');
         }
-        final total = response.contentLength ?? expectedBytes;
+        final contentLength = response.contentLength;
+        final total = (contentLength != null && contentLength > 0)
+            ? contentLength
+            : expectedBytes;
         final bytes = <int>[];
-        await for (final chunk in response.stream) {
+        await for (final chunk in response.stream.timeout(_timeout)) {
           bytes.addAll(chunk);
-          onProgress((bytes.length / total).clamp(0.0, 1.0));
+          if (total > 0) {
+            onProgress((bytes.length / total).clamp(0.0, 1.0));
+          }
         }
         return bytes;
       } on Exception catch (e) {
@@ -235,6 +246,8 @@ class TranslationDownloader {
         if (i < _maxRetries - 1) {
           await Future<void>.delayed(_retryDelay * (i + 1));
         }
+      } finally {
+        client.close();
       }
     }
     throw lastError ?? Exception('Download failed');

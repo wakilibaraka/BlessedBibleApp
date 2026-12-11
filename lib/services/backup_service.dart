@@ -1,19 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/local_storage/preferences_service.dart';
 import '../l10n/l10n.dart';
 import '../services/bible_database_service.dart';
+import '../services/device_reset.dart';
 import '../services/translation_pack_store.dart';
-import '../state/user_data_provider.dart';
-import '../state/notes_provider.dart';
+import '../state/auth_provider.dart';
+import '../state/locale_provider.dart';
 import '../state/reading_plan_provider.dart';
-import '../state/search_provider.dart';
+import '../state/reminders_provider.dart';
 import '../state/search_settings_provider.dart';
+import '../sync/bible_sync.dart';
 
 import '../state/bible_nav_settings_provider.dart';
 import '../state/read_settings_provider.dart';
@@ -25,15 +29,75 @@ import '../state/surface_style_provider.dart';
 class BackupService {
   static const int currentVersion = 1;
 
+  static const Set<String> _excludedExactKeys = {
+    'sotd_day',
+    'sotd_id',
+    'account_signed_out_by_user',
+    'account_restore_prompt_dismissed',
+  };
+
+  /// Keys tied to this device's sync state or ephemeral daily caches must
+  /// never be exported to or overwritten from a backup file.
+  @visibleForTesting
+  static bool isExcludedFromBackup(String key) =>
+      key.startsWith('sync_') ||
+      key.startsWith('daily_cache_') ||
+      _excludedExactKeys.contains(key);
+
+  @visibleForTesting
+  static Map<String, dynamic> collectBackupPrefs(SharedPreferences prefs) {
+    final data = <String, dynamic>{};
+    for (final key in prefs.getKeys()) {
+      if (!isExcludedFromBackup(key)) {
+        data[key] = prefs.get(key);
+      }
+    }
+    return data;
+  }
+
+  /// Replaces non-excluded preferences with [data] while preserving device
+  /// sync keys. Returns the number of skipped entries.
+  @visibleForTesting
+  static Future<int> restoreBackupPrefs(
+      SharedPreferences prefs, Map<String, dynamic> data) async {
+    for (final key in prefs.getKeys().toList()) {
+      if (!isExcludedFromBackup(key)) {
+        await prefs.remove(key);
+      }
+    }
+
+    var skippedKeys = 0;
+    for (final entry in data.entries) {
+      final key = entry.key;
+      if (isExcludedFromBackup(key)) continue;
+      final value = entry.value;
+      try {
+        if (value is String) {
+          await prefs.setString(key, value);
+        } else if (value is int) {
+          await prefs.setInt(key, value);
+        } else if (value is double) {
+          await prefs.setDouble(key, value);
+        } else if (value is bool) {
+          await prefs.setBool(key, value);
+        } else if (value is List) {
+          await prefs.setStringList(key, [for (final e in value) e.toString()]);
+        } else if (value == null) {
+          await prefs.remove(key);
+        } else {
+          skippedKeys++;
+        }
+      } catch (_) {
+        skippedKeys++;
+      }
+    }
+    return skippedKeys;
+  }
+
   static Future<void> exportData(BuildContext context, WidgetRef ref) async {
     try {
       final prefs = ref.read(preferencesProvider).prefs;
-      final keys = prefs.getKeys();
-      final Map<String, dynamic> data = {};
-
-      for (final key in keys) {
-        data[key] = prefs.get(key);
-      }
+      final data = collectBackupPrefs(prefs);
 
       // Installed downloadable packs (ids only — pack files themselves
       // are re-downloaded after restore, not backed up).
@@ -125,57 +189,36 @@ class BackupService {
       if (confirm != true) return;
 
       final prefs = ref.read(preferencesProvider).prefs;
-      await prefs.clear();
+      late int skippedKeys;
 
-      // Restore per key so one corrupt value can't abort the whole
-      // restore; skipped keys are reported, not fatal.
-      var skippedKeys = 0;
-      for (final entry in data.entries) {
-        final key = entry.key;
-        final value = entry.value;
-        try {
-          if (value is String) {
-            await prefs.setString(key, value);
-          } else if (value is int) {
-            await prefs.setInt(key, value);
-          } else if (value is double) {
-            await prefs.setDouble(key, value);
-          } else if (value is bool) {
-            await prefs.setBool(key, value);
-          } else if (value is List) {
-            await prefs
-                .setStringList(key, [for (final e in value) e.toString()]);
-          } else if (value == null) {
-            await prefs.remove(key);
-          } else {
-            skippedKeys++;
-          }
-        } catch (_) {
-          skippedKeys++;
+      Future<void> applyRestore() async {
+        skippedKeys = await restoreBackupPrefs(prefs, data);
+
+        // Invalidate providers to force reload from new SharedPreferences data.
+        invalidateUserDataProviders(ref.invalidate);
+        ref.invalidate(appLocaleProvider);
+        ref.invalidate(currentActivePlanIdProvider);
+        ref.invalidate(remindersProvider);
+        ref.invalidate(searchSettingsProvider);
+        ref.invalidate(bibleNavSettingsProvider);
+        ref.invalidate(readSettingsProvider);
+        ref.invalidate(studyLayoutProvider);
+        ref.invalidate(themeProvider);
+        ref.invalidate(typographyProvider);
+        ref.invalidate(earthHeavenStyleProvider);
+        ref.invalidate(surfaceStyleProvider);
+      }
+
+      if (ref.exists(syncControllerProvider)) {
+        await ref
+            .read(syncControllerProvider.notifier)
+            .whilePaused(applyRestore);
+        if (ref.read(accountUserProvider).value != null) {
+          unawaited(ref.read(syncControllerProvider.notifier).syncNow());
         }
+      } else {
+        await applyRestore();
       }
-
-      // Invalidate providers to force reload from new SharedPreferences data
-      ref.invalidate(bookmarksProvider);
-      ref.invalidate(highlightsProvider);
-      ref.invalidate(notesProvider);
-      // Invalidate all active plan family instances, then the ids list
-      final activePlanIds = ref.read(activePlanIdsProvider);
-      for (final planId in activePlanIds) {
-        ref.invalidate(readingPlanProvider(planId));
-      }
-      ref.invalidate(activePlanIdsProvider);
-      ref.invalidate(currentActivePlanIdProvider);
-      ref.invalidate(searchStateProvider);
-      ref.invalidate(searchSettingsProvider);
-      // navSettingsProvider has been removed
-      ref.invalidate(bibleNavSettingsProvider);
-      ref.invalidate(readSettingsProvider);
-      ref.invalidate(studyLayoutProvider);
-      ref.invalidate(themeProvider);
-      ref.invalidate(typographyProvider);
-      ref.invalidate(earthHeavenStyleProvider);
-      ref.invalidate(surfaceStyleProvider);
 
       // Downloaded packs are not in the backup: tell the user which
       // ones to re-download from the translation picker.

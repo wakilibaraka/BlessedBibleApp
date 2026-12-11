@@ -177,4 +177,51 @@ void main() {
         'Synced 3 h ago');
     expect(syncedLabel(DateTime(2026, 10, 1), now), 'Synced 1/10/2026');
   });
+
+  test('legacy unpadded reading days sync as YYYY-MM-DD', () async {
+    final a = await device(prefs: {
+      'app_usage_dates': ['2026-3-5'],
+    });
+    await settle(a);
+    final docs = (await col('reading_days').get()).docs;
+    expect(docs.map((d) => d.id), ['2026-03-05']);
+  });
+
+  test('signing out without keeping data does not tombstone cloud on re-signin',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final a = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(PreferencesService(sp)),
+      authGatewayProvider.overrideWithValue(
+          FakeAuthGateway(user: const AccountUser(uid: 'u1'))),
+      accountFirestoreProvider.overrideWithValue(db),
+    ]);
+    a.listen(syncControllerProvider, (_, __) {});
+    await pumpEventQueue();
+    a.read(highlightsProvider.notifier).toggleHighlight('PSA_23:1', 2);
+    await settle(a);
+    expect((await col('highlights').get()).docs, hasLength(1));
+
+    await a.read(syncControllerProvider.notifier).prepareSignOut(forget: true);
+    await a.read(syncControllerProvider.notifier).whilePaused(() async {
+      await a.read(authGatewayProvider).signOut();
+      await a.read(syncControllerProvider.notifier).clearLocalData();
+    });
+    a.dispose();
+
+    // Sign back into the same account on the wiped device.
+    final b = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(PreferencesService(sp)),
+      authGatewayProvider.overrideWithValue(
+          FakeAuthGateway(user: const AccountUser(uid: 'u1'))),
+      accountFirestoreProvider.overrideWithValue(db),
+    ]);
+    addTearDown(b.dispose);
+    b.listen(syncControllerProvider, (_, __) {});
+    await pumpEventQueue();
+    await settle(b);
+
+    expect(b.read(highlightsProvider), {'PSA_23:1': 2});
+  });
 }

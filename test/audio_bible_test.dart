@@ -1,8 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/services/audio_bible_service.dart';
 import 'package:the_blessed_bible/services/audio_cache_service.dart';
+import 'package:the_blessed_bible/state/audio_bible_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -78,6 +83,14 @@ void main() {
           const AudioChapterRef('Song of Solomon', 1));
       expect(AudioBibleService.urlFor('Genesis', 0), isNull);
       expect(AudioBibleService.urlFor('Genesis', 51), isNull);
+      expect(
+        AudioBibleService.chapterId('Song of Solomon', 2),
+        AudioBibleService.chapterId('Song of Songs', 2),
+      );
+      expect(
+        AudioBibleService.chapterId('Psalm', 23),
+        AudioBibleService.chapterId('Psalms', 23),
+      );
     });
   });
 
@@ -330,4 +343,95 @@ void main() {
       expect(await cache.has('Genesis:1'), isTrue);
     });
   });
+
+  group('AudioBibleNotifier cancellation', () {
+    test('stop() during setAudioSource() prevents autoplay from starting',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final tempDir =
+          await Directory.systemTemp.createTemp('audio_notifier_test');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+
+      final loadCompleter = Completer<Duration?>();
+      final fakePlayer = _FakeAudioPlayer(loadCompleter);
+      final container = ProviderContainer(overrides: [
+        audioBibleProvider.overrideWith(
+          () => _TestAudioBibleNotifier(fakePlayer, tempDir),
+        ),
+      ]);
+      addTearDown(container.dispose);
+
+      final notifier = container.read(audioBibleProvider.notifier);
+      final openFuture = notifier.openChapter('Genesis', 1);
+      await pumpEventQueue();
+      expect(fakePlayer.setAudioSourceCalled, isTrue);
+
+      await notifier.stop();
+      loadCompleter.complete(const Duration(seconds: 120));
+      await openFuture;
+      await pumpEventQueue();
+
+      expect(fakePlayer.stopCalled, isTrue);
+      expect(fakePlayer.playCalled, isFalse);
+      expect(container.read(audioBibleProvider).playing, isFalse);
+    });
+  });
+}
+
+class _FakeAudioPlayer extends Fake implements AudioPlayer {
+  _FakeAudioPlayer(this._setAudioSourceCompleter);
+
+  final Completer<Duration?> _setAudioSourceCompleter;
+  bool setAudioSourceCalled = false;
+  bool playCalled = false;
+  bool stopCalled = false;
+
+  @override
+  Stream<PlayerState> get playerStateStream => const Stream.empty();
+
+  @override
+  Stream<Duration> get positionStream => const Stream.empty();
+
+  @override
+  Stream<Duration?> get durationStream => const Stream.empty();
+
+  @override
+  Future<Duration?> setAudioSource(
+    AudioSource audioSource, {
+    bool preload = true,
+    int? initialIndex,
+    Duration? initialPosition,
+  }) {
+    setAudioSourceCalled = true;
+    return _setAudioSourceCompleter.future;
+  }
+
+  @override
+  Future<void> play() async {
+    playCalled = true;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalled = true;
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _TestAudioBibleNotifier extends AudioBibleNotifier {
+  _TestAudioBibleNotifier(this._player, this._cacheRoot);
+
+  final AudioPlayer _player;
+  final Directory _cacheRoot;
+
+  @override
+  AudioPlayer createAudioPlayer() => _player;
+
+  @override
+  Future<AudioCacheService> openAudioCache() async =>
+      AudioCacheService(_cacheRoot);
 }

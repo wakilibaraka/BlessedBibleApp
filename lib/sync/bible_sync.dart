@@ -217,7 +217,8 @@ class ReadingDaysSync implements SyncCollection {
   @override
   Map<String, Map<String, Object?>> read() => {
         for (final d in ref.read(preferencesProvider).getAppUsageDates())
-          d: <String, Object?>{},
+          if (StreakNotifier.normalizeDateKey(d) case final key?)
+            key: <String, Object?>{},
       };
 
   @override
@@ -400,6 +401,13 @@ class SyncController extends Notifier<SyncStatus> {
     await PlanProgressSync(ref).write({});
     await ActivePlansSync(ref).write({});
     await ReadingDaysSync(ref).write({});
+    // Drop per-account ledgers so a later sign-in treats the wiped device as
+    // fresh and pulls from the account instead of uploading tombstones.
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith('sync_ledger.') || key == lastSyncedKey) {
+        await _prefs.remove(key);
+      }
+    }
   }
 
   /// Called before signing out: uploads pending changes (best effort).

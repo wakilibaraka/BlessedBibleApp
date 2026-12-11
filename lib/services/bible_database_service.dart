@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
@@ -463,7 +462,8 @@ class BibleDatabaseService {
             !TranslationPackStore.isCoreId(id) && !deleted.contains(id),
       );
       if (extracted.isNotEmpty) {
-        const keep = "'kjv','kjv_strongs'";
+        final keep =
+            TranslationPackStore.coreIds.map((id) => "'$id'").join(',');
         await db
             .execute('DELETE FROM verses WHERE translation_id NOT IN ($keep)');
         await db.execute(
@@ -681,28 +681,6 @@ class BibleDatabaseService {
               stderr.writeln('DB onOpen is_downloaded guard: $e');
             }
           }
-          try {
-            await db.execute('''
-          CREATE TABLE IF NOT EXISTS reading_plans (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            description TEXT,
-            days_count INTEGER NOT NULL,
-            category TEXT,
-            plan_json TEXT NOT NULL
-          );
-        ''');
-          } catch (_) {}
-          try {
-            await db.execute('''
-          CREATE TABLE IF NOT EXISTS user_plan_progress (
-            plan_id TEXT,
-            day_number INTEGER,
-            completed_at INTEGER,
-            PRIMARY KEY (plan_id, day_number)
-          );
-        ''');
-          } catch (_) {}
         } catch (_) {}
       },
     );
@@ -887,44 +865,6 @@ class BibleDatabaseService {
     }
     await _packStore.installPackFromBytes(translationId, bytes,
         expectedSha256: expectedSha256);
-  }
-
-  Future<void> migrateReadingPlansFromPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final migrated = prefs.getBool('plans_migrated_to_sqlite') ?? false;
-    if (migrated) return;
-
-    final db = await database;
-    await db.transaction((txn) async {
-      final activeIds = prefs.getStringList('active_plan_ids') ?? [];
-
-      for (final id in activeIds) {
-        final jsonString = prefs.getString('reading_plan_state_$id');
-        if (jsonString != null) {
-          try {
-            final state = jsonDecode(jsonString) as Map<String, dynamic>;
-            final completedDaysList = state['completedDays'];
-            if (completedDaysList != null && completedDaysList is List) {
-              for (final dayObj in completedDaysList) {
-                final dayNumber = int.tryParse(dayObj.toString());
-                if (dayNumber != null) {
-                  await txn.insert(
-                      'user_plan_progress',
-                      {
-                        'plan_id': id,
-                        'day_number': dayNumber,
-                        'completed_at': DateTime.now().millisecondsSinceEpoch,
-                      },
-                      conflictAlgorithm: ConflictAlgorithm.ignore);
-                }
-              }
-            }
-          } catch (_) {}
-        }
-      }
-    });
-
-    await prefs.setBool('plans_migrated_to_sqlite', true);
   }
 }
 

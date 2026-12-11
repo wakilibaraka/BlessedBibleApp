@@ -75,6 +75,8 @@ class SearchNotifier extends Notifier<SearchState> {
 
   @override
   SearchState build() {
+    ref.onDispose(() => _debounce?.cancel());
+
     // Reactively update search results when commentary data resolves
     ref.listen(searchEngineProvider, (previous, next) {
       if (state.query.trim().isNotEmpty) {

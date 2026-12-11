@@ -174,6 +174,10 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   /// two chapters at once.
   bool _navigating = false;
 
+  /// Monotonic guard so a slow earlier [openChapter] call cannot clobber
+  /// a newer chapter selection.
+  int _loadToken = 0;
+
   /// The chapter id whose completion event has already been acted on. The
   /// player can report `completed` more than once for the same source.
   String? _consumedCompletion;
@@ -222,6 +226,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     _loadPreferences();
     unawaited(_ensureAnchorsLoaded());
     ref.onDispose(() {
+      _loadToken++;
       _playerSub?.cancel();
       _positionSub?.cancel();
       _durationSub?.cancel();
@@ -253,8 +258,14 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
 
   AudioPlayer get _audio => _player ??= _createPlayer();
 
+  @visibleForTesting
+  AudioPlayer createAudioPlayer() => AudioPlayer();
+
+  @visibleForTesting
+  Future<AudioCacheService> openAudioCache() => AudioCacheService.openDefault();
+
   AudioPlayer _createPlayer() {
-    final player = AudioPlayer();
+    final player = createAudioPlayer();
     _playerSub = player.playerStateStream.listen((playerState) {
       final processing = playerState.processingState;
       state = state.copyWith(
@@ -315,7 +326,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     final existing = _cache;
     if (existing != null) return existing;
     // One definition of where chapters live, shared with Settings → Storage.
-    final cache = cacheOverride ?? await AudioCacheService.openDefault();
+    final cache = cacheOverride ?? await openAudioCache();
     _cache = cache;
     return cache;
   }
@@ -489,6 +500,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     int? startAtVerse,
     Duration? startAt,
   }) async {
+    final token = ++_loadToken;
     // One spelling everywhere: a chapter opened by the recording's name is the
     // same chapter, cache file and reader page as one opened by the app's.
     final bookName = AudioBibleService.appBookName(book);
@@ -529,8 +541,10 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     );
 
     final cache = await _ensureCache();
+    if (token != _loadToken) return;
     final id = AudioBibleService.chapterId(bookName, chapter);
     final file = await cache.fileFor(id);
+    if (token != _loadToken) return;
     try {
       final player = _audio;
       // The media item is what the lock screen and notification show.
@@ -540,7 +554,9 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         album: 'World English Bible',
         artist: 'Read by David Williams',
       );
-      if (await file.exists()) {
+      final exists = await file.exists();
+      if (token != _loadToken) return;
+      if (exists) {
         await player.setAudioSource(
           AudioSource.file(file.path, tag: mediaItem),
         );
@@ -549,15 +565,19 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
           AudioSource.uri(Uri.parse(url), tag: mediaItem),
         );
       }
+      if (token != _loadToken) return;
       _loadedChapterId = id;
       // Resuming from Home lands where the listener left off.
       if (startAt != null && startAt > Duration.zero) {
         await player.seek(startAt);
+        if (token != _loadToken) return;
         _lastRecordedPosition = startAt;
       }
       if (autoplay) await player.play();
-      state = state.copyWith(downloaded: await file.exists());
+      if (token != _loadToken) return;
+      state = state.copyWith(downloaded: exists);
     } catch (_) {
+      if (token != _loadToken) return;
       _loadedChapterId = null;
       state = state.copyWith(
         buffering: false,
@@ -565,7 +585,9 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         failure: AudioFailure.network,
       );
     }
+    if (token != _loadToken) return;
     await _refreshCacheInfo();
+    if (token != _loadToken) return;
     _recordLastPlayed(bookName, chapter, startAt ?? Duration.zero);
     // Read-along needs the text; it is fetched alongside playback so a slow
     // database never delays the sound.
@@ -893,6 +915,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
 
   /// Stops playback and forgets the chapter, so the mini player goes away.
   Future<void> stop() async {
+    _loadToken++;
     _clearSleepTimer();
     await _player?.stop();
     _loadedChapterId = null;

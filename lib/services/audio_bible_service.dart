@@ -167,8 +167,10 @@ class AudioBibleService {
     return null;
   }
 
-  static String chapterId(String bookName, int chapter) =>
-      '${bookName.trim().toLowerCase()}:$chapter';
+  static String chapterId(String bookName, int chapter) {
+    final canonical = sourceFor(bookName)?.bookName ?? bookName.trim();
+    return '${canonical.toLowerCase()}:$chapter';
+  }
 
   /// Chapter count for the recording, or null for a book it does not have.
   static int? chapterCount(String bookName) => sourceFor(bookName)?.chapters;

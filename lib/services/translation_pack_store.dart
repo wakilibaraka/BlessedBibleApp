@@ -149,7 +149,7 @@ class TranslationPackStore {
       languageName: 'Romanian',
       translationName: 'Romanian BTF Bible',
       abbreviation: 'BTF',
-      license: 'Public Domain',
+      license: '© 2015 Dr. Brian J. Nibbe, Sr.',
       isComplete: true,
       source: 'bundled',
     ),
@@ -489,7 +489,8 @@ class TranslationPackStore {
     final file = await _packFile(id);
     await _copyAssetPack(id, file);
     final catalog = await readCatalog();
-    catalog[id] = await _metaFromPackFile(id, file, source: 'bundled');
+    catalog[id] = bundledPackMeta[id] ??
+        await _metaFromPackFile(id, file, source: 'bundled');
     await _writeCatalog(catalog);
     await _setPackDeleted(id, false);
   }

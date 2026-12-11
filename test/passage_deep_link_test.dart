@@ -17,6 +17,7 @@ import 'package:the_blessed_bible/state/commentary_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/study_reader_screen.dart';
 import 'package:the_blessed_bible/ui/widgets/passage_reader_link.dart';
+import 'package:the_blessed_bible/utils/passage.dart';
 
 class _FakeBible extends BibleNotifier {
   @override
@@ -142,6 +143,40 @@ void main() {
       expect(resolvePassageTarget(bookName: '', chapter: 1), isNull);
       expect(resolvePassageTarget(bookName: 'Daniel', chapter: 0), isNull);
       expect(resolvePassageTarget(bookName: 'Daniel', chapter: -3), isNull);
+    });
+
+    test('resolves Psalm and Song of Songs aliases', () {
+      expect(
+          resolvePassageTarget(bookName: 'Psalm', chapter: 23, verse: 1)!
+              .bookName,
+          'Psalms');
+      expect(
+          resolvePassageTarget(bookName: 'Song of Songs', chapter: 2, verse: 1)!
+              .bookName,
+          'Song of Solomon');
+
+      final books = [
+        BibleBook(name: 'Psalms', abbreviation: 'Psa', chapters: [
+          for (var i = 1; i <= 23; i++)
+            BibleChapter(number: i, verses: [
+              BibleVerse(number: 1, text: 'The LORD is my shepherd.'),
+            ]),
+        ]),
+        BibleBook(name: 'Song of Solomon', abbreviation: 'Sng', chapters: [
+          BibleChapter(number: 1, verses: [BibleVerse(number: 1, text: '1')]),
+          BibleChapter(number: 2, verses: [
+            BibleVerse(number: 1, text: 'I am the rose of Sharon.'),
+          ]),
+        ]),
+      ];
+      expect(
+          resolvePassage(books, PassageRef.parse('Psalm 23:1')!)!.single.text,
+          'The LORD is my shepherd.');
+      expect(
+          resolvePassage(books, PassageRef.parse('Song of Songs 2:1')!)!
+              .single
+              .text,
+          'I am the rose of Sharon.');
     });
   });
 
