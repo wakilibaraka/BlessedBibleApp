@@ -26,8 +26,8 @@ from devotional_common import ART_DIR, TOOLS_DATA_DIR, ensure_dirs, http_get, lo
 
 from PIL import Image, ImageEnhance  # noqa: E402
 
-TARGET_WIDTH = 960  # Wikimedia standard thumbnail bucket (1024 is not an allowed size)
-WEBP_QUALITY = 72
+TARGET_WIDTH = 800
+WEBP_QUALITY = 65
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {"User-Agent": "BlessedBibleApp-port/1.0 (contact: developer)"}
 TITLE_CACHE = os.path.join(TOOLS_DATA_DIR, "dore_category_files.json")
@@ -246,7 +246,7 @@ def main() -> None:
         "artist": "Gustave Doré (1832-1883)",
         "license": "Public domain",
         "source": "Wikimedia Commons",
-        "note": "Bible engravings. Processed: grayscale, <=1024px, WebP q72.",
+        "note": "Bible engravings. Processed: grayscale, <=800px, WebP q65.",
         "plates": json.load(open(credits_path)).get("plates", {}) if os.path.exists(credits_path) else {},
     }
 

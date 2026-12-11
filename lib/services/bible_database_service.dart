@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/models/bible_model.dart';
 import '../data/models/translation_model.dart';
+import '../utils/asset_gzip.dart';
 import 'translation_pack_store.dart';
 
 /// Offline-first content store for the bundled Bible database.
@@ -23,6 +24,7 @@ import 'translation_pack_store.dart';
 ///   handled by [_initDB] via [_probeCore].
 class BibleDatabaseService {
   static const String _dbName = 'bible.db';
+  static const String _dbAssetPath = 'assets/bible/$_dbName.gz';
 
   /// Content generation id. Bump when the bundled content assets or the
   /// on-disk layout change. Any mismatch (upgrade, downgrade, test APK,
@@ -122,6 +124,7 @@ class BibleDatabaseService {
 
   Future<Database> _initDB() async {
     final dbDir = await getApplicationSupportDirectory();
+    await cleanupStaleTempFiles(dbDir);
     final dbPath = join(dbDir.path, _dbName);
     final prefs = await SharedPreferences.getInstance();
     final stored = _storedContentVersion(prefs);
@@ -319,31 +322,29 @@ class BibleDatabaseService {
     return verifiedDb;
   }
 
-  /// Streams the bundled asset to [dbPath] in 4 MB chunks so first-run UI can
-  /// show progress without forcing 48 individual disk flushes.
+  /// Decompresses the bundled core database asset to [dbPath] on a background
+  /// isolate via an atomic `.tmp` rename, emitting progress for first-run UI.
   Future<void> _copyAssetDb(String dbPath) async {
     await Directory(dirname(dbPath)).create(recursive: true);
-    final data = await rootBundle.load('assets/bible/$_dbName');
+    final data = await rootBundle.load(_dbAssetPath);
     final bytes =
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    const chunk = 4 * 1024 * 1024;
-    final out = File(dbPath).openWrite();
     try {
-      for (var off = 0; off < bytes.length; off += chunk) {
-        final end = (off + chunk > bytes.length) ? bytes.length : off + chunk;
-        out.add(Uint8List.sublistView(bytes, off, end));
-        await Future<void>.delayed(Duration.zero);
-        _emitProgress(0.75 * end / bytes.length);
-      }
-      await out.flush();
-      await out.close();
+      await decompressGzipBytesToFile(
+        bytes,
+        dbPath,
+        atomicRename: true,
+        onProgress: (fraction) => _emitProgress(0.75 * fraction),
+      );
     } catch (_) {
-      try {
-        await out.close();
-      } catch (_) {}
-      try {
-        await File(dbPath).delete();
-      } catch (_) {}
+      for (final path in ['$dbPath.tmp', dbPath]) {
+        try {
+          final file = File(path);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (_) {}
+      }
       rethrow;
     }
   }
@@ -573,11 +574,15 @@ class BibleDatabaseService {
       if (await packFile.exists()) {
         seedPath = packFile.path;
       } else {
-        final data = await rootBundle.load('assets/bible/$_dbName');
+        final data = await rootBundle.load(_dbAssetPath);
         final bytes =
             data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
         tmpAsset = File(join(dirname(dbPath), 'bbe_seed.tmp.db'));
-        await tmpAsset.writeAsBytes(bytes, flush: true);
+        await decompressGzipBytesToFile(
+          bytes,
+          tmpAsset.path,
+          atomicRename: true,
+        );
         seedPath = tmpAsset.path;
       }
       final escaped = seedPath.replaceAll("'", "''");
