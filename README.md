@@ -4,7 +4,7 @@
 [![CI Status](https://img.shields.io/github/actions/workflow/status/wakilibaraka/BlessedBibleApp/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/wakilibaraka/BlessedBibleApp/actions)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.6%2B-02569B?style=flat-square&logo=flutter)](https://flutter.dev)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20(in%20progress)-green?style=flat-square)](https://github.com/wakilibaraka/BlessedBibleApp)
+[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20macOS%20%7C%20iOS%20(in%20progress)-green?style=flat-square)](https://github.com/wakilibaraka/BlessedBibleApp)
 
 A fast, offline-first, distraction-free Bible study app crafted with Flutter. Built for deep scripture immersion, multi-language study, verse-by-verse historicist commentary, and interactive reading plans. Listed on devices as **Bible**.
 
@@ -12,26 +12,26 @@ A fast, offline-first, distraction-free Bible study app crafted with Flutter. Bu
 
 ## ⬇️ Download & Installation
 
-Get the latest release APK from [GitHub Releases](https://github.com/wakilibaraka/BlessedBibleApp/releases/latest).
+Get the latest Android and macOS builds from [GitHub Releases](https://github.com/wakilibaraka/BlessedBibleApp/releases/latest).
 
 | Package | Recommended For | Description |
 | :--- | :--- | :--- |
-| **`BlessedBible-v1.0.7-arm64-v8a.apk`** | **Modern 64-bit Android Phones & Tablets** *(Recommended)* | 64-bit ARM build — `versionName` 1.0.7, `versionCode` 2014, `minSdk` 24, ~150 MB. |
-| **`BlessedBible-1.0.8-macos-universal.zip`** | **macOS 11+ (Intel & Apple Silicon)** | Universal (x86_64 + arm64) build — `version` 1.0.8+15, ~102 MB. Ad-hoc signed; drag `Bible.app` out of the archive. |
-| **`BlessedBible-1.0.8-macos.dmg`** | **macOS 11+ (Intel & Apple Silicon)** | Same universal build as a compressed disk image with an `Applications` symlink for drag-to-install, ~116 MB. |
+| **`BlessedBible-v1.0.9-arm64-v8a.apk`** | **Modern 64-bit Android Phones & Tablets** *(Recommended)* | 64-bit ARM build — `versionName` 1.0.9, `versionCode` 2016, `minSdk` 24, ~150 MB. |
+| **`BlessedBible-v1.0.9-macos-universal.zip`** | **macOS 11+ (Intel & Apple Silicon)** | Universal (`x86_64` + `arm64`) build — `version` 1.0.9+16, ~102 MB. Ad-hoc signed; drag `Bible.app` out of the archive. |
+| **`BlessedBible-v1.0.9-macos.dmg`** | **macOS 11+ (Intel & Apple Silicon)** | Same universal build as a compressed disk image with an `Applications` symlink for drag-to-install, ~116 MB. |
 
-`checksums.txt` sits beside the APK on the release page and carries its SHA256 (`f80667ed…cb22`). `checksums-macos.txt` carries the macOS SHA256s:
+**SHA-256 Checksums** (`checksums.txt` & `checksums-macos.txt` on the release page):
+- `BlessedBible-v1.0.9-arm64-v8a.apk` — `88f4d297e8b6cf1f8a368ffc208d8def7ed9b60f525aa9f4a9c04c3162a1dc8b`
+- `BlessedBible-v1.0.9-macos-universal.zip` — `6eee7e1faf41421c689e7b2811d6f3dc963015e9ea584d736f3a2b58e9ec9e0e`
+- `BlessedBible-v1.0.9-macos.dmg` — `a6835306d56656086e8b6a24b926f0a7c2fa339d7a515d82f1f7382acbee056b`
 
-- `BlessedBible-1.0.8-macos-universal.zip` — `d0c4daa57ac0c8dbcfecae3795fdcbf097c8a9e3b2bf4a41a73949caceeb8b21`
-- `BlessedBible-1.0.8-macos.dmg` — `de311a8f573b9b6cfc51bb0be1b00530b5577f5beccc552a6a3cef17fa5d9c12`
-
-The APK is signed with the project's test upload key, so it installs by sideload but is not a Play Store upload. The macOS build is **ad-hoc signed** (no Apple Developer ID), so Gatekeeper blocks it on first launch.
+The APK is signed with the project's upload key, so it installs by sideload but is not a Play Store upload. The macOS build is **ad-hoc signed** (no Apple Developer ID), so Gatekeeper blocks it on first launch.
 
 > **How to install (Android):** Download the APK, tap the downloaded file on your Android device, and allow installation from your browser or file manager when prompted.
 >
 > **How to install (macOS):** Open the `.dmg` (or unzip the `.zip`), drag `Bible.app` into `Applications`, then right-click (or Control-click) `Bible.app` in `Applications` and choose **Open** the first time — Gatekeeper will warn that the developer cannot be verified; click **Open** to proceed. Subsequent launches work normally. See Apple's Gatekeeper docs for details.
 >
-> **Other architectures:** v1.0.7 ships arm64 only. 32-bit ARM, x86_64 and universal builds can still be produced locally with `flutter build apk --release --split-per-abi`; see Developer Setup below.
+> **Other architectures:** `v1.0.9` ships `arm64-v8a` for Android plus universal `x86_64` + `arm64` for macOS. 32-bit ARM and `x86_64` Android APKs can still be built locally with `fvm flutter build apk --release --split-per-abi`; see Developer Setup below.
 
 ---
 
@@ -50,6 +50,14 @@ The APK is signed with the project's test upload key, so it installs by sideload
 ### 🔍 Built-In Biblical Concordance
 - **Curated Theological Index**: Explore 32+ foundational biblical keywords (Grace, Faith, Love, Peace, Hope, Mercy, Salvation, Righteousness, Covenant, Spirit, etc.) with exact verified KJV occurrence counts and concise theological definitions.
 - **Smart Filtering & Highlighting**: Filter results by Old Testament, New Testament, or thematic categories (*Salvation*, *Spiritual Life*, *Christian Walk*, *God & Spirit*). Matches are highlighted directly in the scripture text.
+
+### 🖥️ macOS Desktop & Dual-Display Projector Mode
+- **Native Universal macOS App:** Desktop-safe startup and keyboard navigation built for Intel and Apple Silicon Macs (`x86_64` + `arm64`).
+- **Second-Display Projector Mode:** Route scripture directly to an external monitor or church projector with full-bleed (`F`), blackout (`B`), reference toggle (`R`), font sizing (`+`/`-`), arrow/space navigation, and non-trapping `Esc` recovery.
+
+### 🔗 Smart Commentary Reference Linking & Cleanup
+- **Abbreviated & Print Reference Linking:** Recognizes abbreviated book forms, print syntax (`ch. 7 v. 3`), comma-list verses, and fused OCR book spellings inline across commentary volumes and word studies.
+- **Paragraph Reflow & Pack Deduplication:** Splits dense historical commentary blocks into readable paragraphs, caps study width on wide windows, and eliminates duplicate entries across bundled packs.
 
 ### 📚 Commentary Shelf & Historicist Volumes
 - **Visual Library as a Shelf of Books**: Replaces flat lists with gorgeous volume covers featuring author imprints, spines, and scripture scope (*The Desire of Ages*, *Prophets and Kings*, *Patriarchs and Prophets*, *Daniel and the Revelation*).
@@ -78,7 +86,7 @@ The APK is signed with the project's test upload key, so it installs by sideload
 - **Honest Progress**: Day completion survives re-partitioning (style changes, pace changes, imports) because progress is keyed by passage content, not by day number.
 
 ### 🎧 Listen to Any Chapter
-- **Tap the headphones in the reader**: streams the public-domain World English Bible narration for the chapter you are on (about 0.2–1 MB each), with a media notification and lock-screen controls. No narration files ship in the app, so the download stays small.
+- **Tap the headphones in the reader**: streams the public-domain World English Bible narration for the chapter you are on (about 0.2–1 MB each), with **background audio playback**, a media notification, and lock-screen controls on Android and iOS. No narration files ship in the app, so the download stays small.
 - **WEB on device from install**: the World English Bible text ships with the app (about 5 MB), so read-along works offline on a fresh install without downloading a translation.
 - **Read along**: the text follows the narrated verse, steps aside the moment you scroll, and offers "Back to the playing verse". Verse timing is estimated from the text — tap the verse you hear to correct a chapter, and the correction is saved so you only fix a chapter once.
 - **Verse-aware scrubber**: one tick per verse; tap to jump to a verse or drag to scrub, with the current verse named above the bar.
@@ -109,16 +117,16 @@ The APK is signed with the project's test upload key, so it installs by sideload
 - **Local Storage**: Bundled SQLite database (`sqflite`), Git LFS data packs, and `shared_preferences`
 - **Cloud & Sync**: Firebase Auth, Cloud Firestore (with strict security rules), Firebase App Check, and Crashlytics
 - **Design Tokens**: Centralized token architecture (`AppPalette`, `TypeScale`, `Radii`, `Elevation`) ensuring consistent styling without raw magic values
-- **CI/CD Pipeline**: GitHub Actions running automated formatting, static analysis (`--fatal-infos`), 440+ unit/widget tests, golden snapshots, Firestore rules tests, and Android debug plus R8/keystore release builds
+- **CI/CD Pipeline**: GitHub Actions running automated formatting, static analysis (`--fatal-infos`), 568 unit/widget tests, golden snapshots, Firestore rules tests, macOS release builds, and Android debug plus R8/keystore release builds
 
 ---
 
 ## 🚀 Developer Setup
 
 ### Prerequisites
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (pinned to **3.47.6** via `.fvmrc`)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (pinned to **3.47.6** via `.fvmrc`, invoked via `fvm flutter`)
 - Android Studio / Android SDK (Platform 34+)
-- Xcode 15+ (for iOS development)
+- Xcode 15+ (for iOS and macOS builds)
 - Git LFS (`git lfs install`)
 
 ### Clone and Run
@@ -129,19 +137,24 @@ cd BlessedBibleApp
 git lfs pull
 
 # Install dependencies with locked versions
-flutter pub get --enforce-lockfile
+fvm flutter pub get --enforce-lockfile
 
-# Run local code analysis and test suite
-flutter analyze --fatal-infos
-flutter test
+# Check formatting, static analysis, and tests
+fvm dart format --output=none --set-exit-if-changed lib test
+fvm flutter analyze --fatal-infos
+fvm flutter test
 
-# Run app on connected device or emulator
-flutter run
+# Run app on connected device, desktop, or emulator
+fvm flutter run
 
 # Build the release APKs, one per CPU architecture
-flutter build apk --release --split-per-abi
+fvm flutter build apk --release --split-per-abi
 # → build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-#   is published as BlessedBible-v1.0.7-arm64-v8a.apk
+#   is published as BlessedBible-v1.0.9-arm64-v8a.apk
+
+# Build the universal macOS release bundle
+fvm flutter build macos --release
+# → build/macos/Build/Products/Release/Bible.app
 ```
 
 > `--target-platform android-arm64` alone still bundles the other architectures' plugin

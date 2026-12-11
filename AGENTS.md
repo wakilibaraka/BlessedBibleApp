@@ -40,5 +40,4 @@ or `freebuff/*` refs.
 
 ## Implementation style
 
-The one copy of the house style is `.agents/rules/ponytail.md`: the smallest
-complete change, no unasked features, no new dependency for a few lines.
+Follow the Ponytail house style: the smallest complete change, no unasked features, no new dependency for a few lines.

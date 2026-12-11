@@ -4,6 +4,31 @@ All notable changes to The Blessed Bible. Newest first.
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-11
+
+### Release & Platforms
+- **Unified Android & macOS release:** ships the `arm64-v8a` Android APK (`versionCode 2016`) alongside the universal `x86_64` + `arm64` macOS `.zip` and `.dmg` builds from the same tagged commit with standardized `BlessedBible-v1.0.9-*` artifact names and checksums.
+
+### Commentary & Study
+- **Abbreviated & print reference linking:** resolves abbreviated book spellings, classic print formats (`ch. 7 v. 3`), comma-list verse references, and common fused OCR book forms across commentary volumes and word studies without altering the printed prose.
+- **Readable paragraphs & pack deduplication:** splits dense walls of historical commentary into paragraphs, caps study line length on wide windows, and removes duplicate entries across bundled packs.
+
+### Reliability, Security & Concurrency
+- **Hardened cloud rules & account flows:** tightened Firestore security rules, paused sync around `deleteAccount`, and centralized user-data provider invalidation across wipe, sign-out, and backup restore.
+- **Async & lifecycle race fixes:** guarded `AudioBibleNotifier.openChapter()` against `stop()` mid-load, hardened `SearchWorker` isolate startup and disposal wakeups, prevented stale Sabbath notification scheduling if reminders are disabled during startup, and wired `Runner/Runner.entitlements` for iOS targets.
+
+### Repository
+- Archived (`archive/nace-drex-prototype`) and removed the unreferenced Nace/Drex prototype, untracked generated `graphify-out/` outputs, and consolidated root agent instructions into `AGENTS.md`.
+
+## [1.0.8] - 2026-12-06
+
+### macOS & Projector Mode
+- **Native universal macOS app (`Bible.app`):** universal `x86_64` + `arm64` desktop build with desktop-safe startup and wide-window readability defaults (with an opt-in stretch setting).
+- **Dual-display church projector mode:** routes scripture full screen to a second monitor with a keyboard remote (`F` full-bleed, `B` blackout, `R` reference toggle, `+`/`-` font size, arrow/space navigation, and `Esc` recovery from every launch path) where blackout taps never silently advance the verse.
+
+### Reading Plans
+- Hardened narrow-phone typography across Reading Plans Library, Custom Plan Builder, Journey Map, and Plan Settings sheets.
+
 ## [1.0.7] - 2026-11-24
 
 ### Audio Bible
