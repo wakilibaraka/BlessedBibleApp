@@ -6,12 +6,20 @@ packs (Firebase Storage / helloao), and estimated on-device footprints.
 
 Usage:  python3 tool/content_sizes.py
 """
+import gzip
 import json
 import os
+import shutil
 import sqlite3
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _resolve_db_asset(path_without_gz: Path) -> Path:
+    gz = Path(f"{path_without_gz}.gz")
+    return gz if gz.exists() else path_without_gz
 
 
 def mb(path):
@@ -29,7 +37,7 @@ def mb(path):
 
 
 def db_text_mb(path, translation_id=None):
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    con = sqlite3.connect(str(path))
     try:
         if translation_id:
             v = con.execute(
@@ -46,13 +54,15 @@ def db_text_mb(path, translation_id=None):
 def main():
     rows = []  # (label, mb, note)
 
-    core = ROOT / "assets" / "bible" / "bible.db"
+    core = _resolve_db_asset(ROOT / "assets" / "bible" / "bible.db")
     rows.append(("Bible core DB (KJV + BBE + xrefs + dictionary + Strong's lexicon)", mb(core), "bundled, never deletable"))
 
     packs_dir = ROOT / "assets" / "packs"
+    pack_files = []
     if packs_dir.exists():
-        for p in sorted(packs_dir.glob("*.db")):
-            tid = p.stem
+        pack_files = sorted(list(packs_dir.glob("*.db.gz")) or list(packs_dir.glob("*.db")))
+        for p in pack_files:
+            tid = p.name.removesuffix(".gz").removesuffix(".db")
             rows.append((f"Pack (bundled, deletable): {tid}", mb(p), "restorable offline from APK"))
 
     rows.append(("Devotional art (Dore plates)", mb(ROOT / "assets" / "devotional" / "art"), "bundled"))
@@ -63,13 +73,19 @@ def main():
     rows.append(("Misc data (pericopes, word counts, ...)", mb(ROOT / "assets" / "data"), "bundled"))
 
     # Per-translation verse text inside the core DB.
-    con = sqlite3.connect(f"file:{core}?mode=ro", uri=True)
-    try:
-        core_ids = [r[0] for r in con.execute("SELECT translation_id FROM translations")]
-    finally:
-        con.close()
-    for tid in core_ids:
-        rows.append((f"  - core translation text: {tid}", db_text_mb(core, tid), "verse text only"))
+    with tempfile.TemporaryDirectory() as tmpdir:
+        core_sqlite = core
+        if core.suffix == ".gz":
+            core_sqlite = Path(tmpdir) / "bible.db"
+            with gzip.open(core, "rb") as src, open(core_sqlite, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        con = sqlite3.connect(str(core_sqlite))
+        try:
+            core_ids = [r[0] for r in con.execute("SELECT translation_id FROM translations")]
+        finally:
+            con.close()
+        for tid in core_ids:
+            rows.append((f"  - core translation text: {tid}", db_text_mb(core_sqlite, tid), "verse text only"))
 
     up = ROOT / "content_packs" / "manifest.json"
     if up.exists():
@@ -79,8 +95,7 @@ def main():
 
     rows.sort(key=lambda r: r[1], reverse=True)
     total_bundled = mb(core)
-    if packs_dir.exists():
-        total_bundled += sum(mb(p) for p in packs_dir.glob("*.db"))
+    total_bundled += sum(mb(p) for p in pack_files)
     print(f"{'CONTENT':62s} {'MB':>8s}  NOTE")
     print("-" * 100)
     for label, size, note in rows:

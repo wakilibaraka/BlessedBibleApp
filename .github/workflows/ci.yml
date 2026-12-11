@@ -130,7 +130,15 @@ jobs:
       - name: Build release app bundle
         run: |
           flutter pub get --enforce-lockfile
-          flutter build appbundle --release
+          flutter build appbundle --release --split-debug-info=build/symbols
+
+      - name: Upload release debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-symbols
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 90
 
   macos:
     name: macOS release build

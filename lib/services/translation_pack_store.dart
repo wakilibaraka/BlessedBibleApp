@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/models/translation_model.dart';
+import '../utils/asset_gzip.dart';
 
 /// Metadata for one installed translation pack.
 class PackMeta {
@@ -73,9 +74,9 @@ class PackMeta {
 /// describing installed packs.
 ///
 /// - KJV + KJV-Strong's live in the core database (never deletable).
-/// - Bundled packs ship in `assets/packs/` and are copied on demand;
-///   deleting one just removes the file, restoring re-copies from the APK
-///   (instant, offline). Downloaded packs are fetched over the network.
+/// - Bundled packs ship compressed in `assets/packs/` and are extracted on
+///   demand; deleting one just removes the file, restoring re-extracts from the
+///   APK (instant, offline). Downloaded packs are fetched over the network.
 /// - Pack files carry the same `verses`/`translations` table shapes as the
 ///   core database, so all verse queries work unchanged once routed.
 class TranslationPackStore {
@@ -319,7 +320,7 @@ class TranslationPackStore {
   }
 
   /// Opens a pack database read-only (cached). Bundled packs that have not
-  /// been deleted by the user are copied from `assets/packs/` on demand.
+  /// been deleted by the user are extracted from `assets/packs/` on demand.
   /// Throws [StateError] with a human-readable message when the pack is not
   /// installed — callers render restore/download UI instead of blank content.
   Future<Database> openPack(String id) async {
@@ -384,13 +385,26 @@ class TranslationPackStore {
   }
 
   Future<void> _copyAssetPack(String id, File dest) async {
-    final data = await rootBundle.load('assets/packs/$id.db');
+    final data = await rootBundle.load('assets/packs/$id.db.gz');
     final bytes =
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
     final tmp = File('${dest.path}.tmp');
-    await tmp.writeAsBytes(bytes, flush: true);
-    await _verifyPackFile(id, tmp.path, fast: true);
-    await tmp.rename(dest.path);
+    try {
+      await decompressGzipBytesToFile(
+        bytes,
+        tmp.path,
+        atomicRename: false,
+      );
+      await _verifyPackFile(id, tmp.path, fast: true);
+      await tmp.rename(dest.path);
+    } catch (_) {
+      try {
+        if (await tmp.exists()) {
+          await tmp.delete();
+        }
+      } catch (_) {}
+      rethrow;
+    }
   }
 
   Future<void> _verifyPackFile(String id, String path,
