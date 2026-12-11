@@ -39,9 +39,13 @@ Future<void> signOutFlow(BuildContext menuContext) async {
   await scope.withProgress(scope.l10n.accountSigningOut, () async {
     final sync = c.read(syncControllerProvider.notifier);
     await sync.prepareSignOut(forget: !choice.keepData);
-    await c.read(guestNameProvider.notifier).set(choice.keepName ? name : null);
-    await c.read(authActionsProvider).signOut();
-    if (!choice.keepData) await sync.clearLocalData();
+    await sync.whilePaused(() async {
+      await c
+          .read(guestNameProvider.notifier)
+          .set(choice.keepName ? name : null);
+      await c.read(authActionsProvider).signOut();
+      if (!choice.keepData) await sync.clearLocalData();
+    });
   });
   final kept = choice.keepName ? name : null;
   scope.message(kept != null

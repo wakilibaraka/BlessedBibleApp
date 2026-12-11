@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart';
@@ -9,12 +7,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/reading_plan.dart';
 import '../../services/firebase_setup.dart';
-import '../../services/plan_cloud_backup.dart';
 import '../../services/plan_generator.dart';
 import '../../services/word_count_service.dart';
 import '../../utils/isolate_parsers.dart';
 import '../../data/models/bible_model.dart';
-import '../../state/auth_provider.dart';
 import '../../state/bible_provider.dart';
 import '../../state/read_settings_provider.dart';
 import '../../state/theme_provider.dart';
@@ -402,8 +398,6 @@ class _CustomPlanBuilderV2ScreenState
       ref
           .read(preferencesProvider)
           .saveCustomPlan(finalPlan.id, finalPlan.toJson());
-      final uid = ref.read(accountUserProvider).value?.uid;
-      if (uid != null) unawaited(backupCustomPlan(uid, finalPlan));
       ref.read(activePlanIdsProvider.notifier).addPlan(finalPlan.id);
       // Start inline with the chosen date/rest — no post-start hunt.
       ref.read(readingPlanProvider(finalPlan.id).notifier).startPlan(

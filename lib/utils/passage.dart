@@ -1,5 +1,25 @@
+import '../data/bible_books.dart';
 import '../data/models/bible_model.dart';
 import 'verse_aliases.dart';
+
+const Map<String, String> _bookAliases = {
+  'psalm': 'Psalms',
+  'song of songs': 'Song of Solomon',
+  'revelations': 'Revelation',
+};
+
+/// Resolves [raw] to its canonical English book name in [kBibleBookNames],
+/// accepting common singular or alternate forms (e.g. "Psalm", "Song of Songs").
+String? canonicalBookName(String raw) {
+  final wanted = raw.trim().toLowerCase();
+  if (wanted.isEmpty) return null;
+  final mapped = _bookAliases[wanted];
+  if (mapped != null) return mapped;
+  for (final name in kBibleBookNames) {
+    if (name.toLowerCase() == wanted) return name;
+  }
+  return null;
+}
 
 /// A parsed scripture reference: "Book C", "Book C:V", "Book C:V-V",
 /// "Book C:V-C:V", or a comma list of verses ("Book C:V, V").
@@ -68,9 +88,10 @@ typedef PassageVerse = ({String label, String text});
 /// Resolves [passage] against loaded [books]. Returns null when the book or
 /// chapter is missing, and an empty list when no verse in range exists.
 List<PassageVerse>? resolvePassage(List<BibleBook> books, PassageRef passage) {
+  final targetName = canonicalBookName(passage.bookName) ?? passage.bookName;
   BibleBook? book;
   for (final b in books) {
-    if (b.name == passage.bookName) {
+    if (b.name == targetName) {
       book = b;
       break;
     }

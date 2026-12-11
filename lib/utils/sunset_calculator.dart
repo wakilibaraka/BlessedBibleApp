@@ -62,12 +62,14 @@ class SunsetCalculator {
     double H = (180.0 / math.pi) * math.acos(cosH);
     H = H / 15.0;
 
-    // 8. calculate local mean time of rising/setting
-    final double T = H + ra - (0.06571 * t) - 6.622;
+    // 8. calculate local mean time of rising/setting and normalize to [0, 24)
+    double T = (H + ra - (0.06571 * t) - 6.622) % 24.0;
+    if (T < 0) T += 24.0;
 
-    // 9. adjust back to UTC
-    double ut = T - lngHour;
-    ut = ut % 24.0;
+    // 9. adjust back to UTC, keeping the UTC day rollover for western longitudes.
+    final double rawUt = T - lngHour;
+    final int dayOffset = rawUt < 0 ? -1 : (rawUt >= 24.0 ? 1 : 0);
+    double ut = rawUt % 24.0;
     if (ut < 0) ut += 24.0;
 
     // Convert UT (in hours) to hours and minutes
@@ -75,8 +77,13 @@ class SunsetCalculator {
     final int sunsetMinute = ((ut - sunsetHour) * 60.0).round();
 
     // Create UTC DateTime and convert to local time
-    final DateTime sunsetUtc =
-        DateTime.utc(date.year, date.month, date.day, sunsetHour, sunsetMinute);
+    final DateTime sunsetUtc = DateTime.utc(
+      date.year,
+      date.month,
+      date.day + dayOffset,
+      sunsetHour,
+      sunsetMinute,
+    );
     return sunsetUtc.toLocal();
   }
 

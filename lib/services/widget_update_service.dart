@@ -21,7 +21,7 @@ class WidgetUpdateService {
   Timer? _initialSyncTimer;
   bool _disposed = false;
   static const String appGroupId =
-      'group.com.yourdomain.blessedbible'; // iOS App Group ID
+      'group.com.baraka.bibleapp'; // iOS App Group ID
 
   // Widget Names
   static const String votdWidgetName =

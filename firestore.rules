@@ -18,10 +18,10 @@ service cloud.firestore {
       allow update: if isOwner(userId) && validProfile()
         && request.resource.data.createdAt == resource.data.createdAt;
 
-      // Custom reading plans (lib/services/plan_cloud_backup.dart).
+      // Legacy pre-5B custom plan backup: no longer written; owners may read
+      // and delete them (account deletion).
       match /plans/{planId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && validPlan(planId);
       }
 
       // Legacy pre-5B sync payloads: no longer written; owners may read
@@ -53,18 +53,6 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
-    }
-
-    function validPlan(planId) {
-      let d = request.resource.data;
-      return d.keys().hasOnly(['id', 'title', 'days', 'cadence', 'wasClamped',
-                               'clampReason', 'schedule', 'tracks'])
-        && d.keys().hasAll(['id', 'title', 'days', 'schedule'])
-        && d.id == planId
-        && d.title is string && d.title.size() <= 200
-        && d.days is int && d.days >= 1 && d.days <= 730
-        && d.schedule is list && d.schedule.size() <= 730
-        && (!('tracks' in d) || (d.tracks is list && d.tracks.size() <= 20));
     }
 
     function validProfile() {

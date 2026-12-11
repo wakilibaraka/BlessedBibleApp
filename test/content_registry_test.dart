@@ -48,10 +48,15 @@ void main() {
       expect(ids.contains(core), isFalse,
           reason: 'backbone $core must not be downloadable');
     }
-    // Every deletable bundled pack is restorable through the registry.
+    // Every deletable bundled pack is restorable through the registry, and
+    // carries the same license as bundledPackMeta.
     for (final b in TranslationPackStore.bundledPackIds) {
       expect(ids.contains(b), isTrue,
           reason: 'bundled $b not restorable after delete');
+      final entry = TranslationDownloader.downloadableTranslations
+          .firstWhere((t) => (t['db_id'] ?? t['id']) == b);
+      expect(entry['license'], TranslationPackStore.bundledPackMeta[b]!.license,
+          reason: '$b license mismatch between downloader and pack store');
     }
   });
 }

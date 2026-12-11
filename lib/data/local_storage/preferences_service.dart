@@ -615,23 +615,43 @@ class PreferencesService {
       _highlightsKey,
       _readingPlanStateKey,
       _readingPlanRestDayKey,
-      'custom_plans', // explicitly referenced in codebase
+      _activePlanIdsKey,
+      'hidden_plan_ids',
+      _customPlanIdsKey,
       _streakCountKey,
       _lastReadDateKey,
+      _appUsageDatesKey,
       _votdViewedDaysKey,
+      _verseVisitsKey,
+      _chapterPositionsKey,
       _searchHistoryKey,
       _searchQueriesKey,
       _lastReadLocKey,
       'user_notes',
       'user_journal_entries',
+      'story_marks',
+      'devotional_favorites',
+      'devotional_read',
+      'bookmarked_dictionary_words',
+      'sotd_day',
+      'sotd_id',
+      'audio_last_book',
+      'audio_last_chapter',
+      'audio_last_position_ms',
+      'audio_sync_anchors',
     ];
     for (final key in keys) {
       await prefs.remove(key);
     }
-    // Sync bookkeeping (lib/sync/): per-account ledgers and last account.
-    for (final key
-        in prefs.getKeys().where((k) => k.startsWith('sync_')).toList()) {
-      await prefs.remove(key);
+    // Dynamic per-plan, daily-cache, and sync bookkeeping keys. Keep
+    // sync_device_id so syncEngineProvider stays consistent with disk.
+    for (final key in prefs.getKeys().toList()) {
+      if (key.startsWith(_customPlansKeyPrefix) ||
+          key.startsWith('${_readingPlanStateKey}_') ||
+          key.startsWith('daily_cache_') ||
+          (key.startsWith('sync_') && key != 'sync_device_id')) {
+        await prefs.remove(key);
+      }
     }
   }
 }

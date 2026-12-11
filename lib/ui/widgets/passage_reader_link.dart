@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
-import '../../data/bible_books.dart';
 import '../../utils/passage.dart';
 import '../screens/study_reader_screen.dart';
 
@@ -19,15 +18,8 @@ PassageTarget? resolvePassageTarget({
   required int chapter,
   int? verse,
 }) {
-  final wanted = bookName.trim().toLowerCase();
-  if (wanted.isEmpty || chapter < 1) return null;
-  String? canonical;
-  for (final name in kBibleBookNames) {
-    if (name.toLowerCase() == wanted) {
-      canonical = name;
-      break;
-    }
-  }
+  if (chapter < 1) return null;
+  final canonical = canonicalBookName(bookName);
   if (canonical == null) return null;
   return (
     bookName: canonical,

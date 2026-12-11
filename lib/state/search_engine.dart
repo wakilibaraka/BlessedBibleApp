@@ -1,4 +1,7 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+import 'dart:isolate';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/bible_model.dart';
 import '../models/commentary_entry.dart';
@@ -660,13 +663,167 @@ List<SearchResult> _searchIsolate(SearchQueryArgs args) {
   return results;
 }
 
+class _WorkerSearchRequest {
+  final String query;
+  final List<PersonalNote> notes;
+  final bool includeOt;
+  final bool includeNt;
+  final bool includeCommentary;
+  final bool includeNotes;
+  final bool exactMatch;
+  final String? filterBook;
+  final bool fuzzyMatch;
+  final SendPort replyTo;
+
+  const _WorkerSearchRequest({
+    required this.query,
+    required this.notes,
+    required this.includeOt,
+    required this.includeNt,
+    required this.includeCommentary,
+    required this.includeNotes,
+    required this.exactMatch,
+    required this.filterBook,
+    required this.fuzzyMatch,
+    required this.replyTo,
+  });
+}
+
+void _searchWorkerEntry(({IndexBuildArgs args, SendPort readyTo}) init) {
+  final indexData = buildIndexIsolate(init.args);
+  final bibleBooks = init.args.bibleBooks;
+  final inbox = ReceivePort();
+  init.readyTo.send(inbox.sendPort);
+  inbox.listen((msg) {
+    if (msg is _WorkerSearchRequest) {
+      try {
+        final results = _searchIsolate(SearchQueryArgs(
+          msg.query,
+          indexData,
+          bibleBooks,
+          null,
+          msg.notes,
+          msg.includeOt,
+          msg.includeNt,
+          msg.includeCommentary,
+          msg.includeNotes,
+          msg.exactMatch,
+          msg.filterBook,
+          msg.fuzzyMatch,
+        ));
+        msg.replyTo.send(results);
+      } catch (_) {
+        msg.replyTo.send(const <SearchResult>[]);
+      }
+    }
+  });
+}
+
+/// Long-lived worker isolate that builds [IndexData] once and keeps it
+/// resident across queries, avoiding per-keystroke 30+ MB isolate copies.
+class SearchWorker {
+  final Isolate? _isolate;
+  final SendPort? _workerPort;
+  final Set<ReceivePort> _pending = {};
+  bool _disposed = false;
+
+  SearchWorker._(this._isolate, this._workerPort);
+
+  factory SearchWorker.empty() => SearchWorker._(null, null);
+
+  static Future<SearchWorker> spawn(IndexBuildArgs args) async {
+    final readyPort = ReceivePort();
+    final exitPort = ReceivePort();
+    final isolate = await Isolate.spawn(
+      _searchWorkerEntry,
+      (args: args, readyTo: readyPort.sendPort),
+      onExit: exitPort.sendPort,
+    );
+    final completer = Completer<SendPort>();
+    final readySub = readyPort.listen((msg) {
+      if (!completer.isCompleted) {
+        completer.complete(msg as SendPort);
+      }
+    });
+    final exitSub = exitPort.listen((_) {
+      if (!completer.isCompleted) {
+        completer.completeError(
+          StateError('SearchWorker isolate exited before handshake'),
+        );
+      }
+    });
+    try {
+      final workerPort = await completer.future;
+      return SearchWorker._(isolate, workerPort);
+    } catch (_) {
+      isolate.kill(priority: Isolate.immediate);
+      rethrow;
+    } finally {
+      await readySub.cancel();
+      await exitSub.cancel();
+      readyPort.close();
+      exitPort.close();
+    }
+  }
+
+  Future<List<SearchResult>> search({
+    required String query,
+    required List<PersonalNote> notes,
+    required bool includeOt,
+    required bool includeNt,
+    required bool includeCommentary,
+    required bool includeNotes,
+    required bool exactMatch,
+    String? filterBook,
+    bool fuzzyMatch = false,
+  }) async {
+    final port = _workerPort;
+    if (_disposed || port == null) return const <SearchResult>[];
+    final reply = ReceivePort();
+    _pending.add(reply);
+    try {
+      port.send(_WorkerSearchRequest(
+        query: query,
+        notes: notes,
+        includeOt: includeOt,
+        includeNt: includeNt,
+        includeCommentary: includeCommentary,
+        includeNotes: includeNotes,
+        exactMatch: exactMatch,
+        filterBook: filterBook,
+        fuzzyMatch: fuzzyMatch,
+        replyTo: reply.sendPort,
+      ));
+      return await reply.first as List<SearchResult>;
+    } finally {
+      _pending.remove(reply);
+      reply.close();
+    }
+  }
+
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    for (final reply in _pending.toList()) {
+      reply.sendPort.send(const <SearchResult>[]);
+    }
+    _pending.clear();
+    _isolate?.kill(priority: Isolate.immediate);
+  }
+}
+
 class SearchEngine {
   final List<BibleBook>? bibleBooks;
-  final Future<IndexData> baseIndexFuture;
+  final Future<IndexData>? baseIndexFuture;
+  final Future<SearchWorker>? workerFuture;
   final List<PersonalNote> notes;
 
-  SearchEngine(
-      {this.bibleBooks, required this.baseIndexFuture, this.notes = const []});
+  SearchEngine({
+    this.bibleBooks,
+    this.baseIndexFuture,
+    this.workerFuture,
+    this.notes = const [],
+  });
 
   Future<List<SearchResult>> search(
     String query, {
@@ -678,15 +835,28 @@ class SearchEngine {
     String? filterBook,
     bool fuzzyMatch = false,
   }) async {
-    final indexData = await baseIndexFuture;
+    if (workerFuture != null) {
+      final worker = await workerFuture!;
+      return worker.search(
+        query: query,
+        notes: notes,
+        includeOt: includeOt,
+        includeNt: includeNt,
+        includeCommentary: includeCommentary,
+        includeNotes: includeNotes,
+        exactMatch: exactMatch,
+        filterBook: filterBook,
+        fuzzyMatch: fuzzyMatch,
+      );
+    }
 
-    return compute(
-      _searchIsolate,
+    final indexData = await baseIndexFuture!;
+    return _searchIsolate(
       SearchQueryArgs(
         query,
         indexData,
         bibleBooks,
-        null, // Don't pass commentary data directly if we can avoid it due to size, but we do need it if we didn't index it. Wait, the base index handles this.
+        null,
         notes,
         includeOt,
         includeNt,
@@ -700,46 +870,66 @@ class SearchEngine {
   }
 }
 
-final baseSearchIndexProvider = FutureProvider<IndexData>((ref) async {
+@visibleForTesting
+final searchWorkerVerseLoaderProvider =
+    Provider<Future<List<Map<String, dynamic>>> Function(String)>(
+  (_) => bibleDbService.getAllVerses,
+);
+
+final searchWorkerProvider = FutureProvider<SearchWorker>((ref) async {
   final bibleState = ref.watch(bibleProvider);
   final activeTranslation = ref.watch(activeTranslationProvider);
-
-  // Don't build the index until Bible data is ready — avoids a pointless heavy
-  // compute() call that would immediately be cancelled and re-triggered.
-  if (bibleState.isLoading || bibleState.books.isEmpty) {
-    return IndexData([], {});
-  }
-
-  // Fetch verses from the database for the current translation
-  final dbVerses = await bibleDbService.getAllVerses(activeTranslation);
-
-  // Commentary is optional — use whatever is already available without blocking
   final commentaryAsync = ref.watch(commentaryProvider);
   final pericopesMap = ref.watch(pericopesProvider);
+  final loadVerses = ref.watch(searchWorkerVerseLoaderProvider);
+
+  // Register cleanup before any await so rebuild/disposal during an async gap
+  // never calls ref.onDispose on an unmounted Ref.
+  var disposed = false;
+  SearchWorker? activeWorker;
+  ref.onDispose(() {
+    disposed = true;
+    activeWorker?.dispose();
+  });
+
+  // Don't build the index until Bible data is ready — avoids a pointless heavy
+  // worker spawn that would immediately be disposed and re-triggered.
+  if (bibleState.isLoading || bibleState.books.isEmpty) {
+    return SearchWorker.empty();
+  }
+
+  final dbVerses = await loadVerses(activeTranslation);
+  if (disposed) return SearchWorker.empty();
+
   final pericopes = pericopesMap.values
       .expand((e) => e)
       .where((p) =>
           p.translationId == null || p.translationId == activeTranslation)
       .toList();
 
-  final args = IndexBuildArgs(
+  final worker = await SearchWorker.spawn(IndexBuildArgs(
     bibleState.books,
     dbVerses,
     commentaryAsync.asData?.value,
     pericopes,
     [], // Notes handled dynamically
-  );
-  return compute(buildIndexIsolate, args);
+  ));
+  if (disposed) {
+    worker.dispose();
+    return SearchWorker.empty();
+  }
+  activeWorker = worker;
+  return worker;
 });
 
 final searchEngineProvider = Provider<SearchEngine>((ref) {
   final bibleState = ref.watch(bibleProvider);
-  final baseIndexFuture = ref.watch(baseSearchIndexProvider.future);
+  final workerFuture = ref.watch(searchWorkerProvider.future);
   final notes = ref.watch(notesProvider);
 
   return SearchEngine(
     bibleBooks: bibleState.books,
-    baseIndexFuture: baseIndexFuture,
+    workerFuture: workerFuture,
     notes: notes,
   );
 });

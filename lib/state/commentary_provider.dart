@@ -13,6 +13,9 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
   Set<String> _cachedVersesWithDevotionals = {};
   Set<String> _cachedVersesWithNotes = {};
   Set<String> _cachedChapters = {};
+  Set<String> _cachedBooksLower = {};
+  Set<String> _cachedChaptersLower = {};
+  Set<String> _cachedVerseKeysLower = {};
 
   @override
   Future<List<CommentaryEntry>> build() async {
@@ -38,31 +41,45 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
       final vDevoSet = <String>{};
       final vNoteSet = <String>{};
       final cSet = <String>{};
+      final bLower = <String>{};
+      final cLower = <String>{};
+      final vLower = <String>{};
 
       for (final e in entries) {
         final b = e.scope.book;
         final c = e.scope.chapter;
         final v = e.scope.verse;
 
-        if (b != null && c != null) {
-          if (e.scope.type == 'chapter') {
-            cSet.add('$b|$c');
-          }
-          if (e.scope.type == 'verse' && v != null) {
-            final key = '$b|$c|$v';
-            if (e.category == StudyContentCategory.devotional) {
-              vDevoSet.add(key);
-            } else if (e.category == StudyContentCategory.studyNote) {
-              vNoteSet.add(key);
-            } else {
-              vCommSet.add(key);
+        if (b != null) {
+          final bl = b.toLowerCase();
+          if (e.scope.type == 'book') {
+            bLower.add(bl);
+          } else if (c != null) {
+            if (e.scope.type == 'chapter') {
+              cSet.add('$b|$c');
+              cLower.add('$bl|$c');
+            } else if (e.scope.type == 'verse') {
+              vLower.add('$bl|$c|$v');
+              if (v != null) {
+                final key = '$b|$c|$v';
+                if (e.category == StudyContentCategory.devotional) {
+                  vDevoSet.add(key);
+                } else if (e.category == StudyContentCategory.studyNote) {
+                  vNoteSet.add(key);
+                } else {
+                  vCommSet.add(key);
+                }
+                verses.add('$b $c:$v');
+              }
             }
-            verses.add('$b $c:$v');
           }
         }
       }
 
       _cachedChapters = cSet;
+      _cachedBooksLower = bLower;
+      _cachedChaptersLower = cLower;
+      _cachedVerseKeysLower = vLower;
       _cachedVersesWithCommentary = vCommSet;
       _cachedVersesWithDevotionals = vDevoSet;
       _cachedVersesWithNotes = vNoteSet;
@@ -154,17 +171,10 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
   }
 
   bool hasCommentary(String book, int chapter, int? verse) {
-    final list = state.value ?? [];
-    return list.any((e) =>
-        (e.scope.type == 'verse' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase() &&
-            e.scope.chapter == chapter &&
-            e.scope.verse == verse) ||
-        (e.scope.type == 'chapter' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase() &&
-            e.scope.chapter == chapter) ||
-        (e.scope.type == 'book' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase()));
+    final bl = book.toLowerCase();
+    return _cachedVerseKeysLower.contains('$bl|$chapter|$verse') ||
+        _cachedChaptersLower.contains('$bl|$chapter') ||
+        _cachedBooksLower.contains(bl);
   }
 
   List<String> get versesWithCommentary => _cachedFormattedVerses;
@@ -210,6 +220,8 @@ final commentaryBookmarksProvider =
 final commentaryForChapterProvider =
     Provider.family<bool, (String, int)>((ref, args) {
   final (book, chapter) = args;
-  final notifier = ref.watch(commentaryProvider.notifier);
+  // Watch the async commentary state so consumers rebuild once loaded.
+  ref.watch(commentaryProvider);
+  final notifier = ref.read(commentaryProvider.notifier);
   return notifier.hasCommentary(book, chapter, null);
 });
