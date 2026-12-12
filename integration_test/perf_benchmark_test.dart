@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:the_blessed_bible/ui/widgets/commentary_view.dart';
+import 'package:the_blessed_bible/ui/screens/bible_stories_screen.dart';
 import 'package:the_blessed_bible/main.dart' as app;
 import 'package:the_blessed_bible/models/share_content.dart';
 import 'package:the_blessed_bible/state/typography_provider.dart';
@@ -99,6 +101,44 @@ void main() {
       await pause();
     }
 
+    if (const bool.fromEnvironment('PERF_SUPPLEMENT')) {
+      binding.reportData!['platform'] =
+          '${Platform.operatingSystem}_supplement';
+      await measure('inline_commentary', () async {
+        showCommentaryBottomSheet(nav.context,
+            book: 'Genesis', chapter: 1, verse: 1);
+        await waitFor(find.byType(DraggableScrollableSheet));
+        await pause();
+        nav.pop();
+        await pause();
+      });
+      for (final screen in <Widget>[
+        const CommentaryHubScreen(book: 'Genesis', chapter: 1),
+        const BibleStoriesScreen(),
+      ]) {
+        final isStories = screen is BibleStoriesScreen;
+        await measure(
+            isStories ? 'story_plate_thumbnails' : 'commentary_scroll',
+            () async {
+          unawaited(nav.push<void>(MaterialPageRoute(builder: (_) => screen)));
+          final list = find.descendant(
+              of: find.byType(screen.runtimeType),
+              matching: find.byType(CustomScrollView));
+          await waitFor(list);
+          await pause();
+          for (var i = 0; i < 3; i++) {
+            await tester.fling(list.first, const Offset(0, -320), 1600);
+            await pause();
+          }
+          nav.pop();
+          await pause();
+        });
+      }
+      if (Platform.isMacOS) {
+        await measure('reader_five_minute_residency', () => pause(300000));
+      }
+      return;
+    }
     await measure('verse_selection', () async {
       await tester.tap(genesis.first);
       await pause();
