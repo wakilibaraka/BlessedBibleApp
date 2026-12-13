@@ -9,6 +9,8 @@ import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/state/nav_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/main_nav_screen.dart';
+import 'package:the_blessed_bible/ui/screens/read_screen.dart';
+import 'package:the_blessed_bible/ui/widgets/animated_background.dart';
 import 'package:the_blessed_bible/ui/widgets/crossed_swords_icon.dart';
 
 void main() {
@@ -40,6 +42,18 @@ void main() {
     await pumpAtTab(tester, 0);
     expect(find.byIcon(Icons.settings), findsOneWidget);
     expect(find.byType(CrossedSwordsIcon), findsNothing);
+  });
+
+  testWidgets('Reader supplies its own background', (tester) async {
+    await pumpAtTab(tester, 1);
+    expect(find.byType(ReadScreen), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is AnimatedBackground && widget.tabIndex == 1,
+        skipOffstage: false,
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('Settings FAB shows crossed swords, not a back arrow',

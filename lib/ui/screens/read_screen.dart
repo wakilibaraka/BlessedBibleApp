@@ -319,14 +319,14 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   Timer? _scrollEndTimer;
 
   Timer? _pageDebounceTimer;
-  VoidCallback? _pendingPageSave;
+  void Function(bool disposing)? _pendingPageSave;
 
-  void _flushPendingReadState() {
+  void _flushPendingReadState({bool disposing = false}) {
     if (_pageDebounceTimer?.isActive ?? false) {
       _pageDebounceTimer?.cancel();
       final fn = _pendingPageSave;
       _pendingPageSave = null;
-      fn?.call();
+      fn?.call(disposing);
     }
     if (_scrollDebounceTimer?.isActive ?? false) {
       _scrollDebounceTimer?.cancel();
@@ -548,7 +548,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
   @override
   void dispose() {
-    _flushPendingReadState();
+    _flushPendingReadState(disposing: true);
     _hintTimer?.cancel();
     _scrollDebounceTimer?.cancel();
     _visitTimer?.cancel();
@@ -1277,9 +1277,22 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                   });
 
                                   _pageDebounceTimer?.cancel();
-                                  _pendingPageSave = () {
-                                    if (!mounted) return;
-                                    final fc = flatChapters[pageIndex];
+                                  final fc = flatChapters[pageIndex];
+                                  final prefs = ref.read(preferencesProvider);
+                                  _pendingPageSave = (disposing) {
+                                    if (disposing) {
+                                      prefs.saveLastReadLocation(
+                                        bookAbbrev: fc.book.abbreviation,
+                                        bookName: fc.book.name,
+                                        chapter: fc.chapter.number,
+                                        verseIndex:
+                                            prefs.getChapterScrollPosition(
+                                                    fc.book.abbreviation,
+                                                    fc.chapter.number) ??
+                                                0,
+                                      );
+                                      return;
+                                    }
                                     final currentLoc =
                                         ref.read(readLocationProvider);
                                     if ((currentLoc.bookAbbrev.toLowerCase() !=
@@ -1302,7 +1315,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                       const Duration(milliseconds: 120), () {
                                     final fn = _pendingPageSave;
                                     _pendingPageSave = null;
-                                    fn?.call();
+                                    fn?.call(false);
                                   });
                                   _clearSelection();
                                 },
@@ -1318,6 +1331,10 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                     _itemPositionsListeners[pageIndex] =
                                         listener;
                                     listener.itemPositions.addListener(() {
+                                      if (!mounted ||
+                                          pageIndex != _currentPageIndex) {
+                                        return;
+                                      }
                                       final positions =
                                           listener.itemPositions.value;
                                       if (positions.isNotEmpty) {
@@ -1355,16 +1372,18 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                               fc.chapter.number;
                                           final currentAbbrev =
                                               fc.book.abbreviation;
+                                          final prefs =
+                                              ref.read(preferencesProvider);
                                           _pendingScrollSave = () {
-                                            if (!mounted) return;
-                                            final prefs =
-                                                ref.read(preferencesProvider);
-                                            prefs.saveLastReadLocation(
-                                              bookAbbrev: currentAbbrev,
-                                              bookName: currentBookName,
-                                              chapter: currentChapter,
-                                              verseIndex: visibleIdx,
-                                            );
+                                            if (pageIndex ==
+                                                _currentPageIndex) {
+                                              prefs.saveLastReadLocation(
+                                                bookAbbrev: currentAbbrev,
+                                                bookName: currentBookName,
+                                                chapter: currentChapter,
+                                                verseIndex: visibleIdx,
+                                              );
+                                            }
                                             prefs.saveChapterScrollPosition(
                                               currentAbbrev,
                                               currentChapter,
@@ -1439,6 +1458,55 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                           secondaryVerseMap[v.number] = v;
                                         }
                                       }
+
+                                      final availableTrans = ref
+                                              .watch(
+                                                  availableTranslationsProvider)
+                                              .value ??
+                                          [];
+                                      final transInfo =
+                                          availableTrans.firstWhere(
+                                              (t) =>
+                                                  t.translationId ==
+                                                  activeTrans,
+                                              orElse: () => availableTrans
+                                                      .isNotEmpty
+                                                  ? availableTrans.first
+                                                  : TranslationInfo(
+                                                      translationId: 'kjv',
+                                                      languageCode: 'en',
+                                                      languageName: 'English',
+                                                      translationName:
+                                                          'King James Version',
+                                                      abbreviation: 'KJV',
+                                                      license: 'Public Domain',
+                                                      isComplete: true,
+                                                    ));
+                                      final isRtl = ['ar', 'he', 'fa', 'ur']
+                                          .contains(transInfo.languageCode);
+
+                                      final chapterDictMap = isReadTabActive
+                                          ? ref.watch(
+                                              chapterUnderlineMapProvider(
+                                              ChapterUnderlineArgs(
+                                                bookNumber: bookNum,
+                                                chapterNumber:
+                                                    fc.chapter.number,
+                                                verses: verses,
+                                                isEnglish:
+                                                    transInfo.languageCode ==
+                                                        'en',
+                                                translationId:
+                                                    transInfo.translationId,
+                                              ),
+                                            ))
+                                          : const <int, Set<int>>{};
+                                      final chapterPericopes = pericopesNotifier
+                                          .getPericopesForChapter(
+                                        fc.book.name,
+                                        fc.chapter.number,
+                                        translationId: activeTrans,
+                                      );
 
                                       return MediaQuery(
                                         data: mqNormalSlop,
@@ -1538,47 +1606,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                               },
                                               child:
                                                   Builder(builder: (context) {
-                                                final availableTrans = ref
-                                                        .watch(
-                                                            availableTranslationsProvider)
-                                                        .value ??
-                                                    [];
-                                                final activeTransId = ref.watch(
-                                                    activeTranslationProvider);
-                                                final transInfo =
-                                                    availableTrans.firstWhere(
-                                                        (t) =>
-                                                            t.translationId ==
-                                                            activeTransId,
-                                                        orElse: () =>
-                                                            availableTrans
-                                                                    .isNotEmpty
-                                                                ? availableTrans
-                                                                    .first
-                                                                : TranslationInfo(
-                                                                    translationId:
-                                                                        'kjv',
-                                                                    languageCode:
-                                                                        'en',
-                                                                    languageName:
-                                                                        'English',
-                                                                    translationName:
-                                                                        'King James Version',
-                                                                    abbreviation:
-                                                                        'KJV',
-                                                                    license:
-                                                                        'Public Domain',
-                                                                    isComplete:
-                                                                        true,
-                                                                  ));
-                                                final isRtl = [
-                                                  'ar',
-                                                  'he',
-                                                  'fa',
-                                                  'ur'
-                                                ].contains(
-                                                    transInfo.languageCode);
-
                                                 return Directionality(
                                                   textDirection: isRtl
                                                       ? TextDirection.rtl
@@ -1635,31 +1662,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                             BuildContext
                                                                 context,
                                                             int index) {
-                                                          final isEnglish =
-                                                              transInfo
-                                                                      .languageCode ==
-                                                                  'en';
-                                                          final chapterDictMap =
-                                                              isReadTabActive
-                                                                  ? ref.watch(
-                                                                      chapterUnderlineMapProvider(
-                                                                          ChapterUnderlineArgs(
-                                                                      bookNumber:
-                                                                          allBooks.indexOf(fc.book) +
-                                                                              1,
-                                                                      chapterNumber: fc
-                                                                          .chapter
-                                                                          .number,
-                                                                      verses:
-                                                                          verses,
-                                                                      isEnglish:
-                                                                          isEnglish,
-                                                                      translationId:
-                                                                          transInfo
-                                                                              .translationId,
-                                                                    )))
-                                                                  : const <int,
-                                                                      Set<int>>{};
                                                           if (index ==
                                                               verses.length) {
                                                             final bool
@@ -1683,18 +1685,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                               selectedVerses
                                                                   .isNotEmpty;
 
-                                                          final activeTransId =
-                                                              ref.watch(
-                                                                  activeTranslationProvider);
-                                                          final chapterPericopes =
-                                                              pericopesNotifier
-                                                                  .getPericopesForChapter(
-                                                                      fc.book
-                                                                          .name,
-                                                                      fc.chapter
-                                                                          .number,
-                                                                      translationId:
-                                                                          activeTransId);
                                                           PericopeEntry?
                                                               pericopeHeading;
                                                           for (final p
