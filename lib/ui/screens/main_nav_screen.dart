@@ -219,6 +219,8 @@ class MainNavScreen extends ConsumerWidget {
               _StaggeredTabStack(
                 index: currentIndex,
                 children: screens.asMap().entries.map((entry) {
+                  // The reader's opaque Scaffold supplies its own background.
+                  if (entry.value is ReadScreen) return entry.value;
                   return Stack(
                     children: [
                       Positioned.fill(
