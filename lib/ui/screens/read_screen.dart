@@ -192,7 +192,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   int _currentPageIndex = 0;
   final Map<int, ItemScrollController> _itemScrollControllers = {};
   final Map<int, ItemPositionsListener> _itemPositionsListeners = {};
-  final Map<String, List<TapGestureRecognizer>> _dictRecognizers = {};
 
   void _showDictionaryPopover(String normalizedWord) {
     final style = ref.read(readSettingsProvider).popupStyle;
@@ -557,12 +556,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
     _isScrolling.dispose();
 
-    for (final list in _dictRecognizers.values) {
-      for (final r in list) {
-        r.dispose();
-      }
-    }
-    _dictRecognizers.clear();
     _pageController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     WakelockPlus.disable(); // Release wakelock
@@ -1173,12 +1166,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
         _hasInitialJumped = true;
         _currentPageIndex = safeTarget;
         if (!_pageController.hasClients) {
-          for (final list in _dictRecognizers.values) {
-            for (final r in list) {
-              r.dispose();
-            }
-          }
-          _dictRecognizers.clear();
           _pageController.dispose();
           _pageController = PageController(initialPage: safeTarget);
         } else {
@@ -1322,14 +1309,14 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                 itemBuilder: (context, pageIndex) {
                                   final fc = flatChapters[pageIndex];
 
-                                  _itemScrollControllers[pageIndex] ??=
-                                      ItemScrollController();
-                                  if (!_itemPositionsListeners
-                                      .containsKey(pageIndex)) {
+                                  final controller =
+                                      _itemScrollControllers.putIfAbsent(
+                                          pageIndex, ItemScrollController.new);
+                                  final positionsListener =
+                                      _itemPositionsListeners
+                                          .putIfAbsent(pageIndex, () {
                                     final listener =
                                         ItemPositionsListener.create();
-                                    _itemPositionsListeners[pageIndex] =
-                                        listener;
                                     listener.itemPositions.addListener(() {
                                       if (!mounted ||
                                           pageIndex != _currentPageIndex) {
@@ -1340,16 +1327,19 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                       if (positions.isNotEmpty) {
                                         final activeTrans =
                                             ref.read(activeTranslationProvider);
-                                        final bookNum =
-                                            allBooks.indexOf(fc.book) + 1;
-                                        final currentVersesAsync = ref
-                                            .read(translationChapterProvider((
-                                          translationId: activeTrans,
-                                          bookNumber: bookNum,
-                                          chapterNumber: fc.chapter.number,
-                                        )));
-                                        final currentVerses =
-                                            currentVersesAsync.value ??
+                                        final currentVerses = activeTrans ==
+                                                'kjv'
+                                            ? fc.chapter.verses
+                                            : ref
+                                                    .read(
+                                                        translationChapterProvider((
+                                                      translationId:
+                                                          activeTrans,
+                                                      bookNumber: fc.bookNumber,
+                                                      chapterNumber:
+                                                          fc.chapter.number,
+                                                    )))
+                                                    .value ??
                                                 fc.chapter.verses;
 
                                         final firstVisible = positions
@@ -1414,10 +1404,15 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                         }
                                       }
                                     });
-                                  }
+                                    return listener;
+                                  });
 
-                                  return Consumer(
-                                    builder: (context, ref, child) {
+                                  return _ReaderChapter(
+                                    onDispose: () {
+                                      _itemScrollControllers.remove(pageIndex);
+                                      _itemPositionsListeners.remove(pageIndex);
+                                    },
+                                    builder: (context, ref) {
                                       final activeTrans =
                                           ref.watch(activeTranslationProvider);
                                       final secondaryTrans = ref
@@ -1425,31 +1420,29 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                       final readingLayout = ref
                                           .watch(readSettingsProvider)
                                           .readingLayout;
-                                      final bookNum =
-                                          allBooks.indexOf(fc.book) + 1;
-                                      final chapterData =
-                                          ref.watch(translationChapterProvider((
-                                        translationId: activeTrans,
-                                        bookNumber: bookNum,
-                                        chapterNumber: fc.chapter.number,
-                                      )));
-
-                                      List<BibleVerse>? secondaryVerses;
-                                      if (secondaryTrans != null &&
-                                          readingLayout !=
-                                              ReadingLayout.single) {
-                                        final secondaryChapterData = ref
+                                      final bookNum = fc.bookNumber;
+                                      List<BibleVerse>? versesFor(
+                                          String translationId) {
+                                        if (translationId == 'kjv') {
+                                          return fc.chapter.verses;
+                                        }
+                                        return ref
                                             .watch(translationChapterProvider((
-                                          translationId: secondaryTrans,
-                                          bookNumber: bookNum,
-                                          chapterNumber: fc.chapter.number,
-                                        )));
-                                        secondaryVerses =
-                                            secondaryChapterData.value;
+                                              translationId: translationId,
+                                              bookNumber: bookNum,
+                                              chapterNumber: fc.chapter.number,
+                                            )))
+                                            .value;
                                       }
 
-                                      final verses = chapterData.value ??
+                                      final verses = versesFor(activeTrans) ??
                                           fc.chapter.verses;
+                                      final secondaryVerses =
+                                          secondaryTrans != null &&
+                                                  readingLayout !=
+                                                      ReadingLayout.single
+                                              ? versesFor(secondaryTrans)
+                                              : null;
 
                                       final secondaryVerseMap =
                                           <int, BibleVerse>{};
@@ -2043,11 +2036,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                               ScrollablePositionedList
                                                                   .builder(
                                                             itemScrollController:
-                                                                _itemScrollControllers[
-                                                                    pageIndex],
+                                                                controller,
                                                             itemPositionsListener:
-                                                                _itemPositionsListeners[
-                                                                    pageIndex],
+                                                                positionsListener,
                                                             initialScrollIndex: (pageIndex ==
                                                                         _currentPageIndex
                                                                     ? _navigatedVerseIndex
@@ -2704,7 +2695,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     int currentIndex = 0;
     int globalTokenIndex = 0;
 
-    final String verseKey = '${bookNumber}_${chapterNumber}_${verse.number}';
     final List<TapGestureRecognizer> localRecognizers = [];
 
     void processChunk(String chunk, TextStyle style) {
@@ -2731,11 +2721,12 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
         if (word.startsWith('[') && word.endsWith(']')) {
           final strongsId = word.substring(1, word.length - 1);
-          final tapGesture = TapGestureRecognizer()
-            ..onTap = () {
-              showStrongsEntrySheet(context, strongsId);
-            };
-          localRecognizers.add(tapGesture);
+          TapGestureRecognizer? tapGesture;
+          if (strongsIndicatorStyle != StrongsIndicatorStyle.chain) {
+            tapGesture = TapGestureRecognizer()
+              ..onTap = () => showStrongsEntrySheet(context, strongsId);
+            localRecognizers.add(tapGesture);
+          }
 
           InlineSpan strongsSpan;
           if (strongsIndicatorStyle == StrongsIndicatorStyle.asterisk) {
@@ -2832,18 +2823,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
       processChunk(text.substring(startIndex + 1, endIndex), redLetterStyle);
       currentIndex = endIndex + 1;
-    }
-
-    if (localRecognizers.isNotEmpty) {
-      final oldRecognizers = _dictRecognizers[verseKey];
-      if (oldRecognizers != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          for (final r in oldRecognizers) {
-            r.dispose();
-          }
-        });
-      }
-      _dictRecognizers[verseKey] = localRecognizers;
     }
 
     final textAlign = () {
@@ -2985,7 +2964,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
     // No wrapper gesture layer here on purpose: the reader's gesture
     // surface is chapter drag + verse tap + verse long-press only.
-    return textWidget;
+    return localRecognizers.isEmpty
+        ? textWidget
+        : _VerseText(recognizers: localRecognizers, child: textWidget);
   }
 
   Widget _buildEndOfChapterBlock(FlatChapter fc, int pageIndex, ThemeData theme,
@@ -3320,6 +3301,58 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       ),
     );
   }
+}
+
+class _ReaderChapter extends ConsumerStatefulWidget {
+  const _ReaderChapter({required this.builder, required this.onDispose});
+
+  final Widget Function(BuildContext, WidgetRef) builder;
+  final VoidCallback onDispose;
+
+  @override
+  ConsumerState<_ReaderChapter> createState() => _ReaderChapterState();
+}
+
+class _ReaderChapterState extends ConsumerState<_ReaderChapter> {
+  @override
+  Widget build(BuildContext context) => widget.builder(context, ref);
+
+  @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
+  }
+}
+
+class _VerseText extends StatefulWidget {
+  const _VerseText({required this.child, required this.recognizers});
+
+  final Widget child;
+  final List<TapGestureRecognizer> recognizers;
+
+  @override
+  State<_VerseText> createState() => _VerseTextState();
+}
+
+class _VerseTextState extends State<_VerseText> {
+  @override
+  void didUpdateWidget(_VerseText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final recognizer in oldWidget.recognizers) {
+      recognizer.dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final recognizer in widget.recognizers) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class VerseActionLogic {

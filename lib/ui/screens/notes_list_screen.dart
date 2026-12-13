@@ -8,6 +8,7 @@ import '../../state/pericopes_provider.dart';
 import '../../state/commentary_provider.dart';
 import '../../state/notes_provider.dart';
 import '../../state/bible_provider.dart';
+import '../../services/bible_database_service.dart';
 import '../../state/translation_provider.dart';
 import '../../data/models/bible_model.dart';
 import '../../data/models/home_data.dart';
@@ -332,35 +333,31 @@ class _NoteEditorFormState extends ConsumerState<_NoteEditorForm> {
               selectedBookAbbrev: books.first.abbreviation,
               selectedChapter: 1,
               onSelectionChanged: (abbrev, name, chapter, verse,
-                  {bool autoClose = true}) {
+                  {bool autoClose = true}) async {
                 if (autoClose) Navigator.pop(ctx);
                 if (verse == null) return;
 
                 final bookNum =
                     books.indexWhere((b) => b.abbreviation == abbrev) + 1;
                 final activeTrans = ref.read(activeTranslationProvider);
-                final versesAsync = ref.read(translationChapterProvider((
-                  translationId: activeTrans,
-                  bookNumber: bookNum,
-                  chapterNumber: chapter,
-                )));
-
-                String verseText = '';
-                if (versesAsync.value != null) {
-                  final target = versesAsync.value!.firstWhere(
-                      (v) => v.number == verse,
-                      orElse: () => BibleVerse(number: verse, text: ''));
-                  verseText = target.text;
+                BibleVerse? target;
+                if (activeTrans != 'kjv') {
+                  try {
+                    target = await bibleDbService.getVerse(
+                        activeTrans, bookNum, chapter, verse);
+                  } catch (_) {
+                    // Fall back to the bundled KJV if the translation cannot load.
+                  }
                 }
-                if (verseText.isEmpty) {
-                  final flatList = ref.read(flatChaptersProvider);
-                  final targetChapter = flatList.firstWhere((fc) =>
-                      fc.book.abbreviation == abbrev &&
-                      fc.chapter.number == chapter);
-                  final target = targetChapter.chapter.verses
-                      .firstWhere((v) => v.number == verse);
-                  verseText = target.text;
-                }
+                if (!mounted) return;
+                final verseText = target != null && target.text.isNotEmpty
+                    ? target.text
+                    : books[bookNum - 1]
+                        .chapters
+                        .firstWhere((c) => c.number == chapter)
+                        .verses
+                        .firstWhere((v) => v.number == verse)
+                        .text;
 
                 final insertedText = '"$verseText" - $name $chapter:$verse ';
                 _insertText(insertedText);

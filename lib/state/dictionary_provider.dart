@@ -72,6 +72,7 @@ class ChapterUnderlineArgs {
           runtimeType == other.runtimeType &&
           bookNumber == other.bookNumber &&
           chapterNumber == other.chapterNumber &&
+          identical(verses, other.verses) &&
           isEnglish == other.isEnglish &&
           translationId == other.translationId;
 
@@ -79,6 +80,7 @@ class ChapterUnderlineArgs {
   int get hashCode =>
       bookNumber.hashCode ^
       chapterNumber.hashCode ^
+      identityHashCode(verses) ^
       isEnglish.hashCode ^
       translationId.hashCode;
 }
@@ -92,8 +94,8 @@ class ChapterUnderlineArgs {
 // - `contested`: theologically disputed or misleading words
 //   (hell, baptism, easter, ghost, lord, ...). Matches classic scopes
 //   exactly as `term` did, so classic behavior is unchanged.
-final chapterUnderlineMapProvider =
-    Provider.family<Map<int, Set<int>>, ChapterUnderlineArgs>((ref, args) {
+final chapterUnderlineMapProvider = Provider.autoDispose
+    .family<Map<int, Set<int>>, ChapterUnderlineArgs>((ref, args) {
   if (!args.isEnglish) return {};
 
   final dictWordsAsync = ref.watch(dictionaryWordsProvider);

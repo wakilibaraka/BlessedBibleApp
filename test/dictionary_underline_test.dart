@@ -76,6 +76,18 @@ void main() {
   // Asset-bundle reads need a binding in plain unit tests.
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('underline data is released when the chapter leaves', () async {
+    final c = await makeContainer();
+    addTearDown(c.dispose);
+    final provider = chapterUnderlineMapProvider(argsFor('kjv'));
+    final subscription = c.listen(provider, (_, __) {});
+    expect(subscription.read(), isNotEmpty);
+
+    subscription.close();
+    await c.pump();
+    expect(c.exists(provider), isFalse);
+  });
+
   test('classic termAndTricky: terms + tricky + contested-as-term', () async {
     final c = await makeContainer();
     addTearDown(c.dispose);
