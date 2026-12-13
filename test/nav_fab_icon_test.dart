@@ -10,6 +10,7 @@ import 'package:the_blessed_bible/state/nav_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/main_nav_screen.dart';
 import 'package:the_blessed_bible/ui/screens/read_screen.dart';
+import 'package:the_blessed_bible/ui/screens/settings_screen.dart';
 import 'package:the_blessed_bible/ui/widgets/animated_background.dart';
 import 'package:the_blessed_bible/ui/widgets/crossed_swords_icon.dart';
 
@@ -54,6 +55,19 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('Warm hidden tabs cannot tick while reading', (tester) async {
+    await pumpAtTab(tester, 1);
+    final settings = find.byType(SettingsScreen, skipOffstage: false);
+    await tester.pump(const Duration(seconds: 2));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    expect(TickerMode.valuesOf(tester.element(settings)).enabled, isFalse);
+    expect(TickerMode.valuesOf(tester.element(find.byType(ReadScreen))).enabled,
+        isTrue);
   });
 
   testWidgets('Settings FAB shows crossed swords, not a back arrow',

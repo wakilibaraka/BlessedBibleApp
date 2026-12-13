@@ -101,7 +101,10 @@ class _StaggeredTabStackState extends State<_StaggeredTabStack> {
       index: widget.index,
       children: [
         for (var i = 0; i < widget.children.length; i++)
-          _built.contains(i) ? widget.children[i] : const SizedBox.shrink(),
+          if (_built.contains(i))
+            TickerMode(enabled: i == widget.index, child: widget.children[i])
+          else
+            const SizedBox.shrink(),
       ],
     );
   }
