@@ -69,12 +69,11 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
-    - assets/bible/bible.db
+    - assets/bible/bible.db.gz
     - assets/packs/
     - assets/data/
     - assets/icon/
     - assets/reading_plans/
-    - assets/reading_plans/source/
     - assets/commentary/
     - assets/devotional/stories/
     - assets/devotional/art/

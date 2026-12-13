@@ -21,7 +21,7 @@ android {
     }
 
     androidResources {
-        noCompress.add("db")
+        noCompress.add("gz")
     }
 
     defaultConfig {
