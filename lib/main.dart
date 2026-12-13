@@ -38,20 +38,17 @@ import 'state/locale_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Keeps the chapter audio alive in the background with lock-screen and
-  // notification controls. Must run before any player is created. Desktop has
-  // no media notification, so the plugin is skipped there instead of throwing.
-  if (!kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS)) {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.baraka.bibleapp.audio',
-      androidNotificationChannelName: 'Bible audio',
-      androidNotificationOngoing: true,
-    );
-  }
   late final SharedPreferences rawPrefs;
   await Future.wait([
+    // Set up background audio before the widget tree can create a player.
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS))
+      JustAudioBackground.init(
+        androidNotificationChannelId: 'com.baraka.bibleapp.audio',
+        androidNotificationChannelName: 'Bible audio',
+        androidNotificationOngoing: true,
+      ),
     if (cloudFeaturesEnabled) _guardStartup('Firebase setup', _startFirebase),
     SharedPreferences.getInstance().then((p) => rawPrefs = p),
   ]);
