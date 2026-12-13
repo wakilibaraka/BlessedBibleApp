@@ -95,9 +95,8 @@ typedef ChapterKey = ({
   int chapterNumber
 });
 
-final translationChapterProvider =
-    FutureProvider.family<List<BibleVerse>, ChapterKey>((ref, key) async {
-  // If kjv, we could technically still use the loaded JSON, but DB is consistent.
+final translationChapterProvider = FutureProvider.autoDispose
+    .family<List<BibleVerse>, ChapterKey>((ref, key) async {
   return bibleDbService.getChapter(
       key.translationId, key.bookNumber, key.chapterNumber);
 });
