@@ -8,6 +8,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:the_blessed_bible/data/curated_plans.dart';
+import 'package:the_blessed_bible/state/reading_plan_provider.dart';
 
 const _bookAliases = {
   'jud': 'Jude',
@@ -199,6 +201,12 @@ void main() {
     for (final id in _assets) {
       expect(assetVerses[id]!.isNotEmpty, isTrue, reason: id);
     }
+  });
+
+  test('kBundledPlanIds matches availablePlans and bundled assets', () {
+    final catalogIds = {for (final p in availablePlans) p.id};
+    expect(kBundledPlanIds, catalogIds);
+    expect(kBundledPlanIds, _assets.toSet());
   });
 
   test('chronological covers the whole canon with nothing missing', () {
