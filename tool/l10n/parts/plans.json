@@ -686,5 +686,49 @@
   "plansListenToday": {"en": "Listen to today's reading", "fr": "Écouter la lecture du jour", "it": "Ascolta la lettura di oggi", "ro": "Ascultă lectura de azi", "sw": "Sikiliza somo la leo", "tl": "Pakinggan ang pagbasa ngayon",
     "es": "Escuchar la lectura de hoy",
     "pt": "Ouvir a leitura de hoje"
+  },
+  "plansCreateCustom": {"en": "Create custom plan", "fr": "Créer un plan personnalisé", "it": "Crea un piano personalizzato", "ro": "Creează un plan personalizat", "sw": "Unda mpango maalum", "tl": "Gumawa ng sariling plano",
+    "es": "Crear plan personalizado",
+    "pt": "Criar plano personalizado"
+  },
+  "plansMakePrimary": {"en": "Make primary", "fr": "Définir comme principal", "it": "Imposta come principale", "ro": "Setează ca principal", "sw": "Weka kuwa wa kwanza", "tl": "Gawing pangunahin",
+    "es": "Hacer principal",
+    "pt": "Definir como principal"
+  },
+  "plansFilterWholeBible": {"en": "Whole Bible", "fr": "Toute la Bible", "it": "Tutta la Bibbia", "ro": "Toată Biblia", "sw": "Biblia Yote", "tl": "Buong Biblia",
+    "es": "Toda la Biblia",
+    "pt": "Toda a Bíblia"
+  },
+  "plansFilterGospelsNt": {"en": "Gospels & NT", "fr": "Évangiles et NT", "it": "Vangeli e NT", "ro": "Evanghelii și NT", "sw": "Injili na Agano Jipya", "tl": "Mga Ebanghelyo at NT",
+    "es": "Evangelios y NT",
+    "pt": "Evangelhos e NT"
+  },
+  "plansFilterWisdom": {"en": "Wisdom", "fr": "Sagesse", "it": "Sapienza", "ro": "Înțelepciune", "sw": "Hekima", "tl": "Karunungan",
+    "es": "Sabiduría",
+    "pt": "Sabedoria"
+  },
+  "plansFilterTopical": {"en": "Topical", "fr": "Thématique", "it": "Tematico", "ro": "Tematic", "sw": "Kimaudhui", "tl": "Ayonsa Paksa",
+    "es": "Temático",
+    "pt": "Temático"
+  },
+  "plansScopeWholeBible": {"en": "Whole Bible", "fr": "Toute la Bible", "it": "Tutta la Bibbia", "ro": "Toată Biblia", "sw": "Biblia Yote", "tl": "Buong Biblia",
+    "es": "Toda la Biblia",
+    "pt": "Toda a Bíblia"
+  },
+  "plansScopeNewTestament": {"en": "New Testament", "fr": "Nouveau Testament", "it": "Nuovo Testamento", "ro": "Noul Testament", "sw": "Agano Jipya", "tl": "Bagong Tipan",
+    "es": "Nuevo Testamento",
+    "pt": "Novo Testamento"
+  },
+  "plansScopeGospels": {"en": "Gospels", "fr": "Évangiles", "it": "Vangeli", "ro": "Evanghelii", "sw": "Injili", "tl": "Mga Ebanghelyo",
+    "es": "Evangelios",
+    "pt": "Evangelhos"
+  },
+  "plansScopePsalmsProverbs": {"en": "Psalms & Proverbs", "fr": "Psaumes et Proverbes", "it": "Salmi e Proverbi", "ro": "Psalmi și Proverbe", "sw": "Zaburi na Mithali", "tl": "Mga Awit at Kawikaan",
+    "es": "Salmos y Proverbios",
+    "pt": "Salmos e Provérbios"
+  },
+  "plansRestFiveDayWeek": {"en": "Sat & Sun (5/wk)", "fr": "Sam & Dim (5/sem)", "it": "Sab & Dom (5/sett)", "ro": "Sâm & Dum (5/săpt)", "sw": "Jmosi & Jpili (5/wk)", "tl": "Sab & Lin (5/linggo)",
+    "es": "Sáb y Dom (5/sem)",
+    "pt": "Sáb e Dom (5/sem)"
   }
 }

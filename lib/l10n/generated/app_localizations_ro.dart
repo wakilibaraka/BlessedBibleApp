@@ -1479,6 +1479,39 @@ class AppLocalizationsRo extends AppLocalizations {
   String get plansListenToday => 'Ascultă lectura de azi';
 
   @override
+  String get plansCreateCustom => 'Creează un plan personalizat';
+
+  @override
+  String get plansMakePrimary => 'Setează ca principal';
+
+  @override
+  String get plansFilterWholeBible => 'Toată Biblia';
+
+  @override
+  String get plansFilterGospelsNt => 'Evanghelii și NT';
+
+  @override
+  String get plansFilterWisdom => 'Înțelepciune';
+
+  @override
+  String get plansFilterTopical => 'Tematic';
+
+  @override
+  String get plansScopeWholeBible => 'Toată Biblia';
+
+  @override
+  String get plansScopeNewTestament => 'Noul Testament';
+
+  @override
+  String get plansScopeGospels => 'Evanghelii';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Psalmi și Proverbe';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sâm & Dum (5/săpt)';
+
+  @override
   String get presentOpen => 'Proiectează';
 
   @override

@@ -1463,6 +1463,39 @@ class AppLocalizationsTl extends AppLocalizations {
   String get plansListenToday => 'Pakinggan ang pagbasa ngayon';
 
   @override
+  String get plansCreateCustom => 'Gumawa ng sariling plano';
+
+  @override
+  String get plansMakePrimary => 'Gawing pangunahin';
+
+  @override
+  String get plansFilterWholeBible => 'Buong Biblia';
+
+  @override
+  String get plansFilterGospelsNt => 'Mga Ebanghelyo at NT';
+
+  @override
+  String get plansFilterWisdom => 'Karunungan';
+
+  @override
+  String get plansFilterTopical => 'Ayonsa Paksa';
+
+  @override
+  String get plansScopeWholeBible => 'Buong Biblia';
+
+  @override
+  String get plansScopeNewTestament => 'Bagong Tipan';
+
+  @override
+  String get plansScopeGospels => 'Mga Ebanghelyo';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Mga Awit at Kawikaan';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sab & Lin (5/linggo)';
+
+  @override
   String get presentOpen => 'Ipakita';
 
   @override

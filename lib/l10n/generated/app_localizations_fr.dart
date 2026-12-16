@@ -1463,6 +1463,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plansListenToday => 'Écouter la lecture du jour';
 
   @override
+  String get plansCreateCustom => 'Créer un plan personnalisé';
+
+  @override
+  String get plansMakePrimary => 'Définir comme principal';
+
+  @override
+  String get plansFilterWholeBible => 'Toute la Bible';
+
+  @override
+  String get plansFilterGospelsNt => 'Évangiles et NT';
+
+  @override
+  String get plansFilterWisdom => 'Sagesse';
+
+  @override
+  String get plansFilterTopical => 'Thématique';
+
+  @override
+  String get plansScopeWholeBible => 'Toute la Bible';
+
+  @override
+  String get plansScopeNewTestament => 'Nouveau Testament';
+
+  @override
+  String get plansScopeGospels => 'Évangiles';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Psaumes et Proverbes';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sam & Dim (5/sem)';
+
+  @override
   String get presentOpen => 'Projeter';
 
   @override

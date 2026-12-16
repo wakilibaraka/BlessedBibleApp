@@ -1449,6 +1449,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plansListenToday => 'Listen to today\'s reading';
 
   @override
+  String get plansCreateCustom => 'Create custom plan';
+
+  @override
+  String get plansMakePrimary => 'Make primary';
+
+  @override
+  String get plansFilterWholeBible => 'Whole Bible';
+
+  @override
+  String get plansFilterGospelsNt => 'Gospels & NT';
+
+  @override
+  String get plansFilterWisdom => 'Wisdom';
+
+  @override
+  String get plansFilterTopical => 'Topical';
+
+  @override
+  String get plansScopeWholeBible => 'Whole Bible';
+
+  @override
+  String get plansScopeNewTestament => 'New Testament';
+
+  @override
+  String get plansScopeGospels => 'Gospels';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Psalms & Proverbs';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sat & Sun (5/wk)';
+
+  @override
   String get presentOpen => 'Present';
 
   @override

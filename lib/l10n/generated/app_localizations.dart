@@ -2330,6 +2330,72 @@ abstract class AppLocalizations {
   /// **'Listen to today\'s reading'**
   String get plansListenToday;
 
+  /// No description provided for @plansCreateCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Create custom plan'**
+  String get plansCreateCustom;
+
+  /// No description provided for @plansMakePrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Make primary'**
+  String get plansMakePrimary;
+
+  /// No description provided for @plansFilterWholeBible.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Bible'**
+  String get plansFilterWholeBible;
+
+  /// No description provided for @plansFilterGospelsNt.
+  ///
+  /// In en, this message translates to:
+  /// **'Gospels & NT'**
+  String get plansFilterGospelsNt;
+
+  /// No description provided for @plansFilterWisdom.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisdom'**
+  String get plansFilterWisdom;
+
+  /// No description provided for @plansFilterTopical.
+  ///
+  /// In en, this message translates to:
+  /// **'Topical'**
+  String get plansFilterTopical;
+
+  /// No description provided for @plansScopeWholeBible.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Bible'**
+  String get plansScopeWholeBible;
+
+  /// No description provided for @plansScopeNewTestament.
+  ///
+  /// In en, this message translates to:
+  /// **'New Testament'**
+  String get plansScopeNewTestament;
+
+  /// No description provided for @plansScopeGospels.
+  ///
+  /// In en, this message translates to:
+  /// **'Gospels'**
+  String get plansScopeGospels;
+
+  /// No description provided for @plansScopePsalmsProverbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Psalms & Proverbs'**
+  String get plansScopePsalmsProverbs;
+
+  /// No description provided for @plansRestFiveDayWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat & Sun (5/wk)'**
+  String get plansRestFiveDayWeek;
+
   /// No description provided for @presentOpen.
   ///
   /// In en, this message translates to:

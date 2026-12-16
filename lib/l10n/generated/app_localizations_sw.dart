@@ -1455,6 +1455,39 @@ class AppLocalizationsSw extends AppLocalizations {
   String get plansListenToday => 'Sikiliza somo la leo';
 
   @override
+  String get plansCreateCustom => 'Unda mpango maalum';
+
+  @override
+  String get plansMakePrimary => 'Weka kuwa wa kwanza';
+
+  @override
+  String get plansFilterWholeBible => 'Biblia Yote';
+
+  @override
+  String get plansFilterGospelsNt => 'Injili na Agano Jipya';
+
+  @override
+  String get plansFilterWisdom => 'Hekima';
+
+  @override
+  String get plansFilterTopical => 'Kimaudhui';
+
+  @override
+  String get plansScopeWholeBible => 'Biblia Yote';
+
+  @override
+  String get plansScopeNewTestament => 'Agano Jipya';
+
+  @override
+  String get plansScopeGospels => 'Injili';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Zaburi na Mithali';
+
+  @override
+  String get plansRestFiveDayWeek => 'Jmosi & Jpili (5/wk)';
+
+  @override
   String get presentOpen => 'Wasilisha';
 
   @override
