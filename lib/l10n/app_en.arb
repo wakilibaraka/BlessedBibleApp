@@ -848,6 +848,28 @@
       }
     }
   },
+  "plansShiftScheduleToToday": "Shift schedule to today",
+  "plansChangePlanLength": "Change plan length…",
+  "plansChangePlanLengthTitle": "Change plan length",
+  "plansChangePlanLengthHelp": "Re-balance remaining passages across a new day count. Completed readings stay intact.",
+  "plansPlanLengthUpdated": "{days, plural, =1{Plan adjusted to 1 day — progress preserved.} other{Plan adjusted to {days} days — progress preserved.}}",
+  "@plansPlanLengthUpdated": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plansPreviousWeek": "Previous week",
+  "plansNextWeek": "Next week",
+  "plansEstMinutes": "~{minutes} min",
+  "@plansEstMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "presentOpen": "Present",
   "presentUnavailable": "This passage is not available offline.",
   "presentKeysHint": "← → verse    B black    R reference    F full screen    + − size    esc back",

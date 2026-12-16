@@ -1417,6 +1417,41 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String get plansShiftScheduleToToday => 'Sogeza ratiba hadi leo';
+
+  @override
+  String get plansChangePlanLength => 'Badilisha urefu wa mpango…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Badilisha urefu wa mpango';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Panga upya vifungu vilivyobaki kwa idadi mpya ya siku. Masomo yaliyokamilika yanabaki salama.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Mpango umebadilishwa kuwa siku $days — maendeleo yamehifadhiwa.',
+      one: 'Mpango umebadilishwa kuwa siku 1 — maendeleo yamehifadhiwa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Wiki iliyopita';
+
+  @override
+  String get plansNextWeek => 'Wiki ijayo';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~dakika $minutes';
+  }
+
+  @override
   String get presentOpen => 'Wasilisha';
 
   @override

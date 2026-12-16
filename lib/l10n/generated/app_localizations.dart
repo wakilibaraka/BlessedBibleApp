@@ -2276,6 +2276,54 @@ abstract class AppLocalizations {
   /// **'Read {date}'**
   String plansReadOn(String date);
 
+  /// No description provided for @plansShiftScheduleToToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift schedule to today'**
+  String get plansShiftScheduleToToday;
+
+  /// No description provided for @plansChangePlanLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Change plan length…'**
+  String get plansChangePlanLength;
+
+  /// No description provided for @plansChangePlanLengthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change plan length'**
+  String get plansChangePlanLengthTitle;
+
+  /// No description provided for @plansChangePlanLengthHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-balance remaining passages across a new day count. Completed readings stay intact.'**
+  String get plansChangePlanLengthHelp;
+
+  /// No description provided for @plansPlanLengthUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Plan adjusted to 1 day — progress preserved.} other{Plan adjusted to {days} days — progress preserved.}}'**
+  String plansPlanLengthUpdated(int days);
+
+  /// No description provided for @plansPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get plansPreviousWeek;
+
+  /// No description provided for @plansNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get plansNextWeek;
+
+  /// No description provided for @plansEstMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min'**
+  String plansEstMinutes(int minutes);
+
   /// No description provided for @presentOpen.
   ///
   /// In en, this message translates to:

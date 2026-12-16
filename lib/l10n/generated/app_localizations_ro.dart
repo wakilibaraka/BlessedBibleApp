@@ -1440,6 +1440,42 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get plansShiftScheduleToToday => 'Mută programul la azi';
+
+  @override
+  String get plansChangePlanLength => 'Schimbă durata planului…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Schimbă durata planului';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Reechilibrează pasajele rămase pe un nou număr de zile. Lecturile finalizate rămân intacte.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Plan ajustat la $days de zile — progres păstrat.',
+      few: 'Plan ajustat la $days zile — progres păstrat.',
+      one: 'Plan ajustat la 1 zi — progres păstrat.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Săptămâna anterioară';
+
+  @override
+  String get plansNextWeek => 'Săptămâna următoare';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
   String get presentOpen => 'Proiectează';
 
   @override

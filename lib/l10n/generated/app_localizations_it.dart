@@ -1421,6 +1421,41 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get plansShiftScheduleToToday => 'Sposta il programma a oggi';
+
+  @override
+  String get plansChangePlanLength => 'Cambia durata del piano…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Cambia durata del piano';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Ribilancia i brani rimanenti su un nuovo numero di giorni. Le letture completate restano intatte.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Piano adattato a $days giorni — progressi conservati.',
+      one: 'Piano adattato a 1 giorno — progressi conservati.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Settimana precedente';
+
+  @override
+  String get plansNextWeek => 'Settimana successiva';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
   String get presentOpen => 'Proietta';
 
   @override
