@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/local_storage/preferences_service.dart';
 import '../../l10n/l10n.dart';
-
+import '../../services/word_count_service.dart';
+import '../../state/read_settings_provider.dart';
 import '../../state/reading_plan_provider.dart'
     show
         readingPlanProvider,
@@ -145,30 +147,22 @@ class _ReadingPlanDetailV2ScreenState
     }
   }
 
-  /// Shifts the start date forward by [behind] reading days so missed
-  /// days become future days (completed days are untouched).
-  Future<void> _rebase(int behind) async {
-    final plan = ref.read(readingPlanProvider(widget.planId));
-    final start = plan.planStartedOn;
-    if (start == null) return;
-    var shifted = _dateOnly(start);
-    var moved = 0;
-    var guard = 0;
-    while (moved < behind && guard < behind + 370) {
-      guard++;
-      // Calendar day, so a DST change cannot shift the new start date.
-      shifted = DateTime(shifted.year, shifted.month, shifted.day + 1);
-      if (!plan.isRestWeekday(appWeekday(shifted))) moved++;
-    }
-    ref.read(readingPlanProvider(widget.planId).notifier).setStartDate(shifted);
+  /// Shifts the start date forward so oldest unread lands on today
+  /// (completed days and streaks stay intact).
+  void _shiftToToday() {
+    final cleared = ref
+        .read(readingPlanProvider(widget.planId).notifier)
+        .shiftScheduleToToday();
     if (!mounted) return;
     unawaited(HapticFeedback.mediumImpact());
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(context.l10n.plansRebasedSnack(behind)),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (cleared > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.plansRebasedSnack(cleared)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _markAllPrevious(ReadingPlanState plan, int current) {
@@ -290,7 +284,7 @@ class _ReadingPlanDetailV2ScreenState
                         behind: plan.missedDays.length,
                         oldest: target.day,
                         onMarkAll: () => _markAllPrevious(plan, current),
-                        onShift: () => _rebase(plan.missedDays.length),
+                        onShift: _shiftToToday,
                       ),
                   ],
                 )
@@ -299,6 +293,12 @@ class _ReadingPlanDetailV2ScreenState
                       languageCode:
                           Localizations.localeOf(context).languageCode),
                   passages: plan.planData.first.passages.length,
+                  estimatedMinutes: estimateDayReadingMinutes(
+                    plan.planData.first,
+                    wpm: ref.watch(
+                        readSettingsProvider.select((s) => s.readingWpm)),
+                    wordCountService: ref.watch(wordCountServiceProvider),
+                  ),
                   start: start,
                   onStart: () => _start(start),
                   onChangeDate: () => _pickPendingStart(start),
@@ -537,12 +537,39 @@ class _ReadingPlanDetailV2ScreenState
     );
   }
 
+  Future<void> _showAdjustPaceDialog(int currentDays) async {
+    final newDays = await showDialog<int>(
+      context: context,
+      builder: (_) => _AdjustPaceDialog(currentDays: currentDays),
+    );
+    if (newDays == null || !mounted) return;
+    final err = await ref
+        .read(readingPlanProvider(widget.planId).notifier)
+        .adjustPace(newDays);
+    if (!mounted) return;
+    final actualDays = (ref
+            .read(preferencesProvider)
+            .getCustomPlan(widget.planId)?['days'] as int?) ??
+        newDays;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? context.l10n.plansPlanLengthUpdated(actualDays)),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   /// Settings sheet: pace and reminder (moved off the page), then start
   /// date, rest days, about and restart. Watches the plan so toggles
   /// update in place.
   void _showPlanSettings(bool started) {
     final notifier = ref.read(readingPlanProvider(widget.planId).notifier);
     final meta = _metadata();
+    final customPlan =
+        ref.read(preferencesProvider).getCustomPlan(widget.planId);
+    final hasTracks = customPlan != null &&
+        customPlan['tracks'] is List &&
+        (customPlan['tracks'] as List).isNotEmpty;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -682,6 +709,17 @@ class _ReadingPlanDetailV2ScreenState
                           if (picked != null) notifier.setRestDays(picked);
                         },
                       ),
+                      if (hasTracks)
+                        ListTile(
+                          leading: const Icon(Icons.tune_rounded),
+                          title: Text(context.l10n.plansChangePlanLength),
+                          subtitle:
+                              Text(context.l10n.plansDays(p.planData.length)),
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            unawaited(_showAdjustPaceDialog(p.planData.length));
+                          },
+                        ),
                     ],
                     if (meta?.attribution != null)
                       ListTile(
@@ -807,12 +845,14 @@ class _PlanHeader extends StatelessWidget {
 class _BeginPanel extends StatelessWidget {
   final String dayLabel;
   final int passages;
+  final int? estimatedMinutes;
   final DateTime start;
   final VoidCallback onStart;
   final VoidCallback onChangeDate;
   const _BeginPanel({
     required this.dayLabel,
     required this.passages,
+    this.estimatedMinutes,
     required this.start,
     required this.onStart,
     required this.onChangeDate,
@@ -828,6 +868,10 @@ class _BeginPanel extends StatelessWidget {
     final day = DateTime(start.year, start.month, start.day);
     final later = day.isAfter(today);
     final dateText = DateFormat.MMMEd(locale).format(day);
+    final metaParts = <String>[
+      if (estimatedMinutes != null) l10n.plansEstMinutes(estimatedMinutes!),
+      if (passages > 1) l10n.planFlowPassages(passages),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -843,10 +887,10 @@ class _BeginPanel extends StatelessWidget {
             height: 1.3,
           ),
         ),
-        if (passages > 1) ...[
+        if (metaParts.isNotEmpty) ...[
           const SizedBox(height: 2),
           Text(
-            l10n.planFlowPassages(passages),
+            metaParts.join(' · '),
             style: theme.textTheme.labelSmall?.copyWith(
               color: context.palette.textMuted,
             ),
@@ -924,17 +968,20 @@ class _CatchUpActions extends StatelessWidget {
               color: context.palette.textMuted,
             ),
           ),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 4,
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              FilledButton(
+                onPressed: onShift,
+                style: planTonalStyle(context),
+                child: Text(context.l10n.plansShiftScheduleToToday),
+              ),
               TextButton(
                 onPressed: onMarkAll,
                 child: Text(context.l10n.plansMarkAllPrevious,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-              ),
-              TextButton(
-                onPressed: onShift,
-                child: Text(context.l10n.plansRebaseDays(behind),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
@@ -1081,6 +1128,100 @@ class _DayRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AdjustPaceDialog extends StatefulWidget {
+  final int currentDays;
+  const _AdjustPaceDialog({required this.currentDays});
+
+  @override
+  State<_AdjustPaceDialog> createState() => _AdjustPaceDialogState();
+}
+
+class _AdjustPaceDialogState extends State<_AdjustPaceDialog> {
+  late final TextEditingController _controller;
+  late int _selectedDays;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDays = widget.currentDays.clamp(1, 730);
+    _controller = TextEditingController(text: '${widget.currentDays}');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isValid = _selectedDays >= 1 &&
+        _selectedDays <= 730 &&
+        _selectedDays != widget.currentDays;
+    return AlertDialog(
+      title: Text(context.l10n.plansChangePlanLengthTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.l10n.plansChangePlanLengthHelp,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: context.palette.textMuted,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                suffixText: context.l10n.plansDaysSuffix,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+              ),
+              onChanged: (v) {
+                final parsed = int.tryParse(v.trim());
+                setState(() => _selectedDays = parsed ?? 0);
+              },
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final preset in const [30, 60, 90, 180, 365])
+                  ChoiceChip(
+                    label: Text('$preset'),
+                    selected: _selectedDays == preset,
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedDays = preset;
+                        _controller.text = '$preset';
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed:
+              isValid ? () => Navigator.of(context).pop(_selectedDays) : null,
+          child: Text(context.l10n.commonSave),
+        ),
+      ],
     );
   }
 }

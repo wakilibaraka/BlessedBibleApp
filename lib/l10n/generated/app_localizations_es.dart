@@ -630,106 +630,106 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onboardingNotNow => 'Not now';
 
   @override
-  String get planFlowEmptyTitle => 'Read the Bible with a plan';
+  String get planFlowEmptyTitle => 'Lee la Biblia con un plan';
 
   @override
-  String get planFlowEmptyBody => 'A few chapters a day, at your own pace.';
+  String get planFlowEmptyBody => 'Unos pocos capítulos al día, a tu ritmo.';
 
   @override
-  String get planFlowPickPlan => 'Pick a plan';
+  String get planFlowPickPlan => 'Elegir un plan';
 
   @override
-  String get planFlowAllPlans => 'All plans';
+  String get planFlowAllPlans => 'Todos los planes';
 
   @override
   String planFlowYourPlans(int count) {
-    return 'Your plans · $count active';
+    return 'Tus planes · $count activos';
   }
 
   @override
   String planFlowTodayDay(int day) {
-    return 'Today · Day $day';
+    return 'Hoy · Día $day';
   }
 
   @override
   String planFlowCatchUpDay(int day) {
-    return 'Catch up · Day $day';
+    return 'Ponte al día · Día $day';
   }
 
   @override
-  String get planFlowDoneToday => 'Done for today ✓';
+  String get planFlowDoneToday => 'Completado por hoy ✓';
 
   @override
   String planFlowNextDay(int day) {
-    return 'Next · Day $day';
+    return 'Siguiente · Día $day';
   }
 
   @override
-  String get planFlowReadToday => 'Read today';
+  String get planFlowReadToday => 'Leer hoy';
 
   @override
   String planFlowReadDay(int day) {
-    return 'Read day $day';
+    return 'Leer día $day';
   }
 
   @override
-  String get planFlowReadAhead => 'Read ahead';
+  String get planFlowReadAhead => 'Leer por adelantado';
 
   @override
-  String get planFlowPlanComplete => 'Plan complete';
+  String get planFlowPlanComplete => 'Plan completado';
 
   @override
-  String get planFlowPlanCompleteBody => 'You\'ve read every day of this plan.';
+  String get planFlowPlanCompleteBody => 'Has leído cada día de este plan.';
 
   @override
-  String get planFlowStartAndRead => 'Start & read day 1';
+  String get planFlowStartAndRead => 'Comenzar y leer el día 1';
 
   @override
   String planFlowStartOn(String date) {
-    return 'Start on $date';
+    return 'Comenzar el $date';
   }
 
   @override
-  String get planFlowStartsToday => 'Starts today';
+  String get planFlowStartsToday => 'Comienza hoy';
 
   @override
   String planFlowStartsOn(String date) {
-    return 'Starts $date';
+    return 'Comienza $date';
   }
 
   @override
-  String get planFlowChangeDate => 'Change date';
+  String get planFlowChangeDate => 'Cambiar fecha';
 
   @override
   String planFlowShowEarlier(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Show $count earlier days',
-      one: 'Show 1 earlier day',
+      other: 'Mostrar $count días anteriores',
+      one: 'Mostrar 1 día anterior',
     );
     return '$_temp0';
   }
 
   @override
-  String get planFlowPace => 'Pace';
+  String get planFlowPace => 'Ritmo';
 
   @override
   String planFlowFinishDay(int day) {
-    return 'Finish day $day';
+    return 'Completar día $day';
   }
 
   @override
-  String get planFlowMarkDayComplete => 'Mark day complete';
+  String get planFlowMarkDayComplete => 'Marcar día como completado';
 
   @override
   String planFlowUpNext(String label) {
-    return 'Up next: $label';
+    return 'Siguiente: $label';
   }
 
   @override
   String planFlowReaderSubtitle(int day, String plan) {
-    return 'Day $day · $plan';
+    return 'Día $day · $plan';
   }
 
   @override
@@ -737,14 +737,14 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count passages',
-      one: '1 passage',
+      other: '$count pasajes',
+      one: '1 pasaje',
     );
     return '$_temp0';
   }
 
   @override
-  String get planFlowMyPlans => 'My Plans';
+  String get planFlowMyPlans => 'Mis planes';
 
   @override
   String get plansContinueReading => 'Continue reading';
@@ -1413,6 +1413,77 @@ class AppLocalizationsEs extends AppLocalizations {
   String plansReadOn(String date) {
     return 'Leído el $date';
   }
+
+  @override
+  String get plansShiftScheduleToToday => 'Mover el calendario a hoy';
+
+  @override
+  String get plansChangePlanLength => 'Cambiar duración del plan…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Cambiar duración del plan';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Reequilibra los pasajes restantes en un nuevo número de días. Las lecturas completadas se conservan.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Plan ajustado a $days días — progreso conservado.',
+      one: 'Plan ajustado a 1 día — progreso conservado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Semana anterior';
+
+  @override
+  String get plansNextWeek => 'Semana siguiente';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String get plansListenToday => 'Escuchar la lectura de hoy';
+
+  @override
+  String get plansCreateCustom => 'Crear plan personalizado';
+
+  @override
+  String get plansMakePrimary => 'Hacer principal';
+
+  @override
+  String get plansFilterWholeBible => 'Toda la Biblia';
+
+  @override
+  String get plansFilterGospelsNt => 'Evangelios y NT';
+
+  @override
+  String get plansFilterWisdom => 'Sabiduría';
+
+  @override
+  String get plansFilterTopical => 'Temático';
+
+  @override
+  String get plansScopeWholeBible => 'Toda la Biblia';
+
+  @override
+  String get plansScopeNewTestament => 'Nuevo Testamento';
+
+  @override
+  String get plansScopeGospels => 'Evangelios';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Salmos y Proverbios';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sáb y Dom (5/sem)';
 
   @override
   String get presentOpen => 'Proyectar';

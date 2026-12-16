@@ -1421,6 +1421,77 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get plansShiftScheduleToToday => 'Sposta il programma a oggi';
+
+  @override
+  String get plansChangePlanLength => 'Cambia durata del piano…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Cambia durata del piano';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Ribilancia i brani rimanenti su un nuovo numero di giorni. Le letture completate restano intatte.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Piano adattato a $days giorni — progressi conservati.',
+      one: 'Piano adattato a 1 giorno — progressi conservati.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Settimana precedente';
+
+  @override
+  String get plansNextWeek => 'Settimana successiva';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String get plansListenToday => 'Ascolta la lettura di oggi';
+
+  @override
+  String get plansCreateCustom => 'Crea un piano personalizzato';
+
+  @override
+  String get plansMakePrimary => 'Imposta come principale';
+
+  @override
+  String get plansFilterWholeBible => 'Tutta la Bibbia';
+
+  @override
+  String get plansFilterGospelsNt => 'Vangeli e NT';
+
+  @override
+  String get plansFilterWisdom => 'Sapienza';
+
+  @override
+  String get plansFilterTopical => 'Tematico';
+
+  @override
+  String get plansScopeWholeBible => 'Tutta la Bibbia';
+
+  @override
+  String get plansScopeNewTestament => 'Nuovo Testamento';
+
+  @override
+  String get plansScopeGospels => 'Vangeli';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Salmi e Proverbi';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sab & Dom (5/sett)';
+
+  @override
   String get presentOpen => 'Proietta';
 
   @override

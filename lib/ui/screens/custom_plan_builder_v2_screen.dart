@@ -15,8 +15,9 @@ import '../../state/bible_provider.dart';
 import '../../state/read_settings_provider.dart';
 import '../../state/theme_provider.dart';
 import '../../state/reading_plan_provider.dart'
-    show readingPlanProvider, activePlanIdsProvider;
+    show readingPlanProvider, activePlanIdsProvider, planSyncRevisionProvider;
 import '../../data/local_storage/preferences_service.dart';
+import '../../data/localized_book_names.dart';
 import '../widgets/shared_app_bar.dart';
 import '../widgets/state_views.dart';
 import '../widgets/study_v2_widgets.dart';
@@ -114,7 +115,7 @@ class _CustomPlanBuilderV2ScreenState
   double _days = 60;
 
   DateTime _startDate = DateTime.now();
-  int? _restDay = 7; // app weekday: 1=Sun..7=Sat, null = none
+  Set<int> _restDays = {7}; // app weekday: 1=Sun..7=Sat, empty = none
   bool _reminder = false;
   TimeOfDay _reminderTime = const TimeOfDay(hour: 7, minute: 30);
 
@@ -398,12 +399,13 @@ class _CustomPlanBuilderV2ScreenState
       ref
           .read(preferencesProvider)
           .saveCustomPlan(finalPlan.id, finalPlan.toJson());
+      ref.read(planSyncRevisionProvider.notifier).bump();
       ref.read(activePlanIdsProvider.notifier).addPlan(finalPlan.id);
       // Start inline with the chosen date/rest — no post-start hunt.
       ref.read(readingPlanProvider(finalPlan.id).notifier).startPlan(
             planId: finalPlan.id,
             paceMode: 'scheduled',
-            restDay: _restDay,
+            restDays: _restDays,
             startDate: _startDate,
           );
       if (_reminder) {
@@ -424,6 +426,33 @@ class _CustomPlanBuilderV2ScreenState
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  void _applyScopePreset(String startName, String endName) {
+    final allBooks = ref.read(bibleProvider).books;
+    BibleBook? find(String name) {
+      for (final b in allBooks) {
+        if (b.name.toLowerCase() == name.toLowerCase()) return b;
+      }
+      return null;
+    }
+
+    final start = find(startName);
+    final end = find(endName);
+    if (start == null || end == null) return;
+    setState(() {
+      _titleTouched = false;
+      _drafts
+        ..clear()
+        ..add(_TrackDraftV2()
+          ..startBook = start
+          ..startChapter = 1
+          ..startVerse = 1
+          ..endBook = end
+          ..endChapter = end.chapters.last.number
+          ..endVerse = end.chapters.last.verses.length);
+    });
+    _schedulePreview();
   }
 
   /// Removes a track and offers Undo, since the range picks are fiddly
@@ -479,321 +508,390 @@ class _CustomPlanBuilderV2ScreenState
                         _initGenerator();
                       },
                     )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
-                      children: [
-                        Text(context.l10n.plansPlanName,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            )),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _titleController,
-                          decoration: InputDecoration(
-                            hintText: context.l10n.plansPlanNameHint,
-                            filled: true,
-                            fillColor: theme.colorScheme.surface,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(Radii.lg),
-                              borderSide: BorderSide(color: theme.dividerColor),
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 800),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+                          children: [
+                            Text(context.l10n.plansPlanName,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                )),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _titleController,
+                              decoration: InputDecoration(
+                                hintText: context.l10n.plansPlanNameHint,
+                                filled: true,
+                                fillColor: theme.colorScheme.surface,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(Radii.lg),
+                                  borderSide:
+                                      BorderSide(color: theme.dividerColor),
+                                ),
+                              ),
+                              onChanged: (_) {
+                                _titleTouched = true;
+                                _schedulePreview();
+                              },
                             ),
-                          ),
-                          onChanged: (_) {
-                            _titleTouched = true;
-                            _schedulePreview();
-                          },
-                        ),
-                        V2SectionLabel(context.l10n.plansReadingTracks),
-                        for (var i = 0; i < _drafts.length; i++)
-                          _TrackCard(
-                            draft: _drafts[i],
-                            onStart: () => _pickStart(i),
-                            onEnd: () => _pickEnd(i),
-                            onRemove: _drafts.length > 1
-                                ? () => _removeTrack(i)
-                                : null,
-                          ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: () => setState(() {
-                            _drafts.add(_TrackDraftV2());
-                            _schedulePreview();
-                          }),
-                          icon: const Icon(Icons.add_rounded),
-                          label: Text(context.l10n.plansAddTrack),
-                        ),
-                        if (_overlaps())
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.error
-                                    .withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(Radii.lg),
-                                border: Border.all(
+                            V2SectionLabel(context.l10n.plansReadingTracks),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                ActionChip(
+                                  label:
+                                      Text(context.l10n.plansScopeWholeBible),
+                                  onPressed: () => _applyScopePreset(
+                                      'Genesis', 'Revelation'),
+                                ),
+                                ActionChip(
+                                  label:
+                                      Text(context.l10n.plansScopeNewTestament),
+                                  onPressed: () => _applyScopePreset(
+                                      'Matthew', 'Revelation'),
+                                ),
+                                ActionChip(
+                                  label: Text(context.l10n.plansScopeGospels),
+                                  onPressed: () =>
+                                      _applyScopePreset('Matthew', 'John'),
+                                ),
+                                ActionChip(
+                                  label: Text(
+                                      context.l10n.plansScopePsalmsProverbs),
+                                  onPressed: () =>
+                                      _applyScopePreset('Psalms', 'Proverbs'),
+                                ),
+                              ],
+                            ),
+                            for (var i = 0; i < _drafts.length; i++)
+                              _TrackCard(
+                                draft: _drafts[i],
+                                onStart: () => _pickStart(i),
+                                onEnd: () => _pickEnd(i),
+                                onRemove: _drafts.length > 1
+                                    ? () => _removeTrack(i)
+                                    : null,
+                              ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => setState(() {
+                                _drafts.add(_TrackDraftV2());
+                                _schedulePreview();
+                              }),
+                              icon: const Icon(Icons.add_rounded),
+                              label: Text(context.l10n.plansAddTrack),
+                            ),
+                            if (_overlaps())
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
                                     color: theme.colorScheme.error
-                                        .withValues(alpha: 0.4)),
+                                        .withValues(alpha: 0.08),
+                                    borderRadius:
+                                        BorderRadius.circular(Radii.lg),
+                                    border: Border.all(
+                                        color: theme.colorScheme.error
+                                            .withValues(alpha: 0.4)),
+                                  ),
+                                  child: Text(
+                                    '⚠ ${context.l10n.plansTracksOverlap}',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
                               ),
-                              child: Text(
-                                '⚠ ${context.l10n.plansTracksOverlap}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                          ),
-                        V2SectionLabel(context.l10n.plansDuration),
-                        V2Card(
-                          child: Column(
-                            children: [
-                              Row(
+                            V2SectionLabel(context.l10n.plansDuration),
+                            V2Card(
+                              child: Column(
                                 children: [
-                                  Expanded(
-                                    child: Slider(
-                                      value: _days,
-                                      min: 1,
-                                      max: 730,
-                                      divisions: 730,
-                                      label:
-                                          context.l10n.plansDays(_days.toInt()),
-                                      onChanged: (v) {
-                                        setState(() {
-                                          _days = v;
-                                          _daysController.text =
-                                              v.toInt().toString();
-                                        });
-                                        _schedulePreview();
-                                      },
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: 76,
-                                    child: TextField(
-                                      controller: _daysController,
-                                      keyboardType: TextInputType.number,
-                                      decoration: InputDecoration(
-                                        suffixText:
-                                            context.l10n.plansDaysSuffix,
-                                        border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(Radii.md),
-                                        ),
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                                horizontal: 10, vertical: 10),
-                                      ),
-                                      onChanged: (v) {
-                                        final n = int.tryParse(v) ?? 0;
-                                        if (n >= 1 && n <= 730) {
-                                          setState(() => _days = n.toDouble());
-                                          _schedulePreview();
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Wrap(
-                                spacing: 8,
-                                children: [30, 60, 90, 180, 365]
-                                    .map((d) => ChoiceChip(
-                                          label: Text('$d'),
-                                          selected: _days.toInt() == d,
-                                          onSelected: (_) {
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Slider(
+                                          value: _days,
+                                          min: 1,
+                                          max: 730,
+                                          divisions: 730,
+                                          label: context.l10n
+                                              .plansDays(_days.toInt()),
+                                          onChanged: (v) {
                                             setState(() {
-                                              _days = d.toDouble();
-                                              _daysController.text = '$d';
+                                              _days = v;
+                                              _daysController.text =
+                                                  v.toInt().toString();
                                             });
                                             _schedulePreview();
                                           },
-                                        ))
-                                    .toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        V2SectionLabel(context.l10n.plansStartRestReminder),
-                        V2Card(
-                          child: Column(
-                            children: [
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading:
-                                    const Icon(Icons.calendar_month_rounded),
-                                title: Text(context.l10n.plansStartDate),
-                                subtitle: Text(DateFormat.yMMMEd(
-                                  Localizations.localeOf(context).toString(),
-                                ).format(_startDate)),
-                                trailing:
-                                    const Icon(Icons.chevron_right_rounded),
-                                onTap: () async {
-                                  final picked = await showDatePicker(
-                                    context: context,
-                                    initialDate: _startDate,
-                                    firstDate: DateTime.now()
-                                        .subtract(const Duration(days: 30)),
-                                    lastDate: DateTime.now()
-                                        .add(const Duration(days: 365)),
-                                  );
-                                  if (picked != null) {
-                                    setState(() => _startDate = picked);
-                                  }
-                                },
-                              ),
-                              const Divider(height: 1),
-                              Padding(
-                                // Chips add 6dp of hit padding each side.
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 4),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                        child: Text(
-                                            context.l10n.plansRestDaysNeutral)),
-                                    _RestChip(
-                                        label: context.l10n.plansNone,
-                                        selected: _restDay == null,
-                                        onTap: () =>
-                                            setState(() => _restDay = null)),
-                                    const SizedBox(width: 6),
-                                    _RestChip(
-                                        label: _weekdayShort(
-                                            context, DateTime(2024, 1, 6)),
-                                        selected: _restDay == 7,
-                                        onTap: () =>
-                                            setState(() => _restDay = 7)),
-                                    const SizedBox(width: 6),
-                                    _RestChip(
-                                        label: _weekdayShort(
-                                            context, DateTime(2024, 1, 7)),
-                                        selected: _restDay == 1,
-                                        onTap: () =>
-                                            setState(() => _restDay = 1)),
-                                  ],
-                                ),
-                              ),
-                              const Divider(height: 1),
-                              SwitchListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(context.l10n.plansDailyReminder),
-                                subtitle: Text(_reminder
-                                    ? context.l10n.plansReminderAt(
-                                        _reminderTime.format(context))
-                                    : context.l10n.plansOff),
-                                value: _reminder,
-                                onChanged: (v) async {
-                                  if (v) {
-                                    final picked = await showTimePicker(
-                                      context: context,
-                                      initialTime: _reminderTime,
-                                    );
-                                    if (picked == null) return;
-                                    setState(() {
-                                      _reminder = true;
-                                      _reminderTime = picked;
-                                    });
-                                  } else {
-                                    setState(() => _reminder = false);
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        V2SectionLabel(context.l10n.plansLivePreview),
-                        V2Card(
-                          featured: true,
-                          child: _preview == null
-                              ? Text(
-                                  context.l10n.plansPreviewEmpty,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
-                                )
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    V2Eyebrow(context.l10n.plansWordBalanced),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      context.l10n.plansPreviewSummary(
-                                          _preview!.days,
-                                          _preview!.schedule.length),
-                                      style:
-                                          theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w800,
+                                        ),
                                       ),
-                                    ),
-                                    if (_preview!.wasClamped &&
-                                        _preview!.clampReason != null) ...[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        '⚠ ${context.l10n.plansClampedNotice(_preview!.days)}',
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.error,
+                                      SizedBox(
+                                        width: 76,
+                                        child: TextField(
+                                          controller: _daysController,
+                                          keyboardType: TextInputType.number,
+                                          decoration: InputDecoration(
+                                            suffixText:
+                                                context.l10n.plansDaysSuffix,
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      Radii.md),
+                                            ),
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 10),
+                                          ),
+                                          onChanged: (v) {
+                                            final n = int.tryParse(v) ?? 0;
+                                            if (n >= 1 && n <= 730) {
+                                              setState(
+                                                  () => _days = n.toDouble());
+                                              _schedulePreview();
+                                            }
+                                          },
                                         ),
                                       ),
                                     ],
-                                    const SizedBox(height: 6),
-                                    for (var i = 0;
-                                        i <
-                                            _preview!.schedule.length
-                                                .clamp(0, 3);
-                                        i++)
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            vertical: 3),
-                                        child: Text(
-                                          context.l10n.plansPreviewDay(
-                                              _preview!.schedule[i].dayNumber,
-                                              _preview!.schedule[i].portions
-                                                  .map((p) =>
-                                                      '${p.book} ${p.startChapter}')
-                                                  .join(' · ')),
-                                          style: theme.textTheme.bodySmall,
-                                        ),
-                                      ),
-                                    if (_preview!.schedule.length > 3)
-                                      Text(
-                                        '⋯ ${context.l10n.plansMoreBalancedDays(_preview!.schedule.length - 3)}',
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.6),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: (_preview == null ||
-                                    _titleController.text.trim().isEmpty ||
-                                    _isSaving)
-                                ? null
-                                : _save,
-                            child: Text(_isSaving
-                                ? context.l10n.plansSaving
-                                : context.l10n.plansGenerateAndSave),
-                          ),
-                        ),
-                        if (_preview == null ||
-                            _titleController.text.trim().isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              context.l10n.plansNameAndTrackHint,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.55),
+                                  ),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [30, 60, 90, 180, 365]
+                                        .map((d) => ChoiceChip(
+                                              label: Text('$d'),
+                                              selected: _days.toInt() == d,
+                                              onSelected: (_) {
+                                                setState(() {
+                                                  _days = d.toDouble();
+                                                  _daysController.text = '$d';
+                                                });
+                                                _schedulePreview();
+                                              },
+                                            ))
+                                        .toList(),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                      ],
+                            V2SectionLabel(context.l10n.plansStartRestReminder),
+                            V2Card(
+                              child: Column(
+                                children: [
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const Icon(
+                                        Icons.calendar_month_rounded),
+                                    title: Text(context.l10n.plansStartDate),
+                                    subtitle: Text(DateFormat.yMMMEd(
+                                      Localizations.localeOf(context)
+                                          .toString(),
+                                    ).format(_startDate)),
+                                    trailing:
+                                        const Icon(Icons.chevron_right_rounded),
+                                    onTap: () async {
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate: _startDate,
+                                        firstDate: DateTime.now()
+                                            .subtract(const Duration(days: 30)),
+                                        lastDate: DateTime.now()
+                                            .add(const Duration(days: 365)),
+                                      );
+                                      if (picked != null) {
+                                        setState(() => _startDate = picked);
+                                      }
+                                    },
+                                  ),
+                                  const Divider(height: 1),
+                                  Padding(
+                                    // Chips add 6dp of hit padding each side.
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 6),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(context.l10n.plansRestDaysNeutral),
+                                        const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: [
+                                            _RestChip(
+                                              label: context.l10n.plansNone,
+                                              selected: _restDays.isEmpty,
+                                              onTap: () => setState(
+                                                  () => _restDays = {}),
+                                            ),
+                                            _RestChip(
+                                              label: _weekdayShort(context,
+                                                  DateTime(2024, 1, 6)),
+                                              selected: _restDays.length == 1 &&
+                                                  _restDays.contains(7),
+                                              onTap: () => setState(
+                                                  () => _restDays = {7}),
+                                            ),
+                                            _RestChip(
+                                              label: _weekdayShort(context,
+                                                  DateTime(2024, 1, 7)),
+                                              selected: _restDays.length == 1 &&
+                                                  _restDays.contains(1),
+                                              onTap: () => setState(
+                                                  () => _restDays = {1}),
+                                            ),
+                                            _RestChip(
+                                              label: context
+                                                  .l10n.plansRestFiveDayWeek,
+                                              selected: _restDays.length == 2 &&
+                                                  _restDays.contains(1) &&
+                                                  _restDays.contains(7),
+                                              onTap: () => setState(
+                                                  () => _restDays = {1, 7}),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Divider(height: 1),
+                                  SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title:
+                                        Text(context.l10n.plansDailyReminder),
+                                    subtitle: Text(_reminder
+                                        ? context.l10n.plansReminderAt(
+                                            _reminderTime.format(context))
+                                        : context.l10n.plansOff),
+                                    value: _reminder,
+                                    onChanged: (v) async {
+                                      if (v) {
+                                        final picked = await showTimePicker(
+                                          context: context,
+                                          initialTime: _reminderTime,
+                                        );
+                                        if (picked == null) return;
+                                        setState(() {
+                                          _reminder = true;
+                                          _reminderTime = picked;
+                                        });
+                                      } else {
+                                        setState(() => _reminder = false);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                            V2SectionLabel(context.l10n.plansLivePreview),
+                            V2Card(
+                              featured: true,
+                              child: _preview == null
+                                  ? Text(
+                                      context.l10n.plansPreviewEmpty,
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.6),
+                                      ),
+                                    )
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        V2Eyebrow(
+                                            context.l10n.plansWordBalanced),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          context.l10n.plansPreviewSummary(
+                                              _preview!.days,
+                                              _preview!.schedule.length),
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        if (_preview!.wasClamped &&
+                                            _preview!.clampReason != null) ...[
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            '⚠ ${context.l10n.plansClampedNotice(_preview!.days)}',
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: theme.colorScheme.error,
+                                            ),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 6),
+                                        for (var i = 0;
+                                            i <
+                                                _preview!.schedule.length
+                                                    .clamp(0, 3);
+                                            i++)
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 3),
+                                            child: Text(
+                                              context.l10n.plansPreviewDay(
+                                                  _preview!
+                                                      .schedule[i].dayNumber,
+                                                  _preview!.schedule[i].portions
+                                                      .map((p) => localizedReference(
+                                                          '${p.book} ${p.startChapter}',
+                                                          Localizations
+                                                                  .localeOf(
+                                                                      context)
+                                                              .languageCode))
+                                                      .join(' · ')),
+                                              style: theme.textTheme.bodySmall,
+                                            ),
+                                          ),
+                                        if (_preview!.schedule.length > 3)
+                                          Text(
+                                            '⋯ ${context.l10n.plansMoreBalancedDays(_preview!.schedule.length - 3)}',
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.6),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: (_preview == null ||
+                                        _titleController.text.trim().isEmpty ||
+                                        _isSaving)
+                                    ? null
+                                    : _save,
+                                child: Text(_isSaving
+                                    ? context.l10n.plansSaving
+                                    : context.l10n.plansGenerateAndSave),
+                              ),
+                            ),
+                            if (_preview == null ||
+                                _titleController.text.trim().isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  context.l10n.plansNameAndTrackHint,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.55),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
         ),
       ),
@@ -819,13 +917,14 @@ class _TrackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     String fmt(BibleBook? b, int c, int v, bool end) {
       if (b == null) {
         return end
             ? context.l10n.plansEndEllipsis
             : context.l10n.plansStartEllipsis;
       }
-      return '${b.name} $c:$v';
+      return localizedReference('${b.name} $c:$v', lang);
     }
 
     return Container(

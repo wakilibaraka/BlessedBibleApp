@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/curated_plans.dart';
 import '../services/notification_service.dart';
 import '../data/local_storage/preferences_service.dart';
 import 'locale_provider.dart';
@@ -278,7 +279,10 @@ class ReadingPlanState {
     return out;
   }
 
-  int? get todayReadingDay {
+  int? get todayReadingDay => readingDayOn(DateTime.now());
+
+  /// Scheduled (or flexible) reading day on [now].
+  int? readingDayOn(DateTime now) {
     if (planData.isEmpty || planStartedOn == null) return 1;
     if (isComplete) return null;
 
@@ -288,7 +292,6 @@ class ReadingPlanState {
       // Mode A: scheduled
       final s = DateTime.utc(
           planStartedOn!.year, planStartedOn!.month, planStartedOn!.day);
-      final now = DateTime.now();
       final t = DateTime.utc(now.year, now.month, now.day);
 
       if (t.isBefore(s)) return 1;
@@ -307,7 +310,10 @@ class ReadingPlanState {
     }
   }
 
-  Set<int> get missedDays {
+  Set<int> get missedDays => missedDaysOn(DateTime.now());
+
+  /// Reading days strictly before [readingDayOn(now)] that are still incomplete.
+  Set<int> missedDaysOn(DateTime now) {
     if (paceMode == 'flexible' ||
         planData.isEmpty ||
         planStartedOn == null ||
@@ -315,7 +321,7 @@ class ReadingPlanState {
       return {};
     }
 
-    final today = todayReadingDay;
+    final today = readingDayOn(now);
     if (today == null) return {};
 
     final Set<int> missed = {};
@@ -431,18 +437,31 @@ class ReadingPlanState {
   bool get isPlanComplete => isComplete;
 }
 
-const Set<String> kBundledPlanIds = {
-  'chronological_1yr',
-  'mccheyne_1yr',
-  'horner_10_chapters',
-  'esv_through_the_bible',
-  'esv_everyday_in_word',
-  'esv_gospels_and_epistles',
-  'esv_psalms_and_wisdom',
-  'esv_pentateuch_and_history',
-  'esv_chronicles_and_prophets',
-  'heartlight_ot_nt',
-};
+/// Computes the start date on which [targetDay] falls on [today], skipping rest weekdays.
+DateTime computeShiftedStartDate({
+  required int targetDay,
+  required DateTime today,
+  required bool Function(int appWeekday) isRestWeekday,
+}) {
+  final t = ReadingPlanState.dateOnly(today);
+  final hasReadingWeekday =
+      [for (var d = 1; d <= 7; d++) d].any((w) => !isRestWeekday(w));
+  if (targetDay <= 1 || !hasReadingWeekday) {
+    return t;
+  }
+  var count = 0;
+  var cur = t;
+  for (var guard = 0; guard < targetDay * 8 + 14; guard++) {
+    if (!isRestWeekday(appWeekday(cur))) {
+      count++;
+      if (count == targetDay) return cur;
+    }
+    cur = DateTime(cur.year, cur.month, cur.day - 1);
+  }
+  return cur;
+}
+
+final Set<String> kBundledPlanIds = {for (final p in availablePlans) p.id};
 
 class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
   /// The planId this notifier instance is keyed for (injected via factory).
@@ -599,12 +618,18 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
                 .toList();
           }
 
-          // Restore paceMode and restDay saved inside the plan definition
-          if (customPlan.containsKey('paceMode')) {
-            paceMode = customPlan['paceMode'] as String;
-          }
-          if (customPlan.containsKey('restDay')) {
-            restDay = customPlan['restDay'] as int?;
+          // Only inherit definition defaults before user state exists in prefsState.
+          if (prefsState == null) {
+            if (customPlan.containsKey('paceMode')) {
+              paceMode = customPlan['paceMode'] as String;
+            }
+            if (customPlan.containsKey('restDay')) {
+              restDay = customPlan['restDay'] as int?;
+            }
+            if (customPlan['restDays'] is List) {
+              restDays =
+                  (customPlan['restDays'] as List).whereType<int>().toSet();
+            }
           }
         } else {
           // Custom plan not found, fallback to chronological
@@ -674,11 +699,7 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
   /// asset; tiny). Loaded once, lazily — only plans actually opened pay.
   static CanonIndex? _canonCache;
 
-  static Future<CanonIndex> _canonIndex() async {
-    final hit = _canonCache;
-    if (hit != null) return hit;
-    final jsonString =
-        await rootBundle.loadString('assets/data/word_counts.json');
+  static CanonIndex _parseCanonJson(String jsonString) {
     final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
     final canon = <String, Map<int, List<int>>>{};
     decoded.forEach((book, chapters) {
@@ -692,6 +713,15 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
       });
       canon[book] = chMap;
     });
+    return canon;
+  }
+
+  static Future<CanonIndex> _canonIndex() async {
+    final hit = _canonCache;
+    if (hit != null) return hit;
+    final jsonString =
+        await rootBundle.loadString('assets/data/word_counts.json');
+    final canon = await compute(_parseCanonJson, jsonString);
     return _canonCache = canon;
   }
 
@@ -747,10 +777,12 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
       'reminderTimeHour': s.reminderTimeHour,
       'reminderTimeMinute': s.reminderTimeMinute,
     });
+    ref.read(planSyncRevisionProvider.notifier).bump();
   }
 
   void deletePlanProgress() {
     ref.read(preferencesProvider).deleteReadingPlanState(_planId);
+    ref.read(planSyncRevisionProvider.notifier).bump();
     ref.invalidateSelf();
   }
 
@@ -758,17 +790,40 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
       {String? planId,
       String paceMode = 'scheduled',
       int? restDay,
+      Set<int>? restDays,
       DateTime? startDate,
       List<PlanDayData>? customPlanData}) {
+    final useRestSet = restDays != null && restDays.isNotEmpty;
+    var parsedCustomData = customPlanData;
+    Map<int, List<String>>? nextDayAtoms;
+    if (parsedCustomData != null) {
+      final canon = _canonCache;
+      if (canon != null) {
+        parsedCustomData = [
+          for (final day in parsedCustomData)
+            PlanDayData(
+              day: day.day,
+              week: day.week,
+              title: day.title,
+              passages: [
+                for (final p in day.passages) _parsePassage(p, canon),
+              ],
+            ),
+        ];
+      }
+      nextDayAtoms = _dayAtomsFromParsed(parsedCustomData);
+    }
     final next = state.copyWith(
       planId: planId ?? _planId,
       planStartedOn: startDate ?? DateTime.now(),
       paceMode: paceMode,
       // Normalize through the -1 sentinel so an explicit null rest day
       // actually clears a previously stored one (see setRestDayOrNone).
-      restDay: restDay ?? -1,
+      restDay: useRestSet ? -1 : (restDay ?? -1),
+      restDays: useRestSet ? restDays : const {},
       completedReadings: {},
-      planData: customPlanData,
+      planData: parsedCustomData,
+      dayAtoms: nextDayAtoms,
       completedAtomIds: {},
       completedOn: {},
     );
@@ -889,6 +944,29 @@ class ReadingPlanNotifier extends Notifier<ReadingPlanState> {
     final next = state.copyWith(planStartedOn: startDate);
     state = next;
     _saveToPrefs(next);
+  }
+
+  /// Shifts [planStartedOn] so [oldestUnread] lands on [now] (or today),
+  /// clearing missed days without modifying completion history or streaks.
+  /// Returns the number of missed days cleared.
+  int shiftScheduleToToday({DateTime? now}) {
+    if (state.planStartedOn == null ||
+        state.planData.isEmpty ||
+        state.isComplete ||
+        state.paceMode == 'flexible') {
+      return 0;
+    }
+    final today = ReadingPlanState.dateOnly(now ?? DateTime.now());
+    final missedBefore = state.missedDaysOn(today).length;
+    if (missedBefore == 0) return 0;
+
+    final newStart = computeShiftedStartDate(
+      targetDay: state.oldestUnread,
+      today: today,
+      isRestWeekday: state.isRestWeekday,
+    );
+    setStartDate(newStart);
+    return missedBefore;
   }
 
   void restartPlan() {
@@ -1126,3 +1204,15 @@ class ActivePlanContextNotifier extends Notifier<int?> {
 final activePlanContextProvider =
     NotifierProvider<ActivePlanContextNotifier, int?>(
         ActivePlanContextNotifier.new);
+
+/// Monotonic revision bumped whenever plan definitions or progress persist,
+/// so sync and lazy Library cards stay reactive without loading every JSON asset.
+class PlanSyncRevisionNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void bump() => state++;
+}
+
+final planSyncRevisionProvider =
+    NotifierProvider<PlanSyncRevisionNotifier, int>(
+        PlanSyncRevisionNotifier.new);

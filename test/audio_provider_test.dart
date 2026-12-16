@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:the_blessed_bible/services/audio_bible_service.dart';
 import 'package:the_blessed_bible/services/audio_cache_service.dart';
 import 'package:the_blessed_bible/services/audio_verse_timing.dart';
 import 'package:the_blessed_bible/state/audio_bible_provider.dart';
@@ -183,4 +185,151 @@ void main() {
     final stored = await cache.fileFor('genesis:1');
     expect(await stored.length(), body.length);
   });
+
+  group('plan passage audio queue', () {
+    test(
+        'openQueue advances across books, stops at end, and openChapter clears queue',
+        () async {
+      final player = _FakeAudioPlayer();
+      final container = ProviderContainer(overrides: [
+        audioBibleProvider.overrideWith(
+          () => _TestAudioNotifier(
+            player: player,
+            cache: cache,
+          ),
+        ),
+      ]);
+      addTearDown(container.dispose);
+
+      final notifier = container.read(audioBibleProvider.notifier);
+      await notifier.openQueue(const [
+        AudioChapterRef('Genesis', 1),
+        AudioChapterRef('Genesis', 1), // adjacent repeat deduplicated
+        AudioChapterRef('Matthew', 1),
+        AudioChapterRef('Song of Songs', 1),
+      ]);
+
+      var s = container.read(audioBibleProvider);
+      expect(s.hasQueue, isTrue);
+      expect(s.queue, const [
+        AudioChapterRef('Genesis', 1),
+        AudioChapterRef('Matthew', 1),
+        AudioChapterRef('Song of Solomon', 1),
+      ]);
+      expect(s.queueIndex, 0);
+      expect(s.book, 'Genesis');
+      expect(s.chapter, 1);
+
+      // Simulate completion of Genesis 1 -> advances to Matthew 1.
+      player.emitState(PlayerState(true, ProcessingState.completed));
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      s = container.read(audioBibleProvider);
+      expect(s.queueIndex, 1);
+      expect(s.book, 'Matthew');
+      expect(s.chapter, 1);
+
+      // Manual next/previous stay inside the queue.
+      await notifier.nextChapter();
+      s = container.read(audioBibleProvider);
+      expect(s.queueIndex, 2);
+      expect(s.book, 'Song of Solomon');
+      expect(s.chapter, 1);
+
+      await notifier.previousChapter();
+      s = container.read(audioBibleProvider);
+      expect(s.queueIndex, 1);
+      expect(s.book, 'Matthew');
+
+      // Completion at final queued chapter stops playback instead of advancing canonically.
+      await notifier.nextChapter();
+      player.emitState(PlayerState(true, ProcessingState.completed));
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      s = container.read(audioBibleProvider);
+      expect(s.queueIndex, 2);
+      expect(s.playing, isFalse);
+
+      // Regular openChapter clears any active plan queue.
+      await notifier.openChapter('John', 3);
+      s = container.read(audioBibleProvider);
+      expect(s.hasQueue, isFalse);
+      expect(s.queue, isEmpty);
+      expect(s.queueIndex, isNull);
+      expect(s.book, 'John');
+      expect(s.chapter, 3);
+    });
+  });
+}
+
+class _TestAudioNotifier extends AudioBibleNotifier {
+  _TestAudioNotifier({
+    required this.player,
+    required AudioCacheService cache,
+  }) : super(
+          cacheOverride: cache,
+          verseLoader: (_, __) async => _verses,
+        );
+
+  final _FakeAudioPlayer player;
+
+  @override
+  AudioPlayer createAudioPlayer() => player;
+}
+
+class _FakeAudioPlayer extends Fake implements AudioPlayer {
+  final StreamController<PlayerState> _state =
+      StreamController<PlayerState>.broadcast();
+  final StreamController<Duration> _position =
+      StreamController<Duration>.broadcast();
+  final StreamController<Duration?> _duration =
+      StreamController<Duration?>.broadcast();
+
+  void emitState(PlayerState s) => _state.add(s);
+
+  @override
+  Stream<PlayerState> get playerStateStream => _state.stream;
+
+  @override
+  Stream<Duration> get positionStream => _position.stream;
+
+  @override
+  Stream<Duration?> get durationStream => _duration.stream;
+
+  @override
+  Future<Duration?> setAudioSource(
+    AudioSource audioSource, {
+    bool preload = true,
+    int? initialIndex,
+    Duration? initialPosition,
+  }) async {
+    _duration.add(const Duration(minutes: 2));
+    return const Duration(minutes: 2);
+  }
+
+  @override
+  Future<void> play() async {
+    _state.add(PlayerState(true, ProcessingState.ready));
+  }
+
+  @override
+  Future<void> pause() async {
+    _state.add(PlayerState(false, ProcessingState.ready));
+  }
+
+  @override
+  Future<void> stop() async {
+    _state.add(PlayerState(false, ProcessingState.idle));
+  }
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async {}
+
+  @override
+  Future<void> setSpeed(double speed) async {}
+
+  @override
+  Future<void> dispose() async {
+    await _state.close();
+    await _position.close();
+    await _duration.close();
+  }
 }

@@ -1425,6 +1425,77 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
+  String get plansShiftScheduleToToday => 'Ilipat ang iskedyul sa ngayon';
+
+  @override
+  String get plansChangePlanLength => 'Palitan ang haba ng plano…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Palitan ang haba ng plano';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Ibalanse muli ang natitirang babasahin sa bagong bilang ng araw. Mananatili ang mga natapos na pagbasa.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Naiakma ang plano sa $days araw — napanatili ang progreso.',
+      one: 'Naiakma ang plano sa 1 araw — napanatili ang progreso.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Nakaraang linggo';
+
+  @override
+  String get plansNextWeek => 'Susunod na linggo';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String get plansListenToday => 'Pakinggan ang pagbasa ngayon';
+
+  @override
+  String get plansCreateCustom => 'Gumawa ng sariling plano';
+
+  @override
+  String get plansMakePrimary => 'Gawing pangunahin';
+
+  @override
+  String get plansFilterWholeBible => 'Buong Biblia';
+
+  @override
+  String get plansFilterGospelsNt => 'Mga Ebanghelyo at NT';
+
+  @override
+  String get plansFilterWisdom => 'Karunungan';
+
+  @override
+  String get plansFilterTopical => 'Ayonsa Paksa';
+
+  @override
+  String get plansScopeWholeBible => 'Buong Biblia';
+
+  @override
+  String get plansScopeNewTestament => 'Bagong Tipan';
+
+  @override
+  String get plansScopeGospels => 'Mga Ebanghelyo';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Mga Awit at Kawikaan';
+
+  @override
+  String get plansRestFiveDayWeek => 'Sab & Lin (5/linggo)';
+
+  @override
   String get presentOpen => 'Ipakita';
 
   @override

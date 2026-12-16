@@ -15,6 +15,8 @@
 //   • VerseActionLogic static methods reused directly.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -22,10 +24,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/bible_model.dart';
 import '../../data/localized_book_names.dart';
+import '../../services/audio_bible_service.dart';
+import '../../state/audio_bible_provider.dart';
 import '../../state/bible_provider.dart';
 import '../../state/commentary_provider.dart';
 import '../../state/reading_plan_provider.dart';
 import '../../state/translation_provider.dart';
+import '../widgets/audio_bible_sheet.dart';
+import '../widgets/audio_listen_icon.dart';
 import '../widgets/textured_glass_container.dart';
 import '../../state/typography_provider.dart';
 import '../../state/user_data_provider.dart';
@@ -148,14 +154,26 @@ class _ParsedRef {
       this.endVerse});
 }
 
+const Map<String, String> _readerBookAliases = {
+  'jud': 'Jude',
+  'joh': 'John',
+  '2 joh': '2 John',
+  '3 joh': '3 John',
+  'psalm': 'Psalms',
+  '1 thes': '1 Thessalonians',
+  '2 thes': '2 Thessalonians',
+  'song of songs': 'Song of Solomon',
+};
+
 List<_ParsedRef> _parseRef(String ref) {
-  // Matches: Book C, Book C:V, Book C:V-V, Book C:V-C:V, Book C-C
+  // Matches: Book C, Book C:V, Book C:V-V, Book C:V-C:V, Book C-C (with -, –, —)
   final re = RegExp(
-      r'^([\d\sA-Za-z]+)\s+(\d+)(?::(\d+))?(?:\s*-\s*(\d+)?(?::(\d+))?)?$');
+      r'^([\d\sA-Za-z]+)\s+(\d+)(?::(\d+))?(?:\s*[-–—]\s*(\d+)?(?::(\d+))?)?$');
   final m = re.firstMatch(ref.trim());
   if (m == null) return [];
 
-  final bookName = m.group(1)!.trim();
+  final rawBook = m.group(1)!.trim();
+  final bookName = _readerBookAliases[rawBook.toLowerCase()] ?? rawBook;
   final startC = int.parse(m.group(2)!);
   final startV = m.group(3) != null ? int.parse(m.group(3)!) : null;
   final endC1 = m.group(4) != null ? int.parse(m.group(4)!) : null;
@@ -224,6 +242,7 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
   /// The verse a deep link asked for. Emphasised until the reader interacts.
   int? _focusVerse;
   final Map<int, GlobalKey> _verseKeys = {};
+  final FocusNode _readerFocusNode = FocusNode();
 
   @override
   void initState() {
@@ -233,6 +252,34 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _resolvePassages();
     });
+  }
+
+  @override
+  void dispose() {
+    _readerFocusNode.dispose();
+    super.dispose();
+  }
+
+  BibleBook? _findBook(List<FlatChapter> flatChapters, String name) {
+    final target = name.toLowerCase();
+    for (final fc in flatChapters) {
+      if (fc.book.name.toLowerCase() == target) return fc.book;
+    }
+    for (final fc in flatChapters) {
+      if (fc.book.name.toLowerCase().startsWith(target)) return fc.book;
+    }
+    return null;
+  }
+
+  String _formatPassageLabel(
+      String bookName, int chapter, int? startVerse, int? endVerse) {
+    if (startVerse != null && endVerse != null) {
+      return '$bookName $chapter:$startVerse–$endVerse';
+    }
+    if (startVerse != null) {
+      return '$bookName $chapter:$startVerse';
+    }
+    return '$bookName $chapter';
   }
 
   void _resolvePassages() {
@@ -246,20 +293,8 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     if (widget.payload.mode != StudyMode.plan) {
       final bName = widget.payload.deepDiveBook!;
       final cNum = widget.payload.deepDiveChapter!;
-
-      BibleBook? book;
-      try {
-        book = flatChapters
-            .map((fc) => fc.book)
-            .firstWhere((b) => b.name.toLowerCase() == bName.toLowerCase());
-      } catch (_) {
-        try {
-          book = flatChapters.map((fc) => fc.book).firstWhere(
-              (b) => b.name.toLowerCase().startsWith(bName.toLowerCase()));
-        } catch (_) {
-          return;
-        }
-      }
+      final book = _findBook(flatChapters, bName);
+      if (book == null) return;
 
       final chapIdx = cNum - 1;
       if (chapIdx < 0 || chapIdx >= book.chapters.length) return;
@@ -280,40 +315,50 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
       final dayData = planState.planData[widget.payload.dayNum! - 1];
 
       for (final passage in dayData.passages) {
+        if (passage.parsedRefs.isNotEmpty) {
+          for (final r in passage.parsedRefs) {
+            final book = _findBook(flatChapters, r.book);
+            if (book == null) continue;
+            for (var ch = r.startChapter; ch <= r.endChapter; ch++) {
+              final chapIdx = ch - 1;
+              if (chapIdx < 0 || chapIdx >= book.chapters.length) continue;
+              final chapter = book.chapters[chapIdx];
+              final sV = ch == r.startChapter ? r.startVerse : null;
+              final eV = ch == r.endChapter ? r.endVerse : null;
+              final isWholeChapter = (sV == null || sV <= 1) &&
+                  (eV == null || eV >= chapter.verses.length);
+              final startVerse = isWholeChapter ? null : (sV ?? 1);
+              final endVerse =
+                  isWholeChapter ? null : (eV ?? chapter.verses.length);
+              resolved.add(_PassageData(
+                label: _formatPassageLabel(book.name, ch, startVerse, endVerse),
+                book: book,
+                chapter: chapter,
+                chapterNum: ch,
+                startVerse: startVerse,
+                endVerse: endVerse,
+              ));
+            }
+          }
+          continue;
+        }
         for (final refStr in passage.refs) {
           final parsedList = _parseRef(refStr);
           for (final parsed in parsedList) {
-            BibleBook? book;
-            try {
-              book = flatChapters.map((fc) => fc.book).firstWhere(
-                  (b) => b.name.toLowerCase() == parsed.bookName.toLowerCase());
-            } catch (_) {
-              try {
-                book = flatChapters.map((fc) => fc.book).firstWhere((b) => b
-                    .name
-                    .toLowerCase()
-                    .startsWith(parsed.bookName.toLowerCase()));
-              } catch (_) {
-                continue;
-              }
-            }
+            final book = _findBook(flatChapters, parsed.bookName);
+            if (book == null) continue;
 
             final chapIdx = parsed.chapter - 1;
             if (chapIdx < 0 || chapIdx >= book.chapters.length) continue;
             final chapter = book.chapters[chapIdx];
 
-            String label;
-            if (parsed.startVerse != null && parsed.endVerse != null) {
-              label =
-                  '${book.name} ${parsed.chapter}:${parsed.startVerse}–${parsed.endVerse}';
-            } else if (parsed.startVerse != null) {
-              label = '${book.name} ${parsed.chapter}:${parsed.startVerse}';
-            } else {
-              label = '${book.name} ${parsed.chapter}';
-            }
-
             resolved.add(_PassageData(
-              label: label,
+              label: _formatPassageLabel(
+                book.name,
+                parsed.chapter,
+                parsed.startVerse,
+                parsed.endVerse,
+              ),
               book: book,
               chapter: chapter,
               chapterNum: parsed.chapter,
@@ -433,6 +478,97 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     );
   }
 
+  List<AudioChapterRef> _buildAudioQueue() {
+    final out = <AudioChapterRef>[];
+    for (final p in _passages) {
+      final bookName = AudioBibleService.appBookName(p.book.name);
+      if (out.isNotEmpty &&
+          out.last.bookName == bookName &&
+          out.last.chapter == p.chapterNum) {
+        continue;
+      }
+      out.add(AudioChapterRef(bookName, p.chapterNum));
+    }
+    return out;
+  }
+
+  void _openAudioQueue() {
+    final passage = _current;
+    if (passage == null) return;
+    final queue = _buildAudioQueue();
+    if (queue.isEmpty) return;
+    final currentBook = AudioBibleService.appBookName(passage.book.name);
+    var startIdx = queue.indexWhere(
+      (q) => q.bookName == currentBook && q.chapter == passage.chapterNum,
+    );
+    if (startIdx < 0) startIdx = 0;
+    unawaited(ref
+        .read(audioBibleProvider.notifier)
+        .openQueue(queue, startIndex: startIdx));
+    unawaited(showAudioBibleSheet(
+      context,
+      book: passage.book.name,
+      chapter: passage.chapterNum,
+    ));
+  }
+
+  bool _hasEditableFocus() {
+    final focusCtx = FocusManager.instance.primaryFocus?.context;
+    if (focusCtx == null) return false;
+    if (focusCtx.widget is EditableText) return true;
+    return focusCtx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  KeyEventResult _handleKeyEvent(
+    FocusNode node,
+    KeyEvent event, {
+    required bool isPlan,
+    required bool canMark,
+    required bool isDone,
+  }) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (ModalRoute.of(context)?.isCurrent != true) {
+      return KeyEventResult.ignored;
+    }
+    if (_hasEditableFocus()) return KeyEventResult.ignored;
+
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.bracketRight) {
+      if (!_isLastPassage) {
+        _goToPassage(_passageIndex + 1);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.bracketLeft) {
+      if (_passageIndex > 0) {
+        _goToPassage(_passageIndex - 1);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      if (_selectedVerses.isNotEmpty) {
+        _clearSelection();
+      } else {
+        Navigator.of(context).maybePop();
+      }
+      return KeyEventResult.handled;
+    }
+    if ((key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter) &&
+        (HardwareKeyboard.instance.isMetaPressed ||
+            HardwareKeyboard.instance.isControlPressed)) {
+      if (isPlan && canMark && _isLastPassage && !isDone) {
+        _markReadAndPop();
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -451,6 +587,30 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     final isDone = planState?.isDayComplete(widget.payload.dayNum!) ?? false;
     // A plan previewed before it starts has nothing to mark yet.
     final canMark = planState?.isActive ?? false;
+
+    // Keep _passageIndex synced when queued audio advances chapters; ref.listen
+    // is automatically disposed by Riverpod when this screen unmounts.
+    ref.listen<AudioBibleState>(audioBibleProvider, (prev, next) {
+      if (!mounted || !next.hasQueue || !next.followAudio) return;
+      if (prev?.book == next.book && prev?.chapter == next.chapter) return;
+      final nextBook = next.book;
+      final nextChap = next.chapter;
+      if (nextBook == null || nextChap == null) return;
+      final targetBook = AudioBibleService.appBookName(nextBook);
+      final idx = _passages.indexWhere((p) =>
+          AudioBibleService.appBookName(p.book.name) == targetBook &&
+          p.chapterNum == nextChap);
+      if (idx >= 0 && idx != _passageIndex) {
+        setState(() {
+          _passageIndex = idx;
+          _selectedVerses.clear();
+          _focusVerse = null;
+        });
+      }
+    });
+
+    final activeTransId = ref.watch(activeTranslationProvider);
+    final audioPlaying = ref.watch(audioBibleProvider.select((s) => s.playing));
 
     final resolvedMode = appThemeMode.resolve(context);
     final Color redLetterColor = resolvedMode.redLetterColor;
@@ -474,6 +634,9 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     final passage = _current!;
     final verses =
         _showFullChapter ? passage.chapter.verses : passage.assignedVerses;
+    final chapterPericopes = pericopesNotifier.getPericopesForChapter(
+        passage.book.name, passage.chapterNum,
+        translationId: activeTransId);
     // Resolve highlights/bookmarks once before the builder — never inside it
     final highlights = ref.watch(highlightsProvider);
     final bookmarks = ref.watch(bookmarksProvider);
@@ -643,536 +806,644 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
       }
     }
 
-    return PopScope(
-        canPop: _selectedVerses.isEmpty,
-        onPopInvokedWithResult: (didPop, result) {
-          if (didPop) return;
-          if (_selectedVerses.isNotEmpty) {
-            _clearSelection();
-          }
-        },
-        child: Scaffold(
-          backgroundColor: getThemeBackgroundColor(),
-          body: Stack(
-            children: [
-              Column(
+    return Focus(
+        focusNode: _readerFocusNode,
+        autofocus: true,
+        onKeyEvent: (node, event) => _handleKeyEvent(
+              node,
+              event,
+              isPlan: isPlan,
+              canMark: canMark,
+              isDone: isDone,
+            ),
+        child: PopScope(
+            canPop: _selectedVerses.isEmpty,
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) return;
+              if (_selectedVerses.isNotEmpty) {
+                _clearSelection();
+              }
+            },
+            child: Scaffold(
+              backgroundColor: getThemeBackgroundColor(),
+              body: Stack(
                 children: [
-                  // ── Compact top bar ──────────────────────────────────────────────
-                  Container(
-                    color: getThemeBackgroundColor(),
-                    padding: EdgeInsets.only(
-                        top: MediaQuery.of(context).padding.top + 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
+                  Column(
+                    children: [
+                      // ── Compact top bar ──────────────────────────────────────────────
+                      Container(
+                        color: getThemeBackgroundColor(),
+                        padding: EdgeInsets.only(
+                            top: MediaQuery.of(context).padding.top + 4),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 740),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                IconButton(
-                                  tooltip: context.l10n.commonBack,
-                                  icon: const Icon(Icons.arrow_back_rounded,
-                                      size: 22),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 8),
-                                  onPressed: () => Navigator.of(context).pop(),
+                                Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        IconButton(
+                                          tooltip: context.l10n.commonBack,
+                                          icon: const Icon(
+                                              Icons.arrow_back_rounded,
+                                              size: 22),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 8),
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(),
+                                        ),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                context.referenceInLocale(
+                                                    passage.label),
+                                                style: TextStyle(
+                                                  fontFamily: 'EB Garamond',
+                                                  fontSize: TypeScale.title,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: theme.textTheme
+                                                      .bodyLarge?.color,
+                                                  height: 1.1,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              Text(
+                                                isPlan
+                                                    ? '${activeTransId.toUpperCase()} · ${context.l10n.planFlowReaderSubtitle(widget.payload.dayNum!, planTitleFor(ref, widget.payload.planId!))}'
+                                                    : activeTransId
+                                                        .toUpperCase(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: theme
+                                                      .colorScheme.onSurface
+                                                      .withValues(alpha: 0.4),
+                                                  letterSpacing: 1.0,
+                                                  fontSize: TypeScale.micro,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (widget.payload.mode !=
+                                            StudyMode.deepDive)
+                                          IconButton(
+                                            tooltip:
+                                                context.l10n.plansListenToday,
+                                            onPressed: _openAudioQueue,
+                                            icon: AudioListenIcon(
+                                              playing: audioPlaying,
+                                              color: accent,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        const SizedBox(width: 4),
+                                        // Full chapter toggle — compact pill
+                                        Semantics(
+                                          button: true,
+                                          toggled: _showFullChapter,
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.click,
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () => setState(() =>
+                                                  _showFullChapter =
+                                                      !_showFullChapter),
+                                              // Invisible hit padding: 48dp target.
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(
+                                                    right: 12),
+                                                child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                          minHeight:
+                                                              kMinTouchTarget),
+                                                  child: Center(
+                                                    widthFactor: 1,
+                                                    child: AnimatedContainer(
+                                                      duration: Motion.of(
+                                                          context,
+                                                          const Duration(
+                                                              milliseconds:
+                                                                  200)),
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 5),
+                                                      decoration: BoxDecoration(
+                                                        color: _showFullChapter
+                                                            ? accent.withValues(
+                                                                alpha: 0.15)
+                                                            : Colors
+                                                                .transparent,
+                                                        border: Border.all(
+                                                            color: _showFullChapter
+                                                                ? accent
+                                                                : theme
+                                                                    .dividerColor,
+                                                            width: 1),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(
+                                                                    Radii.lg),
+                                                      ),
+                                                      child: Text(
+                                                        context.l10n
+                                                            .studyFullChapter,
+                                                        style: TextStyle(
+                                                          fontSize:
+                                                              TypeScale.caption,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: _showFullChapter
+                                                              ? accent
+                                                              : theme
+                                                                  .colorScheme
+                                                                  .onSurface
+                                                                  .withValues(
+                                                                      alpha:
+                                                                          0.5),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        context
-                                            .referenceInLocale(passage.label),
-                                        style: TextStyle(
-                                          fontFamily: 'EB Garamond',
-                                          fontSize: TypeScale.title,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              theme.textTheme.bodyLarge?.color,
-                                          height: 1.1,
+                                // Segmented passage progress (replaces the small
+                                // "Passage 1 of 4" caption); tap a segment to jump.
+                                if (_passages.length > 1)
+                                  Semantics(
+                                    label: context.l10n.studyPassageOfTotal(
+                                        _passageIndex + 1, _passages.length),
+                                    child: ExcludeSemantics(
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            14, 0, 14, 4),
+                                        child: Row(
+                                          children: [
+                                            for (var p = 0;
+                                                p < _passages.length;
+                                                p++)
+                                              Expanded(
+                                                child: MouseRegion(
+                                                  cursor:
+                                                      SystemMouseCursors.click,
+                                                  child: GestureDetector(
+                                                    behavior:
+                                                        HitTestBehavior.opaque,
+                                                    onTap: () =>
+                                                        _goToPassage(p),
+                                                    child: Padding(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 2,
+                                                          vertical: 8),
+                                                      child: AnimatedContainer(
+                                                        duration: Motion.of(
+                                                            context,
+                                                            Motion.normal),
+                                                        height: 4,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: p <=
+                                                                  _passageIndex
+                                                              ? accent
+                                                              : accent
+                                                                  .withValues(
+                                                                      alpha:
+                                                                          0.18),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(Radii
+                                                                      .pill),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      Text(
-                                        isPlan
-                                            ? 'KJV · ${context.l10n.planFlowReaderSubtitle(widget.payload.dayNum!, planTitleFor(ref, widget.payload.planId!))}'
-                                            : 'KJV',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.4),
-                                          letterSpacing: 1.0,
-                                          fontSize: TypeScale.micro,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Full chapter toggle — compact pill
-                                Semantics(
-                                  button: true,
-                                  toggled: _showFullChapter,
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () => setState(() =>
-                                        _showFullChapter = !_showFullChapter),
-                                    // Invisible hit padding: 48dp target.
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 12),
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                            minHeight: kMinTouchTarget),
-                                        child: Center(
-                                          widthFactor: 1,
+                                const Divider(height: 1, thickness: 0.5),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // ── Verse list + nav footer ──────────────────────────────────────
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 740),
+                            child: GestureDetector(
+                              onHorizontalDragEnd: (details) {
+                                if (details.primaryVelocity == null) return;
+                                const threshold = 300.0;
+                                if (details.primaryVelocity! < -threshold &&
+                                    !_isLastPassage) {
+                                  _goToPassage(_passageIndex + 1);
+                                } else if (details.primaryVelocity! >
+                                        threshold &&
+                                    _passageIndex > 0) {
+                                  _goToPassage(_passageIndex - 1);
+                                }
+                              },
+                              child: ListView.builder(
+                                // ValueKey resets scroll to top on passage/toggle change — no scrollTo needed
+                                key: ValueKey(
+                                    '$_passageIndex-$_showFullChapter'),
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                                // +1 for the nav footer appended after the last verse
+                                itemCount: verses.length + 1,
+                                itemBuilder: (context, i) {
+                                  // Last item = nav footer (next/mark-as-read)
+                                  if (i == verses.length) return navFooter;
+
+                                  final verse = verses[i];
+                                  final verseKey = generateVerseKey(
+                                      passage.book.abbreviation,
+                                      passage.chapterNum,
+                                      verse.number);
+                                  final isSelected =
+                                      _selectedVerses.contains(verse.number);
+                                  // A deep-linked verse keeps its accent wash until the
+                                  // reader taps or selects something.
+                                  final isFocused =
+                                      _focusVerse == verse.number &&
+                                          !isSelected;
+                                  final isBookmarked =
+                                      bookmarks.contains(verseKey);
+                                  final hasStudy = versesWithStudy.contains(
+                                      '${passage.book.name}|${passage.chapterNum}|${verse.number}');
+                                  void openVerseMenu() {
+                                    showModalBottomSheet<void>(
+                                      context: context,
+                                      backgroundColor: Colors.transparent,
+                                      useRootNavigator: true,
+                                      builder: (ctx) => VerseContextMenuSheet(
+                                        verseNumber: verse.number,
+                                        bookName: passage.book.name,
+                                        chapterNum: passage.chapterNum,
+                                        bookNumber: ref
+                                                .read(bibleProvider)
+                                                .books
+                                                .indexOf(passage.book) +
+                                            1,
+                                        onCustomSelection: () {},
+                                      ),
+                                    );
+                                  }
+
+                                  final savedColorIdx = highlights[verseKey];
+                                  Color? highlightColor;
+                                  if (savedColorIdx != null &&
+                                      savedColorIdx >= 0 &&
+                                      savedColorIdx < highlightPalette.length) {
+                                    highlightColor =
+                                        AppColors.getRenderedHighlightColor(
+                                            highlightPalette[savedColorIdx],
+                                            theme.brightness,
+                                            theme.scaffoldBackgroundColor);
+                                  }
+
+                                  PericopeEntry? pericopeHeading;
+                                  for (final p in chapterPericopes) {
+                                    if (p.startVerse == verse.number) {
+                                      pericopeHeading = p;
+                                      break;
+                                    }
+                                  }
+
+                                  final finalHeadingText =
+                                      pericopeHeading?.title;
+
+                                  Widget? topCommentary;
+                                  if (i == 0 &&
+                                      widget.payload.mode ==
+                                          StudyMode.deepDive) {
+                                    topCommentary = Container(
+                                      margin: const EdgeInsets.only(
+                                          bottom: 24.0, top: 8.0),
+                                      padding: const EdgeInsets.all(16.0),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.1),
+                                        borderRadius:
+                                            BorderRadius.circular(Radii.lg),
+                                        border: Border.all(
+                                            color:
+                                                accent.withValues(alpha: 0.3)),
+                                      ),
+                                      child: CommentaryView(
+                                        book: widget.payload.deepDiveBook!,
+                                        chapter:
+                                            widget.payload.deepDiveChapter!,
+                                        verse: widget.payload.deepDiveVerse,
+                                        verseText:
+                                            widget.payload.deepDiveVerseText ??
+                                                '',
+                                      ),
+                                    );
+                                  }
+
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (topCommentary != null) topCommentary,
+                                      if (finalHeadingText != null &&
+                                          finalHeadingText.isNotEmpty) ...[
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 16.0,
+                                            bottom: 8.0,
+                                            left:
+                                                4.0, // Indent less than main reader since passage is padded
+                                            right: 4.0,
+                                          ),
+                                          child: Text(
+                                            finalHeadingText,
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                              color: theme.primaryColor,
+                                              fontSize:
+                                                  typography.fontSize * 1.05,
+                                              fontFamily: typography.fontFamily,
+                                              fontWeight: FontWeight.w600,
+                                              fontStyle: FontStyle.italic,
+                                              letterSpacing: 0.1,
+                                            ),
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
+                                      ],
+                                      Semantics(
+                                        key: _verseKeys.putIfAbsent(
+                                            verse.number, GlobalKey.new),
+                                        selected: isSelected,
+                                        // Screen readers reach the long-press menu
+                                        // by name.
+                                        customSemanticsActions: {
+                                          CustomSemanticsAction(
+                                              label: context.l10n
+                                                  .spaceMore): openVerseMenu,
+                                        },
+                                        child: GestureDetector(
+                                          onTap: () => _toggleVerseSelection(
+                                              verse.number),
+                                          onDoubleTap: () {
+                                            HapticFeedback.lightImpact();
+                                            VerseActionLogic.handleBookmark(
+                                                context,
+                                                theme,
+                                                ref,
+                                                passage.book.name,
+                                                passage.chapterNum,
+                                                [verse.number]);
+                                          },
+                                          onLongPress: () {
+                                            HapticFeedback.mediumImpact();
+                                            openVerseMenu();
+                                          },
                                           child: AnimatedContainer(
+                                            key: ValueKey(
+                                                'verse-${passage.chapterNum}-${verse.number}'),
                                             duration: Motion.of(
                                                 context,
                                                 const Duration(
                                                     milliseconds: 200)),
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 10, vertical: 5),
+                                                horizontal: 12, vertical: 7),
+                                            margin: const EdgeInsets.only(
+                                                bottom: 2),
                                             decoration: BoxDecoration(
-                                              color: _showFullChapter
-                                                  ? accent.withValues(
-                                                      alpha: 0.15)
-                                                  : Colors.transparent,
-                                              border: Border.all(
-                                                  color: _showFullChapter
-                                                      ? accent
-                                                      : theme.dividerColor,
-                                                  width: 1),
+                                              color: isSelected
+                                                  ? (highlightColor != null
+                                                      ? highlightColor
+                                                          .withValues(
+                                                              alpha: 0.4)
+                                                      : theme.primaryColor
+                                                          .withValues(
+                                                              alpha: 0.15))
+                                                  : isFocused
+                                                      ? accent.withValues(
+                                                          alpha: 0.13)
+                                                      : (highlightColor != null
+                                                          ? highlightColor
+                                                              .withValues(
+                                                                  alpha: 0.3)
+                                                          : Colors.transparent),
+                                              border: isFocused
+                                                  ? Border(
+                                                      left: BorderSide(
+                                                          color: accent,
+                                                          width: 3))
+                                                  : null,
                                               borderRadius:
                                                   BorderRadius.circular(
-                                                      Radii.lg),
+                                                      Radii.sm),
                                             ),
-                                            child: Text(
-                                              context.l10n.studyFullChapter,
-                                              style: TextStyle(
-                                                fontSize: TypeScale.caption,
-                                                fontWeight: FontWeight.w600,
-                                                color: _showFullChapter
-                                                    ? accent
-                                                    : theme
-                                                        .colorScheme.onSurface
-                                                        .withValues(alpha: 0.5),
-                                              ),
-                                            ),
+                                            child: Builder(builder: (ctx) {
+                                              final fontStyle = TextStyle(
+                                                fontFamily:
+                                                    typography.fontFamily,
+                                                fontStyle: typography.fontStyle,
+                                                fontSize: typography.fontSize,
+                                                height: typography.lineHeight,
+                                                letterSpacing: 0.15,
+                                                color: theme
+                                                    .textTheme.bodyLarge?.color,
+                                                decoration: isBookmarked
+                                                    ? TextDecoration.underline
+                                                    : null,
+                                                decorationColor: isBookmarked
+                                                    ? theme.primaryColor
+                                                    : null,
+                                                decorationThickness: 2.0,
+                                              );
+
+                                              final List<TextSpan> spans = [];
+                                              final redStyle =
+                                                  fontStyle.copyWith(
+                                                      color: redLetterColor);
+                                              final String text = verse.text;
+                                              int cur = 0;
+                                              while (cur < text.length) {
+                                                final s =
+                                                    text.indexOf('‹', cur);
+                                                if (s == -1) {
+                                                  spans.add(TextSpan(
+                                                      text: text.substring(cur),
+                                                      style: fontStyle));
+                                                  break;
+                                                }
+                                                if (s > cur) {
+                                                  spans.add(TextSpan(
+                                                      text: text.substring(
+                                                          cur, s),
+                                                      style: fontStyle));
+                                                }
+                                                final e =
+                                                    text.indexOf('›', s + 1);
+                                                if (e == -1) {
+                                                  spans.add(TextSpan(
+                                                      text:
+                                                          text.substring(s + 1),
+                                                      style: redStyle));
+                                                  break;
+                                                }
+                                                spans.add(TextSpan(
+                                                    text: text.substring(
+                                                        s + 1, e),
+                                                    style: redStyle));
+                                                cur = e + 1;
+                                              }
+
+                                              return RichText(
+                                                textScaler:
+                                                    MediaQuery.textScalerOf(
+                                                        context),
+                                                text: TextSpan(
+                                                  style: fontStyle,
+                                                  children: [
+                                                    TextSpan(
+                                                      text: '${verse.number}  ',
+                                                      style: fontStyle.copyWith(
+                                                        color:
+                                                            theme.primaryColor,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: typography
+                                                                .fontSize *
+                                                            0.75,
+                                                        decoration: hasStudy
+                                                            ? TextDecoration
+                                                                .underline
+                                                            : null,
+                                                        decorationStyle:
+                                                            TextDecorationStyle
+                                                                .dotted,
+                                                        decorationColor: theme
+                                                            .primaryColor
+                                                            .withValues(
+                                                                alpha: 0.6),
+                                                      ),
+                                                    ),
+                                                    ...spans,
+                                                  ],
+                                                ),
+                                              );
+                                            }),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        // Segmented passage progress (replaces the small
-                        // "Passage 1 of 4" caption); tap a segment to jump.
-                        if (_passages.length > 1)
-                          Semantics(
-                            label: context.l10n.studyPassageOfTotal(
-                                _passageIndex + 1, _passages.length),
-                            child: ExcludeSemantics(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(14, 0, 14, 4),
-                                child: Row(
-                                  children: [
-                                    for (var p = 0; p < _passages.length; p++)
-                                      Expanded(
-                                        child: GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () => _goToPassage(p),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 2, vertical: 8),
-                                            child: AnimatedContainer(
-                                              duration: Motion.of(
-                                                  context, Motion.normal),
-                                              height: 4,
-                                              decoration: BoxDecoration(
-                                                color: p <= _passageIndex
-                                                    ? accent
-                                                    : accent.withValues(
-                                                        alpha: 0.18),
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        Radii.pill),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
+                                    ],
+                                  );
+                                },
                               ),
                             ),
                           ),
-                        const Divider(height: 1, thickness: 0.5),
-                      ],
-                    ),
+                        ),
+                      ),
+                    ],
                   ),
 
-                  // ── Verse list + nav footer ──────────────────────────────────────
-                  Expanded(
-                    child: GestureDetector(
-                      onHorizontalDragEnd: (details) {
-                        if (details.primaryVelocity == null) return;
-                        final threshold = 300.0;
-                        if (details.primaryVelocity! < -threshold &&
-                            !_isLastPassage) {
-                          _goToPassage(_passageIndex + 1);
-                        } else if (details.primaryVelocity! > threshold &&
-                            _passageIndex > 0) {
-                          _goToPassage(_passageIndex - 1);
+                  // ── Verse action bar (bottom anchored) ───────────────────────────
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.normal),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        if (child.key == const ValueKey('empty')) {
+                          return const SizedBox.shrink();
                         }
+                        return SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 1),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        );
                       },
-                      child: ListView.builder(
-                        // ValueKey resets scroll to top on passage/toggle change — no scrollTo needed
-                        key: ValueKey('$_passageIndex-$_showFullChapter'),
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                        // +1 for the nav footer appended after the last verse
-                        itemCount: verses.length + 1,
-                        itemBuilder: (context, i) {
-                          // Last item = nav footer (next/mark-as-read)
-                          if (i == verses.length) return navFooter;
-
-                          final verse = verses[i];
-                          final verseKey = generateVerseKey(
-                              passage.book.abbreviation,
-                              passage.chapterNum,
-                              verse.number);
-                          final isSelected =
-                              _selectedVerses.contains(verse.number);
-                          // A deep-linked verse keeps its accent wash until the
-                          // reader taps or selects something.
-                          final isFocused =
-                              _focusVerse == verse.number && !isSelected;
-                          final isBookmarked = bookmarks.contains(verseKey);
-                          final hasStudy = versesWithStudy.contains(
-                              '${passage.book.name}|${passage.chapterNum}|${verse.number}');
-                          void openVerseMenu() {
-                            showModalBottomSheet<void>(
-                              context: context,
-                              backgroundColor: Colors.transparent,
-                              useRootNavigator: true,
-                              builder: (ctx) => VerseContextMenuSheet(
-                                verseNumber: verse.number,
+                      child: _selectedVerses.isNotEmpty
+                          ? SafeArea(
+                              top: false,
+                              key: const ValueKey('content'),
+                              child: _VerseActionBar(
+                                selectedVerses: _selectedVerses.toList()
+                                  ..sort(),
                                 bookName: passage.book.name,
+                                bookAbbrev: passage.book.abbreviation,
                                 chapterNum: passage.chapterNum,
-                                bookNumber: ref
-                                        .read(bibleProvider)
-                                        .books
-                                        .indexOf(passage.book) +
-                                    1,
-                                onCustomSelection: () {},
-                              ),
-                            );
-                          }
-
-                          final savedColorIdx = highlights[verseKey];
-                          Color? highlightColor;
-                          if (savedColorIdx != null &&
-                              savedColorIdx >= 0 &&
-                              savedColorIdx < highlightPalette.length) {
-                            highlightColor =
-                                AppColors.getRenderedHighlightColor(
-                                    highlightPalette[savedColorIdx],
-                                    theme.brightness,
-                                    theme.scaffoldBackgroundColor);
-                          }
-
-                          final activeTransId =
-                              ref.watch(activeTranslationProvider);
-                          final chapterPericopes =
-                              pericopesNotifier.getPericopesForChapter(
-                                  passage.book.name, passage.chapterNum,
-                                  translationId: activeTransId);
-                          PericopeEntry? pericopeHeading;
-                          for (final p in chapterPericopes) {
-                            if (p.startVerse == verse.number) {
-                              pericopeHeading = p;
-                              break;
-                            }
-                          }
-
-                          final finalHeadingText = pericopeHeading?.title;
-
-                          Widget? topCommentary;
-                          if (i == 0 &&
-                              widget.payload.mode == StudyMode.deepDive) {
-                            topCommentary = Container(
-                              margin:
-                                  const EdgeInsets.only(bottom: 24.0, top: 8.0),
-                              padding: const EdgeInsets.all(16.0),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(Radii.lg),
-                                border: Border.all(
-                                    color: accent.withValues(alpha: 0.3)),
-                              ),
-                              child: CommentaryView(
-                                book: widget.payload.deepDiveBook!,
-                                chapter: widget.payload.deepDiveChapter!,
-                                verse: widget.payload.deepDiveVerse,
-                                verseText:
-                                    widget.payload.deepDiveVerseText ?? '',
-                              ),
-                            );
-                          }
-
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (topCommentary != null) topCommentary,
-                              if (finalHeadingText != null &&
-                                  finalHeadingText.isNotEmpty) ...[
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: 16.0,
-                                    bottom: 8.0,
-                                    left:
-                                        4.0, // Indent less than main reader since passage is padded
-                                    right: 4.0,
-                                  ),
-                                  child: Text(
-                                    finalHeadingText,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      color: theme.primaryColor,
-                                      fontSize: typography.fontSize * 1.05,
-                                      fontFamily: typography.fontFamily,
-                                      fontWeight: FontWeight.w600,
-                                      fontStyle: FontStyle.italic,
-                                      letterSpacing: 0.1,
-                                    ),
-                                    textAlign: TextAlign.left,
-                                  ),
+                                onDismiss: _clearSelection,
+                                onHighlight: () =>
+                                    VerseActionLogic.handleHighlightInteraction(
+                                  context: context,
+                                  ref: ref,
+                                  theme: theme,
+                                  bookAbbrev: passage.book.abbreviation,
+                                  chapterNum: passage.chapterNum,
+                                  targetVerses: _selectedVerses.toList()
+                                    ..sort(),
+                                  isLongPress: false,
+                                  onClearSelection: _clearSelection,
                                 ),
-                              ],
-                              Semantics(
-                                key: _verseKeys.putIfAbsent(
-                                    verse.number, GlobalKey.new),
-                                selected: isSelected,
-                                // Screen readers reach the long-press menu
-                                // by name.
-                                customSemanticsActions: {
-                                  CustomSemanticsAction(
-                                          label: context.l10n.spaceMore):
-                                      openVerseMenu,
+                                onHighlightLongPress: () =>
+                                    VerseActionLogic.handleHighlightInteraction(
+                                  context: context,
+                                  ref: ref,
+                                  theme: theme,
+                                  bookAbbrev: passage.book.abbreviation,
+                                  chapterNum: passage.chapterNum,
+                                  targetVerses: _selectedVerses.toList()
+                                    ..sort(),
+                                  isLongPress: true,
+                                  onClearSelection: _clearSelection,
+                                ),
+                                onCommentary: (verseNum) {
+                                  final vIdx = verseNum - 1;
+                                  final verseText = vIdx >= 0 &&
+                                          vIdx < passage.chapter.verses.length
+                                      ? passage.chapter.verses[vIdx].text
+                                      : '';
+                                  _showCommentary(verseNum, verseText,
+                                      passage.book.name, passage.chapterNum);
+                                  _clearSelection();
                                 },
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      _toggleVerseSelection(verse.number),
-                                  onDoubleTap: () {
-                                    HapticFeedback.lightImpact();
-                                    VerseActionLogic.handleBookmark(
-                                        context,
-                                        theme,
-                                        ref,
-                                        passage.book.name,
-                                        passage.chapterNum,
-                                        [verse.number]);
-                                  },
-                                  onLongPress: () {
-                                    HapticFeedback.mediumImpact();
-                                    openVerseMenu();
-                                  },
-                                  child: AnimatedContainer(
-                                    key: ValueKey(
-                                        'verse-${passage.chapterNum}-${verse.number}'),
-                                    duration: Motion.of(context,
-                                        const Duration(milliseconds: 200)),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 7),
-                                    margin: const EdgeInsets.only(bottom: 2),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? (highlightColor != null
-                                              ? highlightColor.withValues(
-                                                  alpha: 0.4)
-                                              : theme.primaryColor
-                                                  .withValues(alpha: 0.15))
-                                          : isFocused
-                                              ? accent.withValues(alpha: 0.13)
-                                              : (highlightColor != null
-                                                  ? highlightColor.withValues(
-                                                      alpha: 0.3)
-                                                  : Colors.transparent),
-                                      border: isFocused
-                                          ? Border(
-                                              left: BorderSide(
-                                                  color: accent, width: 3))
-                                          : null,
-                                      borderRadius:
-                                          BorderRadius.circular(Radii.sm),
-                                    ),
-                                    child: Builder(builder: (ctx) {
-                                      final fontStyle = TextStyle(
-                                        fontFamily: typography.fontFamily,
-                                        fontStyle: typography.fontStyle,
-                                        fontSize: typography.fontSize,
-                                        height: typography.lineHeight,
-                                        letterSpacing: 0.15,
-                                        color: theme.textTheme.bodyLarge?.color,
-                                        decoration: isBookmarked
-                                            ? TextDecoration.underline
-                                            : null,
-                                        decorationColor: isBookmarked
-                                            ? theme.primaryColor
-                                            : null,
-                                        decorationThickness: 2.0,
-                                      );
-
-                                      final List<TextSpan> spans = [];
-                                      final redStyle = fontStyle.copyWith(
-                                          color: redLetterColor);
-                                      final String text = verse.text;
-                                      int cur = 0;
-                                      while (cur < text.length) {
-                                        final s = text.indexOf('‹', cur);
-                                        if (s == -1) {
-                                          spans.add(TextSpan(
-                                              text: text.substring(cur),
-                                              style: fontStyle));
-                                          break;
-                                        }
-                                        if (s > cur) {
-                                          spans.add(TextSpan(
-                                              text: text.substring(cur, s),
-                                              style: fontStyle));
-                                        }
-                                        final e = text.indexOf('›', s + 1);
-                                        if (e == -1) {
-                                          spans.add(TextSpan(
-                                              text: text.substring(s + 1),
-                                              style: redStyle));
-                                          break;
-                                        }
-                                        spans.add(TextSpan(
-                                            text: text.substring(s + 1, e),
-                                            style: redStyle));
-                                        cur = e + 1;
-                                      }
-
-                                      return RichText(
-                                        textScaler:
-                                            MediaQuery.textScalerOf(context),
-                                        text: TextSpan(
-                                          style: fontStyle,
-                                          children: [
-                                            TextSpan(
-                                              text: '${verse.number}  ',
-                                              style: fontStyle.copyWith(
-                                                color: theme.primaryColor,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize:
-                                                    typography.fontSize * 0.75,
-                                                decoration: hasStudy
-                                                    ? TextDecoration.underline
-                                                    : null,
-                                                decorationStyle:
-                                                    TextDecorationStyle.dotted,
-                                                decorationColor: theme
-                                                    .primaryColor
-                                                    .withValues(alpha: 0.6),
-                                              ),
-                                            ),
-                                            ...spans,
-                                          ],
-                                        ),
-                                      );
-                                    }),
-                                  ),
-                                ),
                               ),
-                            ],
-                          );
-                        },
-                      ),
+                            )
+                          : const SizedBox.shrink(key: ValueKey('empty')),
                     ),
                   ),
                 ],
               ),
-
-              // ── Verse action bar (bottom anchored) ───────────────────────────
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: AnimatedSwitcher(
-                  duration: Motion.of(context, Motion.normal),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    if (child.key == const ValueKey('empty')) {
-                      return const SizedBox.shrink();
-                    }
-                    return SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 1),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    );
-                  },
-                  child: _selectedVerses.isNotEmpty
-                      ? SafeArea(
-                          top: false,
-                          key: const ValueKey('content'),
-                          child: _VerseActionBar(
-                            selectedVerses: _selectedVerses.toList()..sort(),
-                            bookName: passage.book.name,
-                            bookAbbrev: passage.book.abbreviation,
-                            chapterNum: passage.chapterNum,
-                            onDismiss: _clearSelection,
-                            onHighlight: () =>
-                                VerseActionLogic.handleHighlightInteraction(
-                              context: context,
-                              ref: ref,
-                              theme: theme,
-                              bookAbbrev: passage.book.abbreviation,
-                              chapterNum: passage.chapterNum,
-                              targetVerses: _selectedVerses.toList()..sort(),
-                              isLongPress: false,
-                              onClearSelection: _clearSelection,
-                            ),
-                            onHighlightLongPress: () =>
-                                VerseActionLogic.handleHighlightInteraction(
-                              context: context,
-                              ref: ref,
-                              theme: theme,
-                              bookAbbrev: passage.book.abbreviation,
-                              chapterNum: passage.chapterNum,
-                              targetVerses: _selectedVerses.toList()..sort(),
-                              isLongPress: true,
-                              onClearSelection: _clearSelection,
-                            ),
-                            onCommentary: (verseNum) {
-                              final vIdx = verseNum - 1;
-                              final verseText = vIdx >= 0 &&
-                                      vIdx < passage.chapter.verses.length
-                                  ? passage.chapter.verses[vIdx].text
-                                  : '';
-                              _showCommentary(verseNum, verseText,
-                                  passage.book.name, passage.chapterNum);
-                              _clearSelection();
-                            },
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey('empty')),
-                ),
-              ),
-            ],
-          ),
-        ));
+            )));
   }
 }
 

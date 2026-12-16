@@ -650,5 +650,85 @@
   "plansReadOn": {"en": "Read {date}", "fr": "Lu le {date}", "it": "Letto il {date}", "ro": "Citit pe {date}", "sw": "Ilisomwa {date}", "tl": "Binasa noong {date}", "@": {"placeholders": {"date": {"type": "String"}}},
     "es": "Leído el {date}",
     "pt": "Lido em {date}"
+  },
+  "plansShiftScheduleToToday": {"en": "Shift schedule to today", "fr": "Décaler le programme à aujourd'hui", "it": "Sposta il programma a oggi", "ro": "Mută programul la azi", "sw": "Sogeza ratiba hadi leo", "tl": "Ilipat ang iskedyul sa ngayon",
+    "es": "Mover el calendario a hoy",
+    "pt": "Ajustar o cronograma para hoje"
+  },
+  "plansChangePlanLength": {"en": "Change plan length…", "fr": "Modifier la durée du plan…", "it": "Cambia durata del piano…", "ro": "Schimbă durata planului…", "sw": "Badilisha urefu wa mpango…", "tl": "Palitan ang haba ng plano…",
+    "es": "Cambiar duración del plan…",
+    "pt": "Alterar duração do plano…"
+  },
+  "plansChangePlanLengthTitle": {"en": "Change plan length", "fr": "Modifier la durée du plan", "it": "Cambia durata del piano", "ro": "Schimbă durata planului", "sw": "Badilisha urefu wa mpango", "tl": "Palitan ang haba ng plano",
+    "es": "Cambiar duración del plan",
+    "pt": "Alterar duração do plano"
+  },
+  "plansChangePlanLengthHelp": {"en": "Re-balance remaining passages across a new day count. Completed readings stay intact.", "fr": "Rééquilibrez les passages restants sur une nouvelle durée. Les lectures terminées restent intactes.", "it": "Ribilancia i brani rimanenti su un nuovo numero di giorni. Le letture completate restano intatte.", "ro": "Reechilibrează pasajele rămase pe un nou număr de zile. Lecturile finalizate rămân intacte.", "sw": "Panga upya vifungu vilivyobaki kwa idadi mpya ya siku. Masomo yaliyokamilika yanabaki salama.", "tl": "Ibalanse muli ang natitirang babasahin sa bagong bilang ng araw. Mananatili ang mga natapos na pagbasa.",
+    "es": "Reequilibra los pasajes restantes en un nuevo número de días. Las lecturas completadas se conservan.",
+    "pt": "Reequilibre as passagens restantes num novo número de dias. As leituras concluídas permanecem intactas."
+  },
+  "plansPlanLengthUpdated": {"en": "{days, plural, =1{Plan adjusted to 1 day — progress preserved.} other{Plan adjusted to {days} days — progress preserved.}}", "fr": "{days, plural, =1{Plan ajusté à 1 jour — progression conservée.} other{Plan ajusté à {days} jours — progression conservée.}}", "it": "{days, plural, =1{Piano adattato a 1 giorno — progressi conservati.} other{Piano adattato a {days} giorni — progressi conservati.}}", "ro": "{days, plural, =1{Plan ajustat la 1 zi — progres păstrat.} few{Plan ajustat la {days} zile — progres păstrat.} other{Plan ajustat la {days} de zile — progres păstrat.}}", "sw": "{days, plural, =1{Mpango umebadilishwa kuwa siku 1 — maendeleo yamehifadhiwa.} other{Mpango umebadilishwa kuwa siku {days} — maendeleo yamehifadhiwa.}}", "tl": "{days, plural, =1{Naiakma ang plano sa 1 araw — napanatili ang progreso.} other{Naiakma ang plano sa {days} araw — napanatili ang progreso.}}", "@": {"placeholders": {"days": {"type": "int"}}},
+    "es": "{days, plural, =1{Plan ajustado a 1 día — progreso conservado.} other{Plan ajustado a {days} días — progreso conservado.}}",
+    "pt": "{days, plural, =1{Plano ajustado para 1 dia — progresso preservado.} other{Plano ajustado para {days} dias — progresso preservado.}}"
+  },
+  "plansPreviousWeek": {"en": "Previous week", "fr": "Semaine précédente", "it": "Settimana precedente", "ro": "Săptămâna anterioară", "sw": "Wiki iliyopita", "tl": "Nakaraang linggo",
+    "es": "Semana anterior",
+    "pt": "Semana anterior"
+  },
+  "plansNextWeek": {"en": "Next week", "fr": "Semaine suivante", "it": "Settimana successiva", "ro": "Săptămâna următoare", "sw": "Wiki ijayo", "tl": "Susunod na linggo",
+    "es": "Semana siguiente",
+    "pt": "Semana seguinte"
+  },
+  "plansEstMinutes": {"en": "~{minutes} min", "fr": "~{minutes} min", "it": "~{minutes} min", "ro": "~{minutes} min", "sw": "~dakika {minutes}", "tl": "~{minutes} min", "@": {"placeholders": {"minutes": {"type": "int"}}},
+    "es": "~{minutes} min",
+    "pt": "~{minutes} min"
+  },
+  "plansListenToday": {"en": "Listen to today's reading", "fr": "Écouter la lecture du jour", "it": "Ascolta la lettura di oggi", "ro": "Ascultă lectura de azi", "sw": "Sikiliza somo la leo", "tl": "Pakinggan ang pagbasa ngayon",
+    "es": "Escuchar la lectura de hoy",
+    "pt": "Ouvir a leitura de hoje"
+  },
+  "plansCreateCustom": {"en": "Create custom plan", "fr": "Créer un plan personnalisé", "it": "Crea un piano personalizzato", "ro": "Creează un plan personalizat", "sw": "Unda mpango maalum", "tl": "Gumawa ng sariling plano",
+    "es": "Crear plan personalizado",
+    "pt": "Criar plano personalizado"
+  },
+  "plansMakePrimary": {"en": "Make primary", "fr": "Définir comme principal", "it": "Imposta come principale", "ro": "Setează ca principal", "sw": "Weka kuwa wa kwanza", "tl": "Gawing pangunahin",
+    "es": "Hacer principal",
+    "pt": "Definir como principal"
+  },
+  "plansFilterWholeBible": {"en": "Whole Bible", "fr": "Toute la Bible", "it": "Tutta la Bibbia", "ro": "Toată Biblia", "sw": "Biblia Yote", "tl": "Buong Biblia",
+    "es": "Toda la Biblia",
+    "pt": "Toda a Bíblia"
+  },
+  "plansFilterGospelsNt": {"en": "Gospels & NT", "fr": "Évangiles et NT", "it": "Vangeli e NT", "ro": "Evanghelii și NT", "sw": "Injili na Agano Jipya", "tl": "Mga Ebanghelyo at NT",
+    "es": "Evangelios y NT",
+    "pt": "Evangelhos e NT"
+  },
+  "plansFilterWisdom": {"en": "Wisdom", "fr": "Sagesse", "it": "Sapienza", "ro": "Înțelepciune", "sw": "Hekima", "tl": "Karunungan",
+    "es": "Sabiduría",
+    "pt": "Sabedoria"
+  },
+  "plansFilterTopical": {"en": "Topical", "fr": "Thématique", "it": "Tematico", "ro": "Tematic", "sw": "Kimaudhui", "tl": "Ayonsa Paksa",
+    "es": "Temático",
+    "pt": "Temático"
+  },
+  "plansScopeWholeBible": {"en": "Whole Bible", "fr": "Toute la Bible", "it": "Tutta la Bibbia", "ro": "Toată Biblia", "sw": "Biblia Yote", "tl": "Buong Biblia",
+    "es": "Toda la Biblia",
+    "pt": "Toda a Bíblia"
+  },
+  "plansScopeNewTestament": {"en": "New Testament", "fr": "Nouveau Testament", "it": "Nuovo Testamento", "ro": "Noul Testament", "sw": "Agano Jipya", "tl": "Bagong Tipan",
+    "es": "Nuevo Testamento",
+    "pt": "Novo Testamento"
+  },
+  "plansScopeGospels": {"en": "Gospels", "fr": "Évangiles", "it": "Vangeli", "ro": "Evanghelii", "sw": "Injili", "tl": "Mga Ebanghelyo",
+    "es": "Evangelios",
+    "pt": "Evangelhos"
+  },
+  "plansScopePsalmsProverbs": {"en": "Psalms & Proverbs", "fr": "Psaumes et Proverbes", "it": "Salmi e Proverbi", "ro": "Psalmi și Proverbe", "sw": "Zaburi na Mithali", "tl": "Mga Awit at Kawikaan",
+    "es": "Salmos y Proverbios",
+    "pt": "Salmos e Provérbios"
+  },
+  "plansRestFiveDayWeek": {"en": "Sat & Sun (5/wk)", "fr": "Sam & Dim (5/sem)", "it": "Sab & Dom (5/sett)", "ro": "Sâm & Dum (5/săpt)", "sw": "Jmosi & Jpili (5/wk)", "tl": "Sab & Lin (5/linggo)",
+    "es": "Sáb y Dom (5/sem)",
+    "pt": "Sáb e Dom (5/sem)"
   }
 }
