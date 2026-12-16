@@ -39,7 +39,7 @@ The APK is signed with the project's upload key, so it installs by sideload but 
 
 ### 📖 Distraction-Free Scripture Reading
 - **King James Version (KJV)** with smooth, native scrolling, gesture navigation, and rapid chapter/verse selection.
-- **Multi-Language Support**: Complete interface and scripture localization across 6 languages: English, French (`Français`), Italian (`Italiano`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog. Read comparative secondary translations side-by-side or per-verse.
+- **Multi-Language Support**: Complete interface and scripture localization across 8 languages: English, Spanish (`Español`), French (`Français`), Italian (`Italiano`), Portuguese (`Português`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog. Read comparative secondary translations side-by-side or per-verse.
 - **Audio & Offline Bible**: High-performance local SQLite database — read anywhere without an internet connection or cellular data.
 
 ### 📜 Story of the Day & Gustave Doré Artwork
@@ -73,7 +73,7 @@ The APK is signed with the project's upload key, so it installs by sideload but 
 - **Formatted WhatsApp & Text Sharing**: Cleanly formatted clipboard exports with bold headers, italic citations, and stripped OCR/Strong's markers.
 
 ### 🌐 Full Multi-Language Localization
-- **6 Supported Languages**: English, French (`Français`), Italian (`Italiano`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog.
+- **8 Supported Languages**: English, Spanish (`Español`), French (`Français`), Italian (`Italiano`), Portuguese (`Português`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog.
 - **Complete Book Name Translation**: Bible book names follow the selected interface language everywhere — headers, book selectors, study tools, search, reading plans, and the plan reader's completion card.
 - **Read in Context, Properly**: "Read in context" on the Verse of the Day, a commentary pull-quote, or a verse preview opens the plan-style chapter reader on the named chapter, with that verse accented and scrolled into view.
 
