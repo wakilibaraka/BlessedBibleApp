@@ -1476,6 +1476,9 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get plansListenToday => 'Ascultă lectura de azi';
+
+  @override
   String get presentOpen => 'Proiectează';
 
   @override

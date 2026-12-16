@@ -369,6 +369,7 @@
   "plansPreviousWeek": "Semaine précédente",
   "plansNextWeek": "Semaine suivante",
   "plansEstMinutes": "~{minutes} min",
+  "plansListenToday": "Écouter la lecture du jour",
   "presentOpen": "Projeter",
   "presentUnavailable": "Ce passage n'est pas disponible hors ligne.",
   "presentKeysHint": "← → verset    B noir    R référence    F plein écran    + − taille    esc retour",

@@ -1452,6 +1452,9 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String get plansListenToday => 'Sikiliza somo la leo';
+
+  @override
   String get presentOpen => 'Wasilisha';
 
   @override

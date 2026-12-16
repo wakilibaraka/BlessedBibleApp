@@ -870,6 +870,7 @@
       }
     }
   },
+  "plansListenToday": "Listen to today's reading",
   "presentOpen": "Present",
   "presentUnavailable": "This passage is not available offline.",
   "presentKeysHint": "← → verse    B black    R reference    F full screen    + − size    esc back",

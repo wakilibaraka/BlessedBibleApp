@@ -682,5 +682,9 @@
   "plansEstMinutes": {"en": "~{minutes} min", "fr": "~{minutes} min", "it": "~{minutes} min", "ro": "~{minutes} min", "sw": "~dakika {minutes}", "tl": "~{minutes} min", "@": {"placeholders": {"minutes": {"type": "int"}}},
     "es": "~{minutes} min",
     "pt": "~{minutes} min"
+  },
+  "plansListenToday": {"en": "Listen to today's reading", "fr": "Écouter la lecture du jour", "it": "Ascolta la lettura di oggi", "ro": "Ascultă lectura de azi", "sw": "Sikiliza somo la leo", "tl": "Pakinggan ang pagbasa ngayon",
+    "es": "Escuchar la lectura de hoy",
+    "pt": "Ouvir a leitura de hoje"
   }
 }

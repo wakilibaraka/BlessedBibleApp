@@ -369,6 +369,7 @@
   "plansPreviousWeek": "Settimana precedente",
   "plansNextWeek": "Settimana successiva",
   "plansEstMinutes": "~{minutes} min",
+  "plansListenToday": "Ascolta la lettura di oggi",
   "presentOpen": "Proietta",
   "presentUnavailable": "Questo passo non è disponibile offline.",
   "presentKeysHint": "← → versetto    B nero    R riferimento    F schermo intero    + − dimensione    esc indietro",

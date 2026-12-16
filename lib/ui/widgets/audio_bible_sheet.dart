@@ -45,7 +45,11 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
     // the same chapter only reveals the controls.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final current = ref.read(audioBibleProvider);
-      if (current.book != widget.book || current.chapter != widget.chapter) {
+      final currentBook = current.book == null
+          ? null
+          : AudioBibleService.appBookName(current.book!);
+      final targetBook = AudioBibleService.appBookName(widget.book);
+      if (currentBook != targetBook || current.chapter != widget.chapter) {
         ref
             .read(audioBibleProvider.notifier)
             .openChapter(widget.book, widget.chapter);

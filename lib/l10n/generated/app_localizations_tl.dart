@@ -1460,6 +1460,9 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
+  String get plansListenToday => 'Pakinggan ang pagbasa ngayon';
+
+  @override
   String get presentOpen => 'Ipakita';
 
   @override

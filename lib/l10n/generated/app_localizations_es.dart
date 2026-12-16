@@ -1450,6 +1450,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get plansListenToday => 'Escuchar la lectura de hoy';
+
+  @override
   String get presentOpen => 'Proyectar';
 
   @override

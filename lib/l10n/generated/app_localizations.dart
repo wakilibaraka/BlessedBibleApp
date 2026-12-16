@@ -2324,6 +2324,12 @@ abstract class AppLocalizations {
   /// **'~{minutes} min'**
   String plansEstMinutes(int minutes);
 
+  /// No description provided for @plansListenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to today\'s reading'**
+  String get plansListenToday;
+
   /// No description provided for @presentOpen.
   ///
   /// In en, this message translates to:

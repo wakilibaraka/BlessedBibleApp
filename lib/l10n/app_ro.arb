@@ -369,6 +369,7 @@
   "plansPreviousWeek": "Săptămâna anterioară",
   "plansNextWeek": "Săptămâna următoare",
   "plansEstMinutes": "~{minutes} min",
+  "plansListenToday": "Ascultă lectura de azi",
   "presentOpen": "Proiectează",
   "presentUnavailable": "Acest pasaj nu este disponibil offline.",
   "presentKeysHint": "← → verset    B ecran negru    R referință    F ecran complet    + − mărime    esc înapoi",

@@ -1460,6 +1460,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get plansListenToday => 'Écouter la lecture du jour';
+
+  @override
   String get presentOpen => 'Projeter';
 
   @override
