@@ -19,6 +19,7 @@ class VerseContextMenuSheet extends ConsumerStatefulWidget {
   final String bookName;
   final int chapterNum;
   final int bookNumber;
+  final String? translationId;
   final VoidCallback onCustomSelection;
 
   const VerseContextMenuSheet({
@@ -28,6 +29,7 @@ class VerseContextMenuSheet extends ConsumerStatefulWidget {
     required this.chapterNum,
     required this.bookNumber,
     required this.onCustomSelection,
+    this.translationId,
   });
 
   @override
@@ -144,13 +146,13 @@ class _VerseContextMenuSheetState extends ConsumerState<VerseContextMenuSheet> {
                             icon: Icon(Icons.ios_share_rounded, size: 24),
                             label: context.l10n.commonShare,
                             onTap: () {
-                              Navigator.of(context).pop();
                               VerseActionLogic.handleShareOptions(
                                 context,
                                 ref,
                                 widget.bookName,
                                 widget.chapterNum,
                                 targetVerses,
+                                translationId: widget.translationId,
                               );
                             },
                           ),

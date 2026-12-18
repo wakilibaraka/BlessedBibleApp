@@ -10,8 +10,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/bible_books.dart';
+import '../data/models/bible_model.dart';
 import '../l10n/l10n.dart';
 import '../models/share_content.dart';
+import '../state/bible_provider.dart';
 import '../state/translation_provider.dart';
 import 'bible_database_service.dart';
 import 'gallery_service.dart';
@@ -152,14 +154,11 @@ class ShareService {
     return '$bookName $chapterNum:${sorted.join(', ')}';
   }
 
-  /// Shared copy/share payload: primary texts + reference + tags, plus
-  /// the secondary translation when one is active and holds the verses
-  /// (missing secondary verses fall back to primary-only, silently).
-  /// Pass already-loaded primary [texts] when the caller has them
-  /// (avoids a redundant chapter fetch).
+  /// Copy and share the selected verses with their actual translation tags.
   static Future<
       ({
         List<String> texts,
+        List<int> verseNumbers,
         String reference,
         String tag,
         List<String> secondaryTexts,
@@ -169,48 +168,75 @@ class ShareService {
     required String bookName,
     required int chapterNum,
     required List<int> targetVerses,
-    List<String>? texts,
+    String? translationId,
   }) async {
     final sorted = targetVerses.toList()..sort();
-    final activeTrans = ref.read(activeTranslationProvider);
-    var tag = activeTrans.toUpperCase();
-    try {
-      final infos = await bibleDbService.getTranslations();
-      final match = infos.where((t) => t.translationId == activeTrans);
-      if (match.isNotEmpty) tag = match.first.abbreviation.toUpperCase();
-    } catch (_) {}
-
-    var secondaryTexts = <String>[];
-    var secondaryTag = '';
+    final bookNumber = kBibleBookNames.indexOf(bookName) + 1;
+    final activeId =
+        translationId ?? ref.read<String>(activeTranslationProvider);
     final secondaryId = ref.read(secondaryTranslationProvider);
-    if (secondaryId != null && secondaryId != activeTrans) {
+    final kjv = ref
+            .read(flatChaptersProvider)
+            .where((c) =>
+                c.book.name == bookName && c.chapter.number == chapterNum)
+            .firstOrNull
+            ?.chapter
+            .verses ??
+        const <BibleVerse>[];
+
+    Future<List<BibleVerse>> load(String id) async {
+      if (bookNumber < 1) return const [];
+      if (id == 'kjv' && kjv.isNotEmpty) return kjv;
       try {
-        final bookNumber = kBibleBookNames.indexOf(bookName) + 1;
-        if (bookNumber > 0) {
-          final secChapter = await bibleDbService.getChapter(
-              secondaryId, bookNumber, chapterNum);
-          final byNumber = {for (final v in secChapter) v.number: v.text};
-          secondaryTexts = [
-            for (final v in sorted)
-              if (byNumber[v] != null) byNumber[v]!,
-          ];
-          if (secondaryTexts.isNotEmpty) {
-            final infos = await bibleDbService.getTranslations();
-            final match = infos.where((t) => t.translationId == secondaryId);
-            secondaryTag = match.isNotEmpty
-                ? match.first.abbreviation.toUpperCase()
-                : secondaryId.toUpperCase();
-          }
-        }
-      } catch (_) {}
+        return await ref.read(translationChapterProvider((
+          translationId: id,
+          bookNumber: bookNumber,
+          chapterNumber: chapterNum,
+        )).future);
+      } catch (_) {
+        return const [];
+      }
     }
 
+    final primary = load(activeId);
+    final secondary = secondaryId != null && secondaryId != activeId
+        ? load(secondaryId)
+        : null;
+    final loaded = await primary;
+    final primaryId = loaded.isEmpty && kjv.isNotEmpty ? 'kjv' : activeId;
+    final byNumber = {
+      for (final verse in primaryId == 'kjv' && kjv.isNotEmpty ? kjv : loaded)
+        verse.number: verse.text,
+    };
+    final numbers = [
+      for (final v in sorted)
+        if (byNumber.containsKey(v)) v
+    ];
+    final secondaryByNumber = {
+      for (final verse in await secondary ?? const <BibleVerse>[])
+        verse.number: verse.text,
+    };
+    final secondaryTexts = [
+      if (secondaryId != primaryId)
+        for (final v in numbers)
+          if (secondaryByNumber.containsKey(v)) secondaryByNumber[v]!,
+    ];
+    final tags = <String, String>{};
+    try {
+      for (final translation in await bibleDbService.getTranslations()) {
+        tags[translation.translationId] =
+            translation.abbreviation.toUpperCase();
+      }
+    } catch (_) {}
     return (
-      texts: texts ?? [],
-      reference: referenceFor(bookName, chapterNum, sorted),
-      tag: tag,
+      texts: [for (final v in numbers) byNumber[v]!],
+      verseNumbers: numbers,
+      reference: referenceFor(bookName, chapterNum, numbers),
+      tag: tags[primaryId] ?? primaryId.toUpperCase(),
       secondaryTexts: secondaryTexts,
-      secondaryTag: secondaryTag,
+      secondaryTag: secondaryTexts.isEmpty
+          ? ''
+          : tags[secondaryId] ?? secondaryId!.toUpperCase(),
     );
   }
 

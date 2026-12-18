@@ -794,7 +794,8 @@ class SearchWorker {
         fuzzyMatch: fuzzyMatch,
         replyTo: reply.sendPort,
       ));
-      return await reply.first as List<SearchResult>;
+      final results = await reply.first as List<SearchResult>;
+      return _disposed ? const <SearchResult>[] : results;
     } finally {
       _pending.remove(reply);
       reply.close();

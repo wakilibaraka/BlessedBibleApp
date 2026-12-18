@@ -3675,33 +3675,6 @@ class VerseActionLogic {
     await showAddNoteSheet(context, ref, theme, initialReference: refStr);
   }
 
-  static BibleChapter? getChapterData(
-      WidgetRef ref, String bookName, int chapterNum) {
-    final flatChapters = ref.read(flatChaptersProvider);
-    if (flatChapters.isNotEmpty) {
-      try {
-        return flatChapters
-            .firstWhere(
-              (c) => c.book.name == bookName && c.chapter.number == chapterNum,
-              orElse: () => flatChapters.first,
-            )
-            .chapter;
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  /// Primary verse texts for a selection, from the loaded chapter.
-  static List<String> primaryShareTexts(
-      WidgetRef ref, String bookName, int chapterNum, List<int> sorted) {
-    final chapterData = getChapterData(ref, bookName, chapterNum);
-    final verses = chapterData?.verses ?? const <BibleVerse>[];
-    return [
-      for (final v in sorted)
-        if (v - 1 >= 0 && v - 1 < verses.length) verses[v - 1].text,
-    ];
-  }
-
   /// One verse payload for copy, share and the share sheet, so all three
   /// show exactly the same text and reference.
   static Future<ShareContent> verseShareContent(
@@ -3709,23 +3682,23 @@ class VerseActionLogic {
     String bookName,
     int chapterNum,
     List<int> targetVerses, {
+    String? translationId,
     String eyebrow = '',
     String? artworkPath,
   }) async {
-    final sorted = targetVerses.toList()..sort();
     final share = await ShareService.collectVerseShare(
       ref,
       bookName: bookName,
       chapterNum: chapterNum,
-      targetVerses: sorted,
-      texts: primaryShareTexts(ref, bookName, chapterNum, sorted),
+      targetVerses: targetVerses,
+      translationId: translationId,
     );
     return ShareContent.verse(
       reference: share.reference,
       texts: share.texts,
       translationTag: share.tag,
       eyebrow: eyebrow,
-      verseNumbers: sorted,
+      verseNumbers: share.verseNumbers,
       secondaryTexts: share.secondaryTexts,
       secondaryReference: share.reference,
       secondaryTag: share.secondaryTag,
@@ -3759,9 +3732,12 @@ class VerseActionLogic {
   }
 
   static Future<void> handleShare(BuildContext context, WidgetRef ref,
-      String bookName, int chapterNum, List<int> targetVerses) async {
-    final content =
-        await verseShareContent(ref, bookName, chapterNum, targetVerses);
+      String bookName, int chapterNum, List<int> targetVerses,
+      {String? translationId}) async {
+    final content = await verseShareContent(
+        ref, bookName, chapterNum, targetVerses,
+        translationId: translationId);
+    if (!context.mounted) return;
     await ShareService.shareText(
       body: content.whatsapp,
       subject: content.reference,
@@ -3770,16 +3746,19 @@ class VerseActionLogic {
 
   /// Verse share sheet: copy, share text or image, with format controls.
   static Future<void> handleShareOptions(BuildContext context, WidgetRef ref,
-      String bookName, int chapterNum, List<int> targetVerses) async {
+      String bookName, int chapterNum, List<int> targetVerses,
+      {String? translationId}) async {
     // Optional artwork backdrop: today's bundled Doré plate.
     final plate =
         await ref.read(devotionalServiceProvider).plateForDay(DateTime.now());
+    if (!context.mounted) return;
     final content = await verseShareContent(
       ref,
       bookName,
       chapterNum,
       targetVerses,
       artworkPath: plate?.assetPath,
+      translationId: translationId,
     );
     if (!context.mounted) return;
     await showShareSheet(context: context, content: content);

@@ -16,14 +16,11 @@ Get the latest Android and macOS builds from [GitHub Releases](https://github.co
 
 | Package | Recommended For | Description |
 | :--- | :--- | :--- |
-| **`BlessedBible-v1.0.9-arm64-v8a.apk`** | **Modern 64-bit Android Phones & Tablets** *(Recommended)* | 64-bit ARM build — `versionName` 1.0.9, `versionCode` 2016, `minSdk` 24, ~150 MB. |
-| **`BlessedBible-v1.0.9-macos-universal.zip`** | **macOS 11+ (Intel & Apple Silicon)** | Universal (`x86_64` + `arm64`) build — `version` 1.0.9+16, ~102 MB. Ad-hoc signed; drag `Bible.app` out of the archive. |
-| **`BlessedBible-v1.0.9-macos.dmg`** | **macOS 11+ (Intel & Apple Silicon)** | Same universal build as a compressed disk image with an `Applications` symlink for drag-to-install, ~116 MB. |
+| **`BlessedBible-v1.0.10-arm64-v8a.apk`** | **64-bit ARM Android phones and tablets** | Signed sideload package for Android 7.0 (API 24) and later. |
+| **`BlessedBible-v1.0.10-macos.dmg`** | **macOS 12+ (Intel and Apple Silicon)** | Universal app with a drag-to-install disk image. |
+| **`BlessedBible-v1.0.10-macos-universal.zip`** | **macOS 12+ (Intel and Apple Silicon)** | The same universal app in a ZIP archive. |
 
-**SHA-256 Checksums** (`checksums.txt` & `checksums-macos.txt` on the release page):
-- `BlessedBible-v1.0.9-arm64-v8a.apk` — `88f4d297e8b6cf1f8a368ffc208d8def7ed9b60f525aa9f4a9c04c3162a1dc8b`
-- `BlessedBible-v1.0.9-macos-universal.zip` — `6eee7e1faf41421c689e7b2811d6f3dc963015e9ea584d736f3a2b58e9ec9e0e`
-- `BlessedBible-v1.0.9-macos.dmg` — `a6835306d56656086e8b6a24b926f0a7c2fa339d7a515d82f1f7382acbee056b`
+The release includes SHA-256 checksums in `checksums.txt` for Android and `checksums-macos.txt` for macOS.
 
 The APK is signed with the project's upload key, so it installs by sideload but is not a Play Store upload. The macOS build is **ad-hoc signed** (no Apple Developer ID), so Gatekeeper blocks it on first launch.
 
@@ -31,7 +28,7 @@ The APK is signed with the project's upload key, so it installs by sideload but 
 >
 > **How to install (macOS):** Open the `.dmg` (or unzip the `.zip`), drag `Bible.app` into `Applications`, then right-click (or Control-click) `Bible.app` in `Applications` and choose **Open** the first time — Gatekeeper will warn that the developer cannot be verified; click **Open** to proceed. Subsequent launches work normally. See Apple's Gatekeeper docs for details.
 >
-> **Other architectures:** `v1.0.9` ships `arm64-v8a` for Android plus universal `x86_64` + `arm64` for macOS. 32-bit ARM and `x86_64` Android APKs can still be built locally with `fvm flutter build apk --release --split-per-abi`; see Developer Setup below.
+> **Other Android architectures:** Build 32-bit ARM and `x86_64` APKs locally with `fvm flutter build apk --release --split-per-abi`.
 
 ---
 
@@ -39,7 +36,7 @@ The APK is signed with the project's upload key, so it installs by sideload but 
 
 ### 📖 Distraction-Free Scripture Reading
 - **King James Version (KJV)** with smooth, native scrolling, gesture navigation, and rapid chapter/verse selection.
-- **Multi-Language Support**: Complete interface and scripture localization across 6 languages: English, French (`Français`), Italian (`Italiano`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog. Read comparative secondary translations side-by-side or per-verse.
+- **Multi-Language Support**: The interface supports eight languages. Read comparative secondary translations side-by-side or per-verse.
 - **Audio & Offline Bible**: High-performance local SQLite database — read anywhere without an internet connection or cellular data.
 
 ### 📜 Story of the Day & Gustave Doré Artwork
@@ -73,7 +70,7 @@ The APK is signed with the project's upload key, so it installs by sideload but 
 - **Formatted WhatsApp & Text Sharing**: Cleanly formatted clipboard exports with bold headers, italic citations, and stripped OCR/Strong's markers.
 
 ### 🌐 Full Multi-Language Localization
-- **6 Supported Languages**: English, French (`Français`), Italian (`Italiano`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog.
+- **Eight interface languages** include English, Spanish (`Español`), French (`Français`), Italian (`Italiano`), Portuguese (`Português`), Romanian (`Română`), Swahili (`Kiswahili`), and Tagalog.
 - **Complete Book Name Translation**: Bible book names follow the selected interface language everywhere — headers, book selectors, study tools, search, reading plans, and the plan reader's completion card.
 - **Read in Context, Properly**: "Read in context" on the Verse of the Day, a commentary pull-quote, or a verse preview opens the plan-style chapter reader on the named chapter, with that verse accented and scrolled into view.
 
@@ -117,7 +114,7 @@ The APK is signed with the project's upload key, so it installs by sideload but 
 - **Local Storage**: Bundled SQLite database (`sqflite`), Git LFS data packs, and `shared_preferences`
 - **Cloud & Sync**: Firebase Auth, Cloud Firestore (with strict security rules), Firebase App Check, and Crashlytics
 - **Design Tokens**: Centralized token architecture (`AppPalette`, `TypeScale`, `Radii`, `Elevation`) ensuring consistent styling without raw magic values
-- **CI/CD Pipeline**: GitHub Actions running automated formatting, static analysis (`--fatal-infos`), 568 unit/widget tests, golden snapshots, Firestore rules tests, macOS release builds, and Android debug plus R8/keystore release builds
+- **CI/CD Pipeline**: GitHub Actions running automated formatting, static analysis (`--fatal-infos`), unit and widget tests, golden snapshots, Firestore rules tests, macOS release builds, and Android debug plus R8/keystore release builds
 
 ---
 
@@ -150,7 +147,7 @@ fvm flutter run
 # Build the release APKs, one per CPU architecture
 fvm flutter build apk --release --split-per-abi
 # → build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-#   is published as BlessedBible-v1.0.9-arm64-v8a.apk
+#   is published as BlessedBible-v1.0.10-arm64-v8a.apk
 
 # Build the universal macOS release bundle
 fvm flutter build macos --release
