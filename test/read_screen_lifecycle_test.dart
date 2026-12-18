@@ -27,6 +27,37 @@ class _TestBible extends BibleNotifier {
 }
 
 void main() {
+  testWidgets('verse share uses the displayed text and translation tag',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'active_translation': 'web'});
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    late WidgetRef readerRef;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        bibleProvider.overrideWith(_TestBible.new),
+        translationChapterProvider.overrideWith((ref, key) async =>
+            key.translationId == 'web' && key.chapterNumber == 1
+                ? [BibleVerse(number: 3, text: 'WEB numbered verse')]
+                : []),
+      ],
+      child: Consumer(builder: (_, ref, __) {
+        readerRef = ref;
+        return const SizedBox.shrink();
+      }),
+    ));
+
+    await tester.runAsync(() async {
+      final translated = await VerseActionLogic.verseShareContent(
+          readerRef, 'Genesis', 1, [1, 3]);
+      expect(translated.plain, '“WEB numbered verse”\n\n— Genesis 1:3 (WEB)');
+
+      final fallback = await VerseActionLogic.verseShareContent(
+          readerRef, 'Genesis', 2, [1]);
+      expect(fallback.plain, '“KJV chapter 2”\n\n— Genesis 2:1 (KJV)');
+    });
+  });
+
   testWidgets('Reader releases distant translations and reloads them on return',
       (tester) async {
     SharedPreferences.setMockInitialValues({

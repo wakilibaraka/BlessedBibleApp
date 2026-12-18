@@ -10,6 +10,7 @@ All notable changes to The Blessed Bible. Newest first.
 - Pause animations in hidden navigation tabs and release chapter data, scroll controllers, and verse gestures when they leave the reader.
 - Reduce download size with compressed offline Bible databases and smaller Doré artwork.
 - Discard queued Search results when their worker is disposed.
+- Copy and share verse text with the correct Bible translation and reference.
 
 ## [1.0.9] - 2026-12-11
 
