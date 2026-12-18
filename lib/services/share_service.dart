@@ -172,7 +172,8 @@ class ShareService {
   }) async {
     final sorted = targetVerses.toList()..sort();
     final bookNumber = kBibleBookNames.indexOf(bookName) + 1;
-    final activeId = translationId ?? ref.read(activeTranslationProvider);
+    final activeId =
+        translationId ?? ref.read<String>(activeTranslationProvider);
     final secondaryId = ref.read(secondaryTranslationProvider);
     final kjv = ref
             .read(flatChaptersProvider)
