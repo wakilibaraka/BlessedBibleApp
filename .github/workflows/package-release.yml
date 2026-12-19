@@ -1,0 +1,52 @@
+name: Package v1.0.10 macOS
+on:
+  push:
+    branches: [codex/package-macos-v1.0.10]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.0.10
+          lfs: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          cache: true
+      - name: Build universal macOS release
+        run: |
+          cp tool/ci/firebase_options_stub.dart lib/firebase_options.dart
+          flutter pub get --enforce-lockfile
+          flutter build macos --release --no-pub
+      - name: Verify and package
+        run: |
+          set -euo pipefail
+          app="$PWD/build/macos/Build/Products/Release/Bible.app"
+          prefix=BlessedBible-v1.0.10
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 1.0.10
+          test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = 17
+          for bin in "$app/Contents/MacOS/Bible" "$app/Contents/Frameworks/App.framework/App"; do
+            archs="$(lipo -archs "$bin")"
+            [[ " $archs " == *" x86_64 "* && " $archs " == *" arm64 "* ]]
+          done
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict "$app"
+          mkdir dist
+          ditto -c -k --keepParent "$app" "dist/$prefix-macos-universal.zip"
+          stage="$(mktemp -d)"
+          cp -R "$app" "$stage/"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname 'The Blessed Bible' -srcfolder "$stage" -ov -format UDZO "dist/$prefix-macos.dmg"
+          cd dist
+          shasum -a 256 "$prefix-macos-universal.zip" "$prefix-macos.dmg" > checksums-macos.txt
+          unzip -tq "$prefix-macos-universal.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-release-packages
+          path: dist/*
+          compression-level: 0
+          if-no-files-found: error
