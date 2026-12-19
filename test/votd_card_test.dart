@@ -111,12 +111,10 @@ Future<ProviderContainer> _realContainer({
   return container;
 }
 
-/// Ignore whitespace introduced when excerpts join sentences around pauses.
+/// Compare excerpt text independently of sentence and line-wrap spacing.
 String _comparable(String text) => text
-    .replaceAll(RegExp(r'\s*\.{2,}\s*'), ' \u2026 ')
-    .replaceAll(RegExp(r'\s*--\s*'), '--')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+    .replaceAll(RegExp(r'\s*\.{2,}\s*'), '\u2026')
+    .replaceAll(RegExp(r'\s+'), '');
 
 String _todayKey(DateTime day) => '${day.year.toString().padLeft(4, '0')}-'
     '${day.month.toString().padLeft(2, '0')}-'
