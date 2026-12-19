@@ -867,6 +867,7 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
                               backgroundColor: Colors.transparent,
                               useRootNavigator: true,
                               builder: (ctx) => VerseContextMenuSheet(
+                                translationId: 'kjv',
                                 verseNumber: verse.number,
                                 bookName: passage.book.name,
                                 chapterNum: passage.chapterNum,
@@ -1263,7 +1264,8 @@ class _VerseActionBar extends ConsumerWidget {
                 icon: Icon(Icons.share_rounded, color: accent),
                 onPressed: () async {
                   await VerseActionLogic.handleShare(
-                      context, ref, bookName, chapterNum, selectedVerses);
+                      context, ref, bookName, chapterNum, selectedVerses,
+                      translationId: 'kjv');
                   onDismiss();
                 },
               ),
