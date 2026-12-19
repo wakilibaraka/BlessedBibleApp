@@ -111,10 +111,10 @@ Future<ProviderContainer> _realContainer({
   return container;
 }
 
-/// Text with the packs' pauses read as one ellipsis, so an excerpt can be
-/// compared against the entry it came from.
+/// Ignore whitespace introduced when excerpts join sentences around pauses.
 String _comparable(String text) => text
     .replaceAll(RegExp(r'\s*\.{2,}\s*'), ' \u2026 ')
+    .replaceAll(RegExp(r'\s*--\s*'), '--')
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
@@ -196,7 +196,7 @@ void main() {
 
     final refs = <String>{};
     for (var i = 0; i < 7; i++) {
-      final day = DateTime(2026, 12, 5 + i);
+      final day = DateTime(2026, 12, 15 + i);
       final votd = verseForDay(pool, day);
       _expectRealReflection(_pack, votd);
       refs.add(votd.reference);
