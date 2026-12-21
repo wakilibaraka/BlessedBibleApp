@@ -26,6 +26,8 @@ class VersePreviewModal extends ConsumerWidget {
   /// Further verses named after a comma ("Joh 1:3, 10").
   final List<int> moreVerses;
 
+  final VoidCallback? onClose;
+
   const VersePreviewModal({
     super.key,
     required this.reference,
@@ -36,6 +38,7 @@ class VersePreviewModal extends ConsumerWidget {
     this.endChapter,
     this.wholeChapter = false,
     this.moreVerses = const [],
+    this.onClose,
   });
 
   @override
@@ -100,7 +103,7 @@ class VersePreviewModal extends ConsumerWidget {
                     icon: Icon(Icons.close_rounded,
                         color:
                             theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: onClose ?? () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -139,7 +142,11 @@ class VersePreviewModal extends ConsumerWidget {
                     // Dismiss the sheet first, then open the chapter in the
                     // reading UI at this verse — not the main Read tab.
                     final navigator = Navigator.of(context);
-                    navigator.pop();
+                    if (onClose case final close?) {
+                      close();
+                    } else {
+                      navigator.pop();
+                    }
                     pushPassageInChapterReader(
                       navigator,
                       bookName: bookName,

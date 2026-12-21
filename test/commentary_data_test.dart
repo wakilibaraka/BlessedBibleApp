@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:the_blessed_bible/models/commentary_work.dart';
 import 'package:the_blessed_bible/utils/commentary_blocks.dart';
@@ -30,6 +31,51 @@ void main() {
     return '${entry['id']} (${entry['source']} '
         '${scope['book']} ${scope['chapter']}:${scope['verse']})';
   }
+
+  test('both packs stay within the budget for unlinked citation shapes', () {
+    final packs = [
+      parseCommentaryJson(
+          File('assets/commentary/commentary.json').readAsStringSync()),
+      parseGzipCommentaryJson(
+          File('assets/commentary/jfb.json.gz').readAsBytesSync()),
+    ];
+    // Count citation-shaped text, not just links: adding new entries must
+    // not hide lost coverage in existing ones. The budget includes prose
+    // lookalikes and books we do not ship, so it is not a target of zero.
+    final citation = RegExp(r'\b[A-Za-z][A-Za-z.]*\s+\d{1,3}:\d{1,3}\b');
+    final counts = <int>[];
+    for (final pack in packs) {
+      var misses = 0;
+      final tap = TapGestureRecognizer();
+      try {
+        for (final entry in pack) {
+          var offset = 0;
+          final ranges = <({int start, int end})>[];
+          for (final span in VerseLinker.parse(entry.text,
+              scopeBook: entry.scope.book,
+              scopeChapter: entry.scope.chapter,
+              semanticLabel: (reference) => reference,
+              recognizerBuilder: (_) => tap)) {
+            final end =
+                offset + span.toPlainText(includeSemanticsLabels: false).length;
+            if (span is TextSpan && span.recognizer != null) {
+              ranges.add((start: offset, end: end));
+            }
+            offset = end;
+          }
+          misses += citation
+              .allMatches(entry.text)
+              .where(
+                  (m) => !ranges.any((r) => r.end >= m.end && r.start < m.end))
+              .length;
+        }
+      } finally {
+        tap.dispose();
+      }
+      counts.add(misses);
+    }
+    expect(counts, [lessThanOrEqualTo(95), lessThanOrEqualTo(89)]);
+  });
 
   test('entry count matches the header', () {
     expect(data['count'], entries.length);

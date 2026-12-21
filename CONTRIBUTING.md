@@ -6,6 +6,32 @@
 - Run the same checks locally before pushing:
   `dart format lib test && flutter analyze && flutter test`
 
+## Release Workflow
+
+`.github/workflows/release.yml` builds and publishes the release for all supported platforms: Android APKs, macOS, unsigned iOS, Windows and Linux.
+
+**Trigger:**
+- Push a version tag `v<major>.<minor>.<patch>` (for example `v1.0.10`). The tag must point to a commit on `main`, and `pubspec.yaml` must have `version: <major>.<minor>.<patch>+<build>`.
+- Or run the workflow by hand (`workflow_dispatch`) with an existing tag name on `main`. Set the optional `draft` input to `true` to upload the packages to a GitHub release draft instead of a published release.
+
+**Jobs:** `package` builds the 5 platforms in a matrix and uploads one artifact per platform, `checksums` collects the files and writes `SHA256SUMS.txt`, and `publish` uploads them to the GitHub release for the tag (it creates the release if it does not exist).
+
+**Artifact names:** `BlessedBible-<tag>-arm64-v8a.apk`, `BlessedBible-<tag>-armeabi-v7a.apk`, `BlessedBible-<tag>-x86_64.apk`, `BlessedBible-<tag>-macos-universal.zip`, `BlessedBible-<tag>-macos.dmg`, `BlessedBible-<tag>-ios-unsigned.zip`, `BlessedBible-<tag>-windows-x64.zip`, `BlessedBible-<tag>-linux-x64.tar.gz`, and `SHA256SUMS.txt` for the checksums.
+
+**Secrets:** all of these are required in the `release` environment. The job fails with an error message if any is missing.
+- `RELEASE_FIREBASE_OPTIONS`: raw `lib/firebase_options.dart`. It must contain both the Android and iOS options.
+- `RELEASE_ANDROID_GOOGLE_SERVICES`: raw `android/app/google-services.json`.
+- `RELEASE_IOS_GOOGLE_SERVICE_INFO`: raw `ios/Runner/GoogleService-Info.plist`. The iOS Xcode project always bundles this file, so the workflow requires the real file and has no placeholder fallback.
+- `RELEASE_ANDROID_KEYSTORE_BASE64`, `RELEASE_ANDROID_STORE_PASSWORD`, `RELEASE_ANDROID_KEY_ALIAS`, and `RELEASE_ANDROID_KEY_PASSWORD`: the Android upload key.
+- Desktop builds do not need Firebase credentials because cloud features are off on desktop. They use `tool/ci/firebase_options_stub.dart`.
+- The `publish` job uses the `release-publish` environment and needs permission to write releases with `GH_TOKEN` (`contents: write`).
+
+**iOS note:** the iOS archive is **unsigned** (`flutter build ios --release --no-codesign`). Users must sign it with Apple Developer credentials before a device installs it.
+
+**Desktop audio limitation:** Windows and Linux play chapter audio with `just_audio_media_kit` and `media_kit`. Audio plays only while the app is open: background playback, media notifications and lock-screen controls exist on Android and iOS only. The Linux job installs `libmpv-dev` and `mpv` to build, but the Linux archive does not bundle libmpv, so Linux users must install a system libmpv package (`libmpv2` or `mpv`). The Windows zip bundles `libmpv-2.dll` through `media_kit_libs_windows_audio`.
+
+**macOS note:** the macOS build is ad-hoc signed.
+
 ## 1. Always Verify Build Before Done
 After making ANY code change, before reporting a task or prompt as complete, the agent/developer MUST:
 1. Run `flutter analyze` and confirm zero errors (fix any errors found).

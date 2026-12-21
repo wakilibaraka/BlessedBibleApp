@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../utils/passage.dart';
+import '../../data/localized_book_names.dart';
+import '../../l10n/l10n.dart';
 import '../../utils/span_marks.dart';
 import '../../utils/verse_linker.dart';
 import 'verse_preview_modal.dart';
@@ -68,6 +70,16 @@ List<BoldSegment> splitBoldSegments(String text) => splitMarkupSegments(text)
     .map((segment) => (text: segment.text, bold: segment.bold))
     .toList(growable: false);
 
+class VerseLinkScope extends InheritedWidget {
+  const VerseLinkScope({super.key, required this.onOpen, required super.child});
+
+  final ValueChanged<String> onOpen;
+
+  @override
+  bool updateShouldNotify(VerseLinkScope oldWidget) =>
+      onOpen != oldWidget.onOpen;
+}
+
 class VerseLinkText extends StatefulWidget {
   final String text;
   final TextStyle? defaultStyle;
@@ -127,8 +139,9 @@ class _VerseLinkTextState extends State<VerseLinkText> {
   late List<InlineSpan> _spans;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _disposeRecognizers();
     _buildSpans();
   }
 
@@ -196,6 +209,7 @@ class _VerseLinkTextState extends State<VerseLinkText> {
           numberStyle: widget.numberStyle,
           scopeBook: widget.scopeBook,
           scopeChapter: widget.scopeChapter,
+          semanticLabel: _referenceLabel,
           recognizerBuilder: (reference) {
             final recognizer = TapGestureRecognizer()
               ..onTap = () => _handleTap(reference);
@@ -207,8 +221,25 @@ class _VerseLinkTextState extends State<VerseLinkText> {
     }
   }
 
-  void _handleTap(String reference) =>
+  void _handleTap(String reference) {
+    final panel = context.getInheritedWidgetOfExactType<VerseLinkScope>();
+    if (panel != null) {
+      panel.onOpen(reference);
+    } else {
       showVersePreviewSheet(context, reference);
+    }
+  }
+
+  String _referenceLabel(String reference) {
+    final passage = PassageRef.parse(reference);
+    return passage == null ||
+            passage.wholeChapter ||
+            passage.endVerse != null ||
+            passage.moreVerses.isNotEmpty
+        ? context.referenceInLocale(reference)
+        : '${context.referenceInLocale('${passage.bookName} ${passage.chapter}')}, '
+            '${context.l10n.studyVerseLabel('${passage.startVerse}')}';
+  }
 
   @override
   Widget build(BuildContext context) {

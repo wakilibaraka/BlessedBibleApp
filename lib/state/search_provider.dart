@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'search_engine.dart';
+import 'commentary_provider.dart';
 import '../data/local_storage/preferences_service.dart';
 import 'search_settings_provider.dart';
 import '../services/bible_database_service.dart';
@@ -72,6 +73,7 @@ class SearchState {
 
 class SearchNotifier extends Notifier<SearchState> {
   Timer? _debounce;
+  int _searchRequest = 0;
 
   @override
   SearchState build() {
@@ -177,6 +179,7 @@ class SearchNotifier extends Notifier<SearchState> {
   }
 
   Future<void> _performSearch() async {
+    final request = ++_searchRequest;
     if (state.query.trim().isEmpty) {
       state = state.copyWith(results: [], isSearching: false);
       return;
@@ -187,6 +190,9 @@ class SearchNotifier extends Notifier<SearchState> {
     }
 
     final query = state.query;
+    if (state.filterCommentary && !ref.read(loadJfbProvider)) {
+      ref.read(loadJfbProvider.notifier).open();
+    }
     final engine = ref.read(searchEngineProvider);
     final settings = ref.read(searchSettingsProvider);
 
@@ -210,8 +216,9 @@ class SearchNotifier extends Notifier<SearchState> {
     final engineResults = resultsPair[0];
     final dictResults = resultsPair[1];
 
-    final currentQuery = ref.read(searchStateProvider).query;
-    if (currentQuery != query) return;
+    if (!ref.mounted || request != _searchRequest || state.query != query) {
+      return;
+    }
 
     final combinedResults = [...dictResults, ...engineResults];
     state = state.copyWith(results: combinedResults, isSearching: false);
@@ -221,21 +228,19 @@ class SearchNotifier extends Notifier<SearchState> {
     try {
       final db = await bibleDbService.database;
       final q = query.trim();
-      final likeTerm = '%$q%';
+      final escaped =
+          q.replaceAll('!', '!!').replaceAll('%', '!%').replaceAll('_', '!_');
+      final likeTerm = '%$escaped%';
 
-      final rows = await db.query(
-        'dictionary',
-        columns: [
-          'display_headword',
-          'source',
-          'definition',
-          'normalized_word'
-        ],
-        where: 'normalized_word LIKE ? OR display_headword LIKE ?',
-        whereArgs: [likeTerm, likeTerm],
-        orderBy: 'display_headword ASC',
-        limit: 8,
-      );
+      final rows = await db.rawQuery('''
+SELECT display_headword, source, definition, normalized_word FROM dictionary
+WHERE normalized_word LIKE ? ESCAPE '!' OR display_headword LIKE ? ESCAPE '!'
+   OR definition LIKE ? ESCAPE '!'
+ORDER BY CASE WHEN lower(display_headword) = lower(?) THEN 0
+              WHEN display_headword LIKE ? ESCAPE '!' THEN 1 ELSE 2 END,
+         display_headword
+LIMIT 8
+''', [likeTerm, likeTerm, likeTerm, q, likeTerm]);
 
       // Group by headword to combine sources
       final Map<String, Map<String, dynamic>> grouped = {};
@@ -263,9 +268,11 @@ class SearchNotifier extends Notifier<SearchState> {
         // Strip out any HTML-like tags or line breaks for snippet
         var cleanSnippet = preview.replaceAll(RegExp(r'<[^>]*>'), '');
         cleanSnippet = cleanSnippet.replaceAll('\n', ' ');
-        if (cleanSnippet.length > 80) {
-          cleanSnippet = '${cleanSnippet.substring(0, 80)}...';
-        }
+        final match = cleanSnippet.toLowerCase().indexOf(q.toLowerCase());
+        final start = match > 25 ? match - 25 : 0;
+        final end = (start + 80).clamp(start, cleanSnippet.length);
+        cleanSnippet =
+            '${start > 0 ? '…' : ''}${cleanSnippet.substring(start, end)}${end < cleanSnippet.length ? '…' : ''}';
 
         return SearchResult(
           title: headword,

@@ -480,9 +480,11 @@ class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
     // A verse with a study keeps a quiet marker on its number, including while
     // verses are being selected; the inline icon alone is easy to miss.
     final commentary = ref.watch(commentaryProvider);
-    final versesWithStudy = commentary.value == null
-        ? const <String>{}
-        : ref.read(commentaryProvider.notifier).versesWithCommentarySet;
+    final versesWithStudy = {
+      ...?ref.watch(jfbMarkersProvider).value,
+      if (commentary.value != null)
+        ...ref.read(commentaryProvider.notifier).versesWithCommentarySet,
+    };
 
     // ── Nav footer widget (built once, appended to scroll content) ───────────
     // Mid-day: back + "Next passage" with what comes next. Last passage

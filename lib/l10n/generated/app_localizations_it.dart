@@ -2275,6 +2275,37 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsSendFeedback => 'Invia feedback';
 
   @override
+  String get studyReportText => 'Segnala questo testo';
+
+  @override
+  String get studyReportCopied =>
+      'Dettagli della segnalazione copiati. Inviali con il modulo di feedback nelle Impostazioni.';
+
+  @override
+  String get studyListen => 'Ascolta questo commento';
+
+  @override
+  String get studyStopListening => 'Interrompi la lettura ad alta voce';
+
+  @override
+  String get studyVoiceUnavailable =>
+      'Impossibile leggere ad alta voce. Controlla le impostazioni vocali del dispositivo.';
+
+  @override
+  String get presentPhoneRemote => 'Telecomando del telefono';
+
+  @override
+  String get presentRemoteInstructions =>
+      'Apri questo collegamento su un telefono collegato alla stessa rete affidabile. Mantieni il collegamento privato. Premi P per riaprire queste impostazioni.';
+
+  @override
+  String get presentRemoteStop => 'Ferma telecomando';
+
+  @override
+  String get presentRemoteUnavailable =>
+      'Impossibile avviare il telecomando. Collegati a una rete locale e riprova.';
+
+  @override
   String get settingsCrashReports => 'Invia report di arresto';
 
   @override

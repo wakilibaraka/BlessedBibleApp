@@ -64,6 +64,7 @@ class VerseLinker {
     TextStyle? referenceStyle,
     TextStyle? numberStyle,
     GestureRecognizer Function(String reference)? recognizerBuilder,
+    String Function(String reference)? semanticLabel,
     String? scopeBook,
     int? scopeChapter,
   }) {
@@ -117,6 +118,19 @@ class VerseLinker {
       // Flutter's hit test only consults the deepest span under the
       // pointer, so a parent-only recognizer never fires.
       final recognizer = recognizerBuilder?.call(reference.canonical);
+      // One recognized leaf per reference: Flutter gives every recognized
+      // span its own semantics node, so split leaves would be read as
+      // several links ("Heb", " ", "7:1") instead of "Hebrews 7, Verse 1".
+      if (semanticLabel != null) {
+        spans.add(TextSpan(
+          text: reference.printed,
+          style: numberStyle ?? referenceStyle ?? defaultStyle,
+          recognizer: recognizer,
+          semanticsLabel: semanticLabel(reference.canonical),
+        ));
+        lastMatchEnd = reference.end;
+        continue;
+      }
       final prefix = reference.printed.substring(0, reference.numbersAt);
       final gap = prefix.endsWith(' ');
       spans.add(TextSpan(

@@ -54,6 +54,7 @@ List<InlineSpan> applySpanMarks(List<InlineSpan> spans, List<SpanMark> marks) {
         style: extra,
         recognizer: span.recognizer,
         mouseCursor: span.mouseCursor,
+        semanticsLabel: a == offset ? span.semanticsLabel : null,
       ));
     }
   }
@@ -75,7 +76,6 @@ List<InlineSpan> applySpanMarks(List<InlineSpan> spans, List<SpanMark> marks) {
       style: span.style,
       recognizer: span.recognizer,
       mouseCursor: span.mouseCursor,
-      semanticsLabel: span.semanticsLabel,
       children: pieces,
     ),
     cursor,

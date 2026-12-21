@@ -241,6 +241,7 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="fetch CCEL text and write the asset")
     mode.add_argument("--check", action="store_true", help="validate the existing asset")
+    mode.add_argument("--index", action="store_true", help="rebuild only the marker index")
     args = parser.parse_args()
     if args.write:
         asset = encode_pack(parse_entries(fetch_source()))
@@ -250,6 +251,17 @@ def main() -> None:
     else:
         asset = OUTPUT.read_bytes()
         count, chapters = validate_pack(asset)
+    scopes = [e['scope'] for e in json.loads(gzip.decompress(asset))['entries']]
+    markers = sorted({f"{s['book']}|{s['chapter']}|{s['verse']}"
+                      for s in scopes if s['type'] == 'verse'} |
+                     {f"{s['book']}|{s['chapter']}"
+                      for s in scopes if s['type'] == 'chapter'})
+    index = OUTPUT.with_name('jfb_index.txt')
+    index_text = '\n'.join(markers) + '\n'
+    if args.write or args.index:
+        index.write_text(index_text, encoding='utf-8')
+    elif index.read_text(encoding='utf-8') != index_text:
+        raise RuntimeError('JFB verse index does not match the pack')
     print(f"JFB pack OK: {count:,} entries, {chapters:,} chapters; "
           f"{len(asset):,} bytes compressed; sha256={hashlib.sha256(asset).hexdigest()}")
 

@@ -2274,6 +2274,37 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSendFeedback => 'Send feedback';
 
   @override
+  String get studyReportText => 'Informar sobre este texto';
+
+  @override
+  String get studyReportCopied =>
+      'Se copiaron los datos del informe. Envíalos con el formulario de comentarios en Ajustes.';
+
+  @override
+  String get studyListen => 'Escuchar este comentario';
+
+  @override
+  String get studyStopListening => 'Detener la lectura en voz alta';
+
+  @override
+  String get studyVoiceUnavailable =>
+      'No se pudo leer en voz alta. Revisa los ajustes de voz del dispositivo.';
+
+  @override
+  String get presentPhoneRemote => 'Control remoto del teléfono';
+
+  @override
+  String get presentRemoteInstructions =>
+      'Abre este enlace en un teléfono conectado a la misma red de confianza. Mantén el enlace en privado. Pulsa P para abrir estos ajustes de nuevo.';
+
+  @override
+  String get presentRemoteStop => 'Detener remoto';
+
+  @override
+  String get presentRemoteUnavailable =>
+      'No se pudo iniciar el control remoto. Conéctate a una red local e inténtalo de nuevo.';
+
+  @override
   String get settingsCrashReports => 'Send crash reports';
 
   @override

@@ -295,7 +295,8 @@ IndexData buildIndexIsolate(IndexBuildArgs args) {
 
       final String authorLabel =
           entry.author.isNotEmpty ? '${entry.author} Commentary' : 'Commentary';
-      String locTitle = bookName;
+      String locTitle =
+          scope.topic ?? scope.custom ?? scope.book ?? entry.source;
       if (chapterNum != null) locTitle += ' $chapterNum';
       if (verseNum != null) locTitle += ':$verseNum';
 
@@ -309,12 +310,14 @@ IndexData buildIndexIsolate(IndexBuildArgs args) {
         metadata: {
           'bookName': bookName,
           'author': entry.author,
+          'entryId': entry.id,
+          'source': entry.source,
           if (chapterNum != null) 'chapter': chapterNum,
           if (verseNum != null) 'verse': verseNum,
         },
       );
       corpus.add(item);
-      addTokens(item.id, '${item.title} ${item.text}');
+      addTokens(item.id, '${entry.source} ${item.title} ${item.text}');
     }
   }
 
@@ -631,7 +634,11 @@ List<SearchResult> _searchIsolate(SearchQueryArgs args) {
     // Add Exact Phrase boosting and enforce exact match if requested
     for (int i = matchedItems.length - 1; i >= 0; i--) {
       final item = matchedItems[i];
-      final isExact = item.text.toLowerCase().contains(queryLower);
+      final isExact = item.text.toLowerCase().contains(queryLower) ||
+          (item.type == SearchResultType.commentary &&
+              '${item.title} ${item.metadata['source']}'
+                  .toLowerCase()
+                  .contains(queryLower));
       if (args.exactMatch && !isExact) {
         matchedItems.removeAt(i);
       } else if (isExact) {

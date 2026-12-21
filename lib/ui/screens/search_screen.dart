@@ -14,6 +14,10 @@ import '../../state/surface_style_provider.dart';
 import '../../state/bible_provider.dart';
 import '../../state/search_settings_provider.dart';
 import '../widgets/dictionary_entry_sheet.dart';
+import '../widgets/commentary_entry_card.dart';
+import '../widgets/commentary_view.dart';
+import '../../state/commentary_provider.dart';
+import '../../theme/reading_tokens.dart';
 import '../../state/most_read_provider.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -94,7 +98,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     super.dispose();
   }
 
-  void _onResultTap(SearchResult result) {
+  Future<void> _onResultTap(SearchResult result) async {
     ref.read(searchStateProvider.notifier).addRecentPlace(result);
 
     if (result.type == SearchResultType.bible ||
@@ -110,17 +114,50 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           );
     } else if (result.type == SearchResultType.dictionary) {
       final normWord = result.metadata['normalized_word'] as String;
-      showModalBottomSheet<void>(
+      await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (context) => DictionaryEntrySheet(normalizedWord: normWord),
       );
     } else if (result.type == SearchResultType.commentary) {
+      final id = result.metadata['entryId'];
+      if (id is String) {
+        final entries = ref.read(commentaryProvider).value ?? [];
+        final matches = entries.where((entry) => entry.id == id);
+        if (matches.isEmpty) return;
+        final entry = matches.first;
+        final typography = ref.read(typographyProvider);
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (context) => FractionallySizedBox(
+            heightFactor: 0.85,
+            child: SelectionArea(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  CommentaryEntryCard(
+                    entry: entry,
+                    typography: typography,
+                    tokens: Theme.of(context).extension<ReadingTokens>()!,
+                    onShare: () => shareCommentaryEntry(context, entry,
+                        book: entry.scope.book ?? '',
+                        chapter: entry.scope.chapter ?? 1),
+                  )
+                ],
+              ),
+            ),
+          ),
+        );
+        return;
+      }
       ref.read(navProvider.notifier).setIndex(1);
       final books = ref.read(bibleProvider).books;
       final bookName =
           (result.metadata['bookName'] ?? result.metadata['book']) as String;
+      if (books.isEmpty) return;
       final book = books.firstWhere((b) => b.name == bookName,
           orElse: () => books.first);
       ref.read(readLocationProvider.notifier).updateLocation(

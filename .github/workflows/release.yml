@@ -1,0 +1,237 @@
+# Builds release artifacts for Android, macOS, iOS, Windows and Linux when a
+# v* tag is pushed, writes SHA-256 checksums, and publishes them to the GitHub
+# release for that tag. Manual runs use an existing tag on main.
+#
+# Required secrets in the `release` environment:
+#   RELEASE_FIREBASE_OPTIONS (raw lib/firebase_options.dart with Android and iOS
+#     options), RELEASE_ANDROID_GOOGLE_SERVICES, RELEASE_IOS_GOOGLE_SERVICE_INFO
+#     (raw ios/Runner/GoogleService-Info.plist), RELEASE_ANDROID_KEYSTORE_BASE64,
+#   RELEASE_ANDROID_STORE_PASSWORD, RELEASE_ANDROID_KEY_ALIAS,
+#   RELEASE_ANDROID_KEY_PASSWORD
+# Desktop builds use the Firebase compile stub because cloud features are off
+# on desktop. They still build the native plugins registered by pub get.
+# Desktop audio limitation: Windows and Linux play chapter audio with
+# media_kit/libmpv, but only while the app is open. Background playback, media
+# notifications and lock-screen controls are Android and iOS only. The Windows
+# zip bundles libmpv-2.dll; the Linux tar.gz does not bundle libmpv, so Linux
+# users need a system libmpv package (libmpv2 or mpv).
+# The `release-publish` environment needs permission to write releases.
+name: Release packages
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on main (for example v1.0.9)
+        required: true
+        type: string
+      draft:
+        description: Upload packages to a GitHub release draft
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: macos
+            runner: macos-latest
+          - platform: ios
+            runner: macos-latest
+          - platform: windows
+            runner: windows-latest
+          - platform: linux
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    environment: release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+          lfs: true
+      - name: Verify release tag
+        id: sdk
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor HEAD origin/main
+          grep -Eq "^version: ${TAG#v}\+[0-9]+$" pubspec.yaml
+          # sed instead of jq: Git Bash on the Windows runner has sed, not jq.
+          version=$(sed -n 's/.*"flutter": *"\([^"]*\)".*/\1/p' .fvmrc)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          cache: true
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libsqlite3-0 libsqlite3-dev libmpv-dev mpv
+      - name: Set up Firebase and build directory
+        env:
+          FIREBASE_OPTIONS: ${{ secrets.RELEASE_FIREBASE_OPTIONS }}
+          ANDROID_SERVICES: ${{ secrets.RELEASE_ANDROID_GOOGLE_SERVICES }}
+          IOS_PLIST: ${{ secrets.RELEASE_IOS_GOOGLE_SERVICE_INFO }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p dist
+          require_secret() {
+            if [[ -z "$2" ]]; then
+              echo "::error::$1 secret is required for $PLATFORM builds"
+              exit 1
+            fi
+          }
+          if [[ "$PLATFORM" == android || "$PLATFORM" == ios ]]; then
+            require_secret RELEASE_FIREBASE_OPTIONS "$FIREBASE_OPTIONS"
+            printf '%s' "$FIREBASE_OPTIONS" > lib/firebase_options.dart
+          else
+            # Desktop builds run offline (cloudFeaturesEnabled is false), so
+            # the compile stub is enough and needs no Firebase credentials.
+            cp tool/ci/firebase_options_stub.dart lib/firebase_options.dart
+          fi
+          if [[ "$PLATFORM" == android ]]; then
+            require_secret RELEASE_ANDROID_GOOGLE_SERVICES "$ANDROID_SERVICES"
+            printf '%s' "$ANDROID_SERVICES" > android/app/google-services.json
+          fi
+          if [[ "$PLATFORM" == ios ]]; then
+            # The Xcode project always bundles GoogleService-Info.plist, so the
+            # real file is required; never ship a placeholder plist.
+            require_secret RELEASE_IOS_GOOGLE_SERVICE_INFO "$IOS_PLIST"
+            printf '%s' "$IOS_PLIST" > ios/Runner/GoogleService-Info.plist
+          fi
+          flutter pub get --enforce-lockfile
+      - name: Build signed split APKs
+        if: matrix.platform == 'android'
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" \
+            || { echo "::error::Android signing secrets are required"; exit 1; }
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/upload.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+          flutter build apk --release --split-per-abi
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            mv "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/BlessedBible-$TAG-$abi.apk"
+          done
+      - name: Build macOS archives
+        if: matrix.platform == 'macos'
+        run: |
+          flutter build macos --release
+          app=(build/macos/Build/Products/Release/*.app)
+          test "${#app[@]}" -eq 1
+          codesign --verify --deep --strict "${app[0]}"
+          ditto -c -k --keepParent "${app[0]}" "dist/BlessedBible-$TAG-macos-universal.zip"
+          stage="$(mktemp -d)"
+          cp -R "${app[0]}" "$stage/"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname "The Blessed Bible" -srcfolder "$stage" \
+            -ov -format UDZO "dist/BlessedBible-$TAG-macos.dmg"
+          rm -rf "$stage"
+      - name: Build unsigned iOS archive for signing
+        if: matrix.platform == 'ios'
+        run: |
+          flutter build ios --release --no-codesign
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "dist/BlessedBible-$TAG-ios-unsigned.zip"
+      - name: Build Windows archive
+        if: matrix.platform == 'windows'
+        run: |
+          flutter build windows --release
+          pwsh -NoProfile -Command "Compress-Archive -Path 'build/windows/x64/runner/Release/*' -DestinationPath 'dist/BlessedBible-$TAG-windows-x64.zip' -Force"
+      - name: Build Linux archive
+        if: matrix.platform == 'linux'
+        run: |
+          flutter build linux --release
+          stage_root="$(mktemp -d)"
+          cp -R build/linux/x64/release/bundle "$stage_root/BlessedBible-$TAG-linux-x64"
+          tar -C "$stage_root" -czf "dist/BlessedBible-$TAG-linux-x64.tar.gz" \
+            "BlessedBible-$TAG-linux-x64"
+          rm -rf "$stage_root"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blessed-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  checksums:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blessed-*
+          path: dist
+          merge-multiple: true
+      - name: Write SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: checksums
+    runs-on: ubuntu-latest
+    environment: release-publish
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            if [[ "$DRAFT" != "true" ]] && [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == "true" ]]; then
+              gh release edit "$TAG" --draft=false
+            fi
+          elif [[ "$DRAFT" == "true" ]]; then
+            gh release create "$TAG" dist/* --draft --verify-tag \
+              --title "The Blessed Bible $TAG" --generate-notes
+          else
+            gh release create "$TAG" dist/* --verify-tag \
+              --title "The Blessed Bible $TAG" --generate-notes
+          fi

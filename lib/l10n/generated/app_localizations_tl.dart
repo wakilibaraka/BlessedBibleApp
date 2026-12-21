@@ -2272,6 +2272,37 @@ class AppLocalizationsTl extends AppLocalizations {
   String get settingsSendFeedback => 'Magpadala ng Feedback';
 
   @override
+  String get studyReportText => 'Iulat ang tekstong ito';
+
+  @override
+  String get studyReportCopied =>
+      'Nakopya ang mga detalye ng ulat. Ipadala ang mga ito gamit ang feedback form sa Mga Setting.';
+
+  @override
+  String get studyListen => 'Pakinggan ang komentaryong ito';
+
+  @override
+  String get studyStopListening => 'Itigil ang pagbasa nang malakas';
+
+  @override
+  String get studyVoiceUnavailable =>
+      'Hindi mabasa nang malakas. Suriin ang mga setting ng boses ng device.';
+
+  @override
+  String get presentPhoneRemote => 'Remote ng telepono';
+
+  @override
+  String get presentRemoteInstructions =>
+      'Buksan ang link na ito sa teleponong nakakonekta sa parehong pinagkakatiwalaang network. Panatilihing pribado ang link. Pindutin ang P upang buksan muli ang mga setting na ito.';
+
+  @override
+  String get presentRemoteStop => 'Itigil ang remote';
+
+  @override
+  String get presentRemoteUnavailable =>
+      'Hindi masimulan ang remote. Kumonekta sa lokal na network at subukan muli.';
+
+  @override
   String get settingsCrashReports => 'Magpadala ng crash report';
 
   @override

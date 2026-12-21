@@ -96,7 +96,7 @@ void main() {
     final rich = tester.widget<RichText>(find.byType(RichText));
     rich.text.visitChildren((span) {
       if (span is TextSpan &&
-          span.text == '1:3, 10' &&
+          span.text == 'Joh 1:3, 10' &&
           span.recognizer is TapGestureRecognizer) {
         recognizer = span.recognizer as TapGestureRecognizer;
         return false;

@@ -2258,6 +2258,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSendFeedback => 'Send feedback';
 
   @override
+  String get studyReportText => 'Report this text';
+
+  @override
+  String get studyReportCopied =>
+      'Report details copied. Send them with the feedback form in Settings.';
+
+  @override
+  String get studyListen => 'Listen to this commentary';
+
+  @override
+  String get studyStopListening => 'Stop reading aloud';
+
+  @override
+  String get studyVoiceUnavailable =>
+      'Could not read aloud. Check your device’s speech settings.';
+
+  @override
+  String get presentPhoneRemote => 'Phone remote';
+
+  @override
+  String get presentRemoteInstructions =>
+      'Open this link on a phone on the same trusted network. Keep the link private. Press P to open these settings again.';
+
+  @override
+  String get presentRemoteStop => 'Stop remote';
+
+  @override
+  String get presentRemoteUnavailable =>
+      'Could not start the phone remote. Connect to a local network and try again.';
+
+  @override
   String get settingsCrashReports => 'Send crash reports';
 
   @override

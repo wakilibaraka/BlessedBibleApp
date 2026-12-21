@@ -2287,6 +2287,37 @@ class AppLocalizationsRo extends AppLocalizations {
   String get settingsSendFeedback => 'Trimite feedback';
 
   @override
+  String get studyReportText => 'Raportează acest text';
+
+  @override
+  String get studyReportCopied =>
+      'Detaliile raportului au fost copiate. Trimite-le cu formularul de feedback din Setări.';
+
+  @override
+  String get studyListen => 'Ascultă acest comentariu';
+
+  @override
+  String get studyStopListening => 'Oprește citirea cu voce tare';
+
+  @override
+  String get studyVoiceUnavailable =>
+      'Nu s-a putut citi cu voce tare. Verifică setările vocale ale dispozitivului.';
+
+  @override
+  String get presentPhoneRemote => 'Telecomandă pe telefon';
+
+  @override
+  String get presentRemoteInstructions =>
+      'Deschide acest link pe un telefon conectat la aceeași rețea de încredere. Păstrează linkul privat. Apasă P pentru a redeschide aceste setări.';
+
+  @override
+  String get presentRemoteStop => 'Oprește telecomanda';
+
+  @override
+  String get presentRemoteUnavailable =>
+      'Nu s-a putut porni telecomanda. Conectează-te la o rețea locală și încearcă din nou.';
+
+  @override
   String get settingsCrashReports => 'Trimite rapoarte de erori';
 
   @override
