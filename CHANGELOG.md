@@ -4,6 +4,12 @@ All notable changes to The Blessed Bible. Newest first.
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-24
+
+- Add Windows and Linux desktop builds: the app opens the offline Bible through bundled SQLite (FFI) and plays chapter audio with media_kit (libmpv) while open.
+- One release workflow for Android, macOS, iOS, Windows and Linux builds with SHA-256 checksums.
+- Manual release runs can select the platforms to build.
+
 ## [1.0.10]
 
 - Start loading local preferences, audio, and Firebase concurrently. Keep chapter-wide calculations out of individual verse builds.

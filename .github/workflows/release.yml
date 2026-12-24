@@ -1,6 +1,7 @@
 # Builds release artifacts for Android, macOS, iOS, Windows and Linux when a
 # v* tag is pushed, writes SHA-256 checksums, and publishes them to the GitHub
-# release for that tag. Manual runs use an existing tag on main.
+# release for that tag. Manual runs use an existing tag on main and can limit
+# the build to some platforms (for example `windows`).
 #
 # Required secrets in the `release` environment:
 #   RELEASE_FIREBASE_OPTIONS (raw lib/firebase_options.dart with Android and iOS
@@ -31,6 +32,10 @@ on:
         description: Upload packages to a GitHub release draft
         type: boolean
         default: false
+      platforms:
+        description: Platforms to build, comma-separated, or "all"
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -43,21 +48,38 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          PLATFORMS: ${{ inputs.platforms || 'all' }}
+        run: |
+          python3 - "$PLATFORMS" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          runners = {
+              'android': 'ubuntu-latest',
+              'macos': 'macos-latest',
+              'ios': 'macos-latest',
+              'windows': 'windows-latest',
+              'linux': 'ubuntu-latest',
+          }
+          want = sys.argv[1].strip()
+          names = list(runners) if want == 'all' else [p.strip() for p in want.split(',') if p.strip()]
+          unknown = [p for p in names if p not in runners]
+          if unknown or not names:
+              sys.exit(f'unknown or empty platforms: {want!r}')
+          include = [{'platform': p, 'runner': runners[p]} for p in names]
+          print('matrix=' + json.dumps({'include': include}))
+          PY
+
   package:
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: android
-            runner: ubuntu-latest
-          - platform: macos
-            runner: macos-latest
-          - platform: ios
-            runner: macos-latest
-          - platform: windows
-            runner: windows-latest
-          - platform: linux
-            runner: ubuntu-latest
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     environment: release
