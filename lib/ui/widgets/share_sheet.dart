@@ -633,24 +633,26 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : _saveImage,
-                icon: const Icon(Icons.download_outlined, size: 20),
-                label: Text(
-                  l10n.shareSaveImage,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.lg),
+            if (GalleryService.isSupported) ...[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _saveImage,
+                  icon: const Icon(Icons.download_outlined, size: 20),
+                  label: Text(
+                    l10n.shareSaveImage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: FilledButton.icon(
                 onPressed: _busy ? null : _shareImage,

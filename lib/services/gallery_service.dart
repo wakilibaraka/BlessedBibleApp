@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:gal/gal.dart';
 
 import '../utils/log.dart';
@@ -13,6 +12,12 @@ enum GallerySaveResult { saved, permissionDenied, failed }
 /// APIs. Permission is requested on demand, and a denied permission is
 /// reported back rather than swallowed.
 class GalleryService {
+  /// Gallery writes exist on Android and iOS only.
+  static bool get isSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   /// Saves [bytes] as a PNG named [name] (no extension).
   static Future<GallerySaveResult> savePng(
     Uint8List bytes, {

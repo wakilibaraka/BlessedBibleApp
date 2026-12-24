@@ -2,6 +2,7 @@
 // copied, the WhatsApp/plain choice must change it, and PDF must only be
 // offered for long-form content.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,5 +136,19 @@ void main() {
     await tester.tap(find.text('Square'));
     await tester.pumpAndSettle();
     expect(find.text('1080 × 1080 px'), findsOneWidget);
+  });
+
+  testWidgets('desktop hides Save to gallery and keeps Share image',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      await open(tester, verse);
+      await tester.tap(find.text('Image'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save to gallery'), findsNothing);
+      expect(find.text('Share image'), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }

@@ -4,6 +4,11 @@ All notable changes to The Blessed Bible. Newest first.
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-24
+
+- Windows projector fullscreen: opening the projector fills its monitor, F toggles borderless fullscreen, and leaving restores the window.
+- Share sheet hides **Save to gallery** on desktop, where it cannot work; **Share image** stays.
+
 ## [1.0.11] - 2026-12-24
 
 - Add Windows and Linux desktop builds: the app opens the offline Bible through bundled SQLite (FFI) and plays chapter audio with media_kit (libmpv) while open.
