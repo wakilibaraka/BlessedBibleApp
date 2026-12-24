@@ -55,6 +55,10 @@ add_subdirectory("runner")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# firebase_auth's Windows plugin uses a nonstandard extension (C4238) that the
+# plugin's /WX turns into an error. Desktop runs offline without Firebase, so
+# silence the warning for this build.
+add_compile_options(/wd4238)
 include(flutter/generated_plugins.cmake)
 
 
