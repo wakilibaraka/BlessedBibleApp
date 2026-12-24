@@ -49,6 +49,14 @@ class CommentaryHubScreen extends ConsumerStatefulWidget {
 }
 
 class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(loadJfbProvider.notifier).open();
+    });
+  }
+
   String _selectedSource = 'All';
   String _selectedScope = 'All Contexts';
 

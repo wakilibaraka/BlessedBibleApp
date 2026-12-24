@@ -3788,6 +3788,60 @@ abstract class AppLocalizations {
   /// **'Send feedback'**
   String get settingsSendFeedback;
 
+  /// No description provided for @studyReportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this text'**
+  String get studyReportText;
+
+  /// No description provided for @studyReportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Report details copied. Send them with the feedback form in Settings.'**
+  String get studyReportCopied;
+
+  /// No description provided for @studyListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to this commentary'**
+  String get studyListen;
+
+  /// No description provided for @studyStopListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading aloud'**
+  String get studyStopListening;
+
+  /// No description provided for @studyVoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read aloud. Check your device’s speech settings.'**
+  String get studyVoiceUnavailable;
+
+  /// No description provided for @presentPhoneRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone remote'**
+  String get presentPhoneRemote;
+
+  /// No description provided for @presentRemoteInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this link on a phone on the same trusted network. Keep the link private. Press P to open these settings again.'**
+  String get presentRemoteInstructions;
+
+  /// No description provided for @presentRemoteStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop remote'**
+  String get presentRemoteStop;
+
+  /// No description provided for @presentRemoteUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the phone remote. Connect to a local network and try again.'**
+  String get presentRemoteUnavailable;
+
   /// No description provided for @settingsCrashReports.
   ///
   /// In en, this message translates to:

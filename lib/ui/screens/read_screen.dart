@@ -71,6 +71,9 @@ import '../widgets/textured_glass_container.dart';
 import '../../state/translation_provider.dart';
 import '../../theme/reading_tokens.dart';
 import '../widgets/commentary_view.dart';
+import '../widgets/verse_link_text.dart';
+import '../widgets/verse_preview_modal.dart';
+import '../../utils/passage.dart';
 import '../sheets/verse_context_menu_sheet.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../sheets/book_chapter_selector_sheet.dart';
@@ -1130,6 +1133,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     final readSettings = ref.watch(readSettingsProvider);
     final selectedVerses = ref.watch(readSelectionProvider);
 
+    final jfbMarkers = isReadTabActive
+        ? ref.watch(jfbMarkersProvider).value ?? const <String>{}
+        : const <String>{};
     final Set<String> versesWithCommentary = isReadTabActive
         ? ref.read(commentaryProvider.notifier).versesWithCommentarySet
         : const <String>{};
@@ -1231,7 +1237,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     final isAudioPlaying =
         ref.watch(audioBibleProvider.select((s) => s.playing));
 
-    return Scaffold(
+    final scripture = Scaffold(
       backgroundColor: getThemeBackgroundColor(),
       body: Stack(
         children: [
@@ -1660,8 +1666,11 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                             final bool
                                                                 hasChapterCommentary =
                                                                 chaptersWithCommentary
-                                                                    .contains(
-                                                                        '${fc.book.name}|${fc.chapter.number}');
+                                                                        .contains(
+                                                                            '${fc.book.name}|${fc.chapter.number}') ||
+                                                                    jfbMarkers
+                                                                        .contains(
+                                                                            '${fc.book.name}|${fc.chapter.number}');
                                                             return _buildEndOfChapterBlock(
                                                                 fc,
                                                                 pageIndex,
@@ -1764,9 +1773,10 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                       '${fc.book.name}|${fc.chapter.number}|${verse.number}';
                                                                   final bool
                                                                       hasCommentary =
-                                                                      versesWithCommentary
-                                                                          .contains(
-                                                                              verseKey);
+                                                                      versesWithCommentary.contains(
+                                                                              verseKey) ||
+                                                                          jfbMarkers
+                                                                              .contains(verseKey);
                                                                   final bool
                                                                       hasDevotional =
                                                                       versesWithDevotionals
@@ -2209,11 +2219,79 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
         ],
       ),
     );
+    final study = _sideStudy;
+    final reference = _sideReference;
+    final passage = reference == null ? null : PassageRef.parse(reference);
+    return Row(children: [
+      Expanded(child: scripture),
+      if (study != null && MediaQuery.sizeOf(context).width >= 900) ...[
+        const VerticalDivider(width: 1),
+        SizedBox(
+          width: 380,
+          child: SafeArea(
+              child: Column(children: [
+            Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: IconButton(
+                  tooltip: context.l10n.commonClose,
+                  onPressed: () => setState(() {
+                    _sideStudy = null;
+                    _sideReference = null;
+                  }),
+                  icon: const Icon(Icons.close),
+                )),
+            Expanded(
+                child: VerseLinkScope(
+              onOpen: (reference) => setState(() => _sideReference = reference),
+              child: Stack(fit: StackFit.expand, children: [
+                Offstage(
+                    offstage: passage != null,
+                    child: CommentaryView(
+                      key: ValueKey((study.book, study.chapter, study.verse)),
+                      book: study.book,
+                      chapter: study.chapter,
+                      verse: study.verse,
+                      verseText: study.text,
+                      isCompact: true,
+                    )),
+                if (passage != null)
+                  VersePreviewModal(
+                    reference: reference!,
+                    bookName: passage.bookName,
+                    chapter: passage.chapter,
+                    startVerse: passage.startVerse,
+                    endVerse: passage.endVerse,
+                    endChapter: passage.endChapter,
+                    wholeChapter: passage.wholeChapter,
+                    moreVerses: passage.moreVerses,
+                    onClose: () => setState(() => _sideReference = null),
+                  ),
+              ]),
+            )),
+          ])),
+        ),
+      ],
+    ]);
   }
+
+  ({String book, int chapter, int verse, String text})? _sideStudy;
+  String? _sideReference;
 
   void _showCommentaryBottomSheet(int verseNumber, String verseText) {
     if (!mounted) return;
     final loc = ref.read(readLocationProvider);
+    if (MediaQuery.sizeOf(context).width >= 900) {
+      setState(() {
+        _sideReference = null;
+        _sideStudy = (
+          book: loc.bookName,
+          chapter: loc.chapter,
+          verse: verseNumber,
+          text: verseText
+        );
+      });
+      return;
+    }
     showCommentaryBottomSheet(
       context,
       book: loc.bookName,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:blessed_account/blessed_account.dart';
 import 'package:blessed_account/testing.dart' show FakeAuthGateway;
 import 'firebase_options.dart';
@@ -16,6 +17,9 @@ import 'theme/app_theme.dart';
 import 'ui/screens/main_nav_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart' show databaseFactory;
+import 'package:sqflite_common_ffi/sqflite_common_ffi.dart'
+    show databaseFactoryFfi, sqfliteFfiInit;
 import 'data/local_storage/preferences_service.dart';
 import 'ui/screens/splash_loading_screen.dart';
 import 'state/bible_provider.dart';
@@ -38,6 +42,14 @@ import 'state/locale_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Windows and Linux have no native sqflite plugin; the FFI factory opens
+  // the same database files through bundled SQLite.
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    // Windows and Linux play chapter audio through media_kit (libmpv).
+    JustAudioMediaKit.ensureInitialized();
+  }
   late final SharedPreferences rawPrefs;
   await Future.wait([
     // Set up background audio before the widget tree can create a player.

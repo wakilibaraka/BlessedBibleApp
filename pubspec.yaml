@@ -2,7 +2,7 @@ name: the_blessed_bible
 description: "An offline-first Flutter Bible study app with historicist commentaries, multi-language scripture, rich concordance, and dynamic themes."
 publish_to: 'none'
 
-version: 1.0.10+17
+version: 1.0.11+18
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -28,6 +28,9 @@ dependencies:
   url_launcher: ^6.3.2
   confetti: ^0.8.0
   sqflite: ^2.3.3+1
+  # Desktop (Windows/Linux) has no native sqflite plugin; this opens the
+  # same database files through bundled SQLite via FFI.
+  sqflite_common_ffi: ^2.4.3
   path: ^1.9.0
   http: ^1.6.0
   crypto: ^3.0.3
@@ -49,6 +52,11 @@ dependencies:
   # Lock-screen / notification controls and background playback for the
   # chapter audio. Requires the audio_service activity on Android.
   just_audio_background: ^0.0.1-beta.17
+  # Windows/Linux have no native just_audio plugin; media_kit plays the same
+  # chapter audio through libmpv.
+  just_audio_media_kit: ^2.1.0
+  media_kit_libs_linux: ^1.2.1
+  media_kit_libs_windows_audio: ^1.0.9
 
 dev_dependencies:
   integration_test:

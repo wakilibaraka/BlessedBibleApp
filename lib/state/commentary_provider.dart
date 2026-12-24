@@ -7,6 +7,33 @@ import 'package:flutter/foundation.dart';
 import '../utils/isolate_parsers.dart';
 import '../utils/log.dart';
 
+final loadJfbProvider = NotifierProvider<JfbRequested, bool>(JfbRequested.new);
+
+final bundledCommentaryProvider =
+    FutureProvider<List<CommentaryEntry>>((ref) async {
+  final text = await rootBundle.loadString('assets/commentary/commentary.json');
+  return compute(parseCommentaryJson, text);
+});
+
+final jfbCommentaryProvider =
+    FutureProvider<List<CommentaryEntry>>((ref) async {
+  final data = await rootBundle.load('assets/commentary/jfb.json.gz');
+  return compute(parseGzipCommentaryJson,
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+});
+
+class JfbRequested extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void open() => state = true;
+}
+
+final jfbMarkersProvider = FutureProvider<Set<String>>((ref) async {
+  final index = await rootBundle.loadString('assets/commentary/jfb_index.txt');
+  return index.trim().split('\n').toSet();
+});
+
 class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
   List<String> _cachedFormattedVerses = [];
   Set<String> _cachedVersesWithCommentary = {};
@@ -19,22 +46,13 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
 
   @override
   Future<List<CommentaryEntry>> build() async {
-    return _loadCommentary();
-  }
-
-  Future<List<CommentaryEntry>> _loadCommentary() async {
+    final bundled = ref.watch(bundledCommentaryProvider.future);
+    final jfb = ref.watch(loadJfbProvider)
+        ? ref.watch(jfbCommentaryProvider.future)
+        : Future.value(const <CommentaryEntry>[]);
     try {
-      final jsonString =
-          await rootBundle.loadString('assets/commentary/commentary.json');
-
-      final bundledEntries = await compute(parseCommentaryJson, jsonString);
-      final jfbData = await rootBundle.load('assets/commentary/jfb.json.gz');
-      final jfbBytes = jfbData.buffer.asUint8List(
-        jfbData.offsetInBytes,
-        jfbData.lengthInBytes,
-      );
-      final jfbEntries = await compute(parseGzipCommentaryJson, jfbBytes);
-      final entries = <CommentaryEntry>[...bundledEntries, ...jfbEntries];
+      final packs = await Future.wait([bundled, jfb]);
+      final entries = packs.expand((pack) => pack).toList();
 
       final verses = <String>{};
       final vCommSet = <String>{};
@@ -223,5 +241,7 @@ final commentaryForChapterProvider =
   // Watch the async commentary state so consumers rebuild once loaded.
   ref.watch(commentaryProvider);
   final notifier = ref.read(commentaryProvider.notifier);
-  return notifier.hasCommentary(book, chapter, null);
+  return notifier.hasCommentary(book, chapter, null) ||
+      (ref.watch(jfbMarkersProvider).value?.contains('$book|$chapter') ??
+          false);
 });

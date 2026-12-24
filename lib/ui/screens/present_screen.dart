@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import '../../services/projector_remote.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -63,6 +65,64 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
   bool _fullScreen = false;
   double _scale = 1.0;
   Timer? _hintTimer;
+  ProjectorRemote? _remote;
+  bool _openingRemote = false;
+
+  Future<void> _openRemote() async {
+    if (_openingRemote) return;
+    _openingRemote = true;
+    try {
+      final remote = _remote ??
+          await ProjectorRemote.start((command) {
+            if (!mounted) return;
+            switch (command) {
+              case 'previous':
+                _previous();
+              case 'next':
+                _next();
+              case 'blank':
+                _toggleBlank();
+            }
+          });
+      if (!mounted) {
+        await remote.close();
+        return;
+      }
+      _remote = remote;
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(dialog.l10n.presentPhoneRemote),
+          content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(dialog.l10n.presentRemoteInstructions),
+            const SizedBox(height: 12),
+            SelectableText(remote.url.toString()),
+          ])),
+          actions: [
+            TextButton(
+                onPressed: () {
+                  _remote = null;
+                  remote.close().ignore();
+                  Navigator.pop(dialog);
+                },
+                child: Text(dialog.l10n.presentRemoteStop)),
+            TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: Text(dialog.l10n.commonClose)),
+          ],
+        ),
+      );
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.l10n.presentRemoteUnavailable),
+        ));
+      }
+    } finally {
+      _openingRemote = false;
+    }
+  }
 
   /// The chapter on screen, so the hardware key handler can move through it.
   List<BibleVerse> _verses = const [];
@@ -89,6 +149,7 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleKey);
     _hintTimer?.cancel();
+    _remote?.close().ignore();
     // Leaving the projector hands the window back in its normal chrome.
     if (_fullScreen) {
       _fullScreen = false;
@@ -193,6 +254,17 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
                     ? const ColoredBox(color: Projection.background)
                     : _buildVerse(context, verse, index, verses.length),
               ),
+              if (!_blank && _showHints && Platform.isMacOS)
+                PositionedDirectional(
+                    top: 12,
+                    end: 12,
+                    child: SafeArea(
+                        child: IconButton(
+                      tooltip: context.l10n.presentPhoneRemote,
+                      color: Projection.ink,
+                      onPressed: _openRemote,
+                      icon: const Icon(Icons.phone_iphone),
+                    ))),
               if (!_blank && _showHints)
                 Positioned(
                   left: Space.xxl,
@@ -268,7 +340,7 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
   /// presentation remote has to work even when some other widget in the tree
   /// holds focus, which is exactly how the remote went dead on a Mac.
   bool _handleKey(KeyEvent event) {
-    if (event is KeyUpEvent) return false;
+    if (event is KeyUpEvent || _openingRemote) return false;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowRight:
       case LogicalKeyboardKey.arrowDown:
@@ -287,6 +359,9 @@ class _PresentScreenState extends ConsumerState<PresentScreen> {
         return true;
       case LogicalKeyboardKey.keyR:
         _toggleReference();
+        return true;
+      case LogicalKeyboardKey.keyP when Platform.isMacOS:
+        unawaited(_openRemote());
         return true;
       case LogicalKeyboardKey.keyF:
         unawaited(_toggleFullScreen());

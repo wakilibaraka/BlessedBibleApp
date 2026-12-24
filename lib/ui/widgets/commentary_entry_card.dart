@@ -1,4 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/localized_book_names.dart';
+import '../../state/audio_bible_provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../../models/commentary_entry.dart';
@@ -10,10 +16,10 @@ import 'commentary_blocks_view.dart';
 
 /// One commentary entry: who wrote it, what it covers, and the study text.
 ///
-/// The source title gets its own two-line block so a long volume name
+/// The source title wraps so a long volume name
 /// ("Commentary Critical and Explanatory on the Whole Bible") is readable
 /// instead of being clipped to "Comment…" beside the author and the actions.
-class CommentaryEntryCard extends StatelessWidget {
+class CommentaryEntryCard extends StatefulWidget {
   final CommentaryEntry entry;
   final TypographyState typography;
   final ReadingTokens tokens;
@@ -34,7 +40,79 @@ class CommentaryEntryCard extends StatelessWidget {
   });
 
   @override
+  State<CommentaryEntryCard> createState() => _CommentaryEntryCardState();
+}
+
+class _CommentaryEntryCardState extends State<CommentaryEntryCard> {
+  static const _speech = MethodChannel('blessed/commentary_speech');
+  bool _speaking = false;
+  bool _cancelled = false;
+
+  Future<void> _listen() async {
+    try {
+      if (_speaking) {
+        _cancelled = true;
+        await _speech.invokeMethod<void>('stop', widget.entry.id);
+        return;
+      }
+      _cancelled = false;
+      setState(() => _speaking = true);
+      try {
+        final container = ProviderScope.containerOf(context, listen: false);
+        if (container.read(audioBibleProvider).playing) {
+          await container.read(audioBibleProvider.notifier).toggle();
+        }
+        if (!mounted || _cancelled) return;
+        await _speech.invokeMethod<void>('speak', {
+          'id': widget.entry.id,
+          'text': widget.entry.text,
+        });
+      } finally {
+        if (mounted) setState(() => _speaking = false);
+      }
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.studyVoiceUnavailable)));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_speaking) _speech.invokeMethod<void>('stop', widget.entry.id).ignore();
+    super.dispose();
+  }
+
+  Future<void> _report() async {
+    final entry = widget.entry;
+    await Clipboard.setData(ClipboardData(
+        text: 'Commentary text report\n'
+            'Entry: ${entry.id}\nSource: ${entry.source}\nScope: ${jsonEncode(entry.scope.toJson())}'));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.studyReportCopied)));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final CommentaryEntryCard(
+      :entry,
+      :typography,
+      :tokens,
+      :onShare,
+      :standalone
+    ) = widget;
+    final scope = entry.scope;
+    final book = scope.book;
+    final scopeLabel = widget.scopeLabel ??
+        scope.topic ??
+        scope.custom ??
+        (book == null
+            ? null
+            : context.referenceInLocale(
+                '$book${scope.chapter == null ? '' : ' ${scope.chapter}'}${scope.verse == null ? '' : ':${scope.verse}'}'));
     final theme = Theme.of(context);
     final isDevotional = entry.category == StudyContentCategory.devotional;
     final source = entry.source.isNotEmpty
@@ -62,8 +140,6 @@ class CommentaryEntryCard extends StatelessWidget {
                 children: [
                   Text(
                     source,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.7,
@@ -76,8 +152,6 @@ class CommentaryEntryCard extends StatelessWidget {
                     entry.author,
                     // A three-name credit line needs two lines on a narrow
                     // phone; clipping it to one would ellipsize the author.
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.readingInkMuted,
                       letterSpacing: 0.2,
@@ -86,10 +160,28 @@ class CommentaryEntryCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (scopeLabel != null) ...[
-              const SizedBox(width: Space.sm),
-              _ScopeTag(label: scopeLabel!, accent: tokens.readingAccent),
-            ],
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.sm,
+          children: [
+            if (scopeLabel != null)
+              _ScopeTag(label: scopeLabel, accent: tokens.readingAccent),
+            IconButton(
+              tooltip: _speaking
+                  ? context.l10n.studyStopListening
+                  : context.l10n.studyListen,
+              onPressed: _listen,
+              icon: Icon(
+                  _speaking ? Icons.stop_rounded : Icons.volume_up_outlined),
+            ),
+            IconButton(
+              tooltip: context.l10n.studyReportText,
+              onPressed: _report,
+              icon: const Icon(Icons.flag_outlined),
+            ),
             if (onShare != null)
               IconButton(
                 tooltip: context.l10n.commonShare,
@@ -112,7 +204,8 @@ class CommentaryEntryCard extends StatelessWidget {
               Icon(Icons.favorite_rounded,
                   size: 13, color: tokens.readingAccent),
               const SizedBox(width: 5),
-              Text(
+              Flexible(
+                  child: Text(
                 context.l10n.studyCategoryDevotional.toUpperCase(),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.readingAccent,
@@ -120,7 +213,7 @@ class CommentaryEntryCard extends StatelessWidget {
                   letterSpacing: 1.2,
                   fontSize: TypeScale.micro,
                 ),
-              ),
+              )),
             ],
           ),
         ],

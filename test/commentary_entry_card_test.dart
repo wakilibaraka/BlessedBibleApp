@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:the_blessed_bible/l10n/l10n.dart';
@@ -31,6 +33,44 @@ Widget _app(Widget child) => MaterialApp(
     );
 
 void main() {
+  testWidgets('large text wraps the source and report includes id and scope',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 650);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    String? report;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        final args = call.arguments as Map<Object?, Object?>;
+        report = args['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(_app(Builder(
+        builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(2)),
+              child: CommentaryEntryCard(
+                entry: _entry(),
+                typography: const TypographyState(),
+                tokens: AppTheme.lightTheme(16).extension<ReadingTokens>()!,
+              ),
+            ))));
+    final title = tester.renderObject<RenderParagraph>(find.text(_source));
+    expect(title.didExceedMaxLines, isFalse);
+    final button = find.byTooltip('Report this text');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(report, contains('heb-7-2'));
+    expect(report, contains('"verse":2'));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('shows the whole source title, not "Comment…"', (tester) async {
     final tokens = AppTheme.lightTheme(16).extension<ReadingTokens>()!;
     await tester.pumpWidget(_app(CommentaryEntryCard(

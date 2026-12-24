@@ -149,6 +149,11 @@ class _CommentaryLibraryV2ScreenState
   @override
   Widget build(BuildContext context) {
     final appThemeMode = ref.watch(resolvedThemeProvider);
+    if (!ref.watch(loadJfbProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(loadJfbProvider.notifier).open();
+      });
+    }
     final asyncEntries = ref.watch(commentaryProvider);
 
     return V2PageShell(
@@ -845,6 +850,11 @@ class _CommentaryHubV2ScreenState extends ConsumerState<CommentaryHubV2Screen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (!ref.watch(loadJfbProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(loadJfbProvider.notifier).open();
+      });
+    }
     final asyncEntries = ref.watch(commentaryProvider);
     final appThemeMode = ref.watch(resolvedThemeProvider);
 

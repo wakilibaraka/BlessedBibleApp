@@ -61,6 +61,9 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
   void initState() {
     super.initState();
     _currentVerseNum = widget.verse;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(loadJfbProvider.notifier).open();
+    });
   }
 
   String? _lookupVerseText(WidgetRef ref, int? verseNum) {
@@ -428,6 +431,16 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
                 child: LoadingView(),
               ),
             )
+          else if (commentaryAsync.hasError)
+            SliverToBoxAdapter(
+                child: ErrorState(
+              error: commentaryAsync.error,
+              onRetry: () {
+                ref.invalidate(bundledCommentaryProvider);
+                ref.invalidate(jfbCommentaryProvider);
+                ref.invalidate(commentaryProvider);
+              },
+            ))
           else if (!hasContent)
             SliverToBoxAdapter(
               child: Padding(
@@ -674,7 +687,10 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
   /// distinguishable instead of looking like repeated text.
   String? _scopeLabel(CommentaryEntry entry) {
     final verse = entry.scope.verse;
-    if (entry.scope.type != 'verse' || verse == null) return null;
+    if (entry.scope.type != 'verse' || verse == null) {
+      return context.referenceInLocale(commentaryEntryReference(entry,
+          book: widget.book, chapter: widget.chapter));
+    }
     return context.l10n.studyVerseLabel('$verse');
   }
 

@@ -1,5 +1,56 @@
+import AVFoundation
 import Cocoa
 import FlutterMacOS
+
+private final class CommentarySpeech: NSObject, AVSpeechSynthesizerDelegate {
+  private let synthesizer = AVSpeechSynthesizer()
+  private var active: (String, AVSpeechUtterance, FlutterResult)?
+
+  func register(_ messenger: FlutterBinaryMessenger) {
+    synthesizer.delegate = self
+    FlutterMethodChannel(name: "blessed/commentary_speech", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        guard let self = self else { result(FlutterMethodNotImplemented); return }
+        switch call.method {
+        case "stop":
+          if let current = self.active, current.0 == call.arguments as? String {
+            self.stop()
+          }
+          result(nil)
+        case "speak":
+          guard let args = call.arguments as? [String: String], let id = args["id"],
+                let text = args["text"], !text.isEmpty else {
+            result(FlutterError(code: "invalid_text", message: nil, details: nil)); return
+          }
+          self.stop()
+          let utterance = AVSpeechUtterance(string: text)
+          utterance.voice = AVSpeechSynthesisVoice(language: "en")
+          self.active = (id, utterance, result)
+          self.synthesizer.speak(utterance)
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
+  }
+
+  private func stop() {
+    let result = active?.2
+    active = nil
+    synthesizer.stopSpeaking(at: .immediate)
+    result?(nil)
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, let current = self.active, current.1 === utterance else { return }
+      self.active = nil
+      current.2(nil)
+    }
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+    speechSynthesizer(synthesizer, didFinish: utterance)
+  }
+}
 
 class MainFlutterWindow: NSWindow {
   /// Window state to put back when presentation mode ends.
@@ -8,6 +59,7 @@ class MainFlutterWindow: NSWindow {
   private var presented = false
   private var focusWatch: Timer?
   private var keyFallback: Any?
+  private let commentarySpeech = CommentarySpeech()
 
   /// A borderless window still has to take key events, or a presentation
   /// remote's arrow keys never reach the projector.
@@ -57,6 +109,7 @@ class MainFlutterWindow: NSWindow {
       self.raiseAboveSystemChrome()
     }
 
+    commentarySpeech.register(flutterViewController.engine.binaryMessenger)
     let windowChannel = FlutterMethodChannel(
       name: "blessed/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger)

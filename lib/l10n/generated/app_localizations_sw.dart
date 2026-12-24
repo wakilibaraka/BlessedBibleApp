@@ -2265,6 +2265,37 @@ class AppLocalizationsSw extends AppLocalizations {
   String get settingsSendFeedback => 'Tuma Maoni';
 
   @override
+  String get studyReportText => 'Ripoti maandishi haya';
+
+  @override
+  String get studyReportCopied =>
+      'Maelezo ya ripoti yamenakiliwa. Yatumie pamoja na fomu ya maoni katika Mipangilio.';
+
+  @override
+  String get studyListen => 'Sikiliza ufafanuzi huu';
+
+  @override
+  String get studyStopListening => 'Acha kusoma kwa sauti';
+
+  @override
+  String get studyVoiceUnavailable =>
+      'Imeshindwa kusoma kwa sauti. Angalia mipangilio ya sauti ya kifaa.';
+
+  @override
+  String get presentPhoneRemote => 'Kidhibiti cha simu';
+
+  @override
+  String get presentRemoteInstructions =>
+      'Fungua kiungo hiki kwenye simu iliyounganishwa na mtandao huo wa kuaminika. Weka kiungo hiki faragha. Bonyeza P kufungua mipangilio hii tena.';
+
+  @override
+  String get presentRemoteStop => 'Acha kidhibiti';
+
+  @override
+  String get presentRemoteUnavailable =>
+      'Imeshindwa kuanzisha kidhibiti. Unganisha kwenye mtandao wa ndani na ujaribu tena.';
+
+  @override
   String get settingsCrashReports => 'Tuma ripoti za hitilafu';
 
   @override

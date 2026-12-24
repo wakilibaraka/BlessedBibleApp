@@ -5,6 +5,7 @@
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +21,7 @@ import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/theme/reading_tokens.dart';
 import 'package:the_blessed_bible/ui/widgets/commentary_entry_card.dart';
 import 'package:the_blessed_bible/ui/widgets/prose_text.dart';
+import 'package:the_blessed_bible/ui/widgets/verse_link_text.dart';
 
 /// Just enough of the canon to prove which passage a tap opens.
 class _SampleBible extends BibleNotifier {
@@ -122,6 +124,21 @@ void main() {
       ),
     );
 
+    final semantics = tester.ensureSemantics();
+    final labels = <String>[];
+    void collect(SemanticsNode node) {
+      node.visitChildren((child) {
+        if (child.getSemanticsData().flagsCollection.isLink) {
+          labels.add(child.label);
+        }
+        collect(child);
+        return true;
+      });
+    }
+
+    collect(tester.getSemantics(find.byType(VerseLinkText)));
+    expect(labels, ['Hebrews 7, Verse 1']);
+    semantics.dispose();
     await _tapLink(tester, 'Heb 7:1');
     expect(find.textContaining('Melchizedek met Abraham.'), findsOneWidget);
   });
