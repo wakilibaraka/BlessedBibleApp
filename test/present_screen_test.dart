@@ -13,7 +13,7 @@ import 'package:the_blessed_bible/state/bible_provider.dart';
 import 'package:the_blessed_bible/ui/screens/present_screen.dart';
 
 /// The projector view: which verse it opens on, what a remote's arrow keys do,
-/// and the macOS fullscreen transition.
+/// and the macOS and Windows fullscreen transitions.
 void main() {
   final verses = [
     BibleVerse(
@@ -47,10 +47,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Runs [body] as if it were on a Mac, with the window channel mocked.
-  Future<void> asMac(
-      WidgetTester tester, Future<void> Function(List<bool> calls) body) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+  /// Runs [body] as if it were on [platform], with the window channel mocked.
+  Future<void> asPlatform(WidgetTester tester, TargetPlatform platform,
+      Future<void> Function(List<bool> calls) body) async {
+    debugDefaultTargetPlatformOverride = platform;
     final calls = <bool>[];
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -147,7 +147,7 @@ void main() {
   testWidgets(
       'on a Mac the presenter goes fullscreen, F toggles it, leaving '
       'restores the window', (tester) async {
-    await asMac(tester, (calls) async {
+    await asPlatform(tester, TargetPlatform.macOS, (calls) async {
       await pump(tester, startVerse: 2);
       // Opening the projector is the one action that fills the screen.
       expect(calls, [true]);
@@ -167,10 +167,29 @@ void main() {
     });
   });
 
+  testWidgets('on Windows F toggles fullscreen and leaving restores the window',
+      (tester) async {
+    await asPlatform(tester, TargetPlatform.windows, (calls) async {
+      await pump(tester, startVerse: 2);
+      expect(calls, [true]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pump();
+      expect(calls, [true, false]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pump();
+      expect(calls, [true, false, true]);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(calls.last, false);
+    });
+  });
+
   testWidgets('a phone never asks the window channel for fullscreen',
       (tester) async {
-    await asMac(tester, (calls) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await asPlatform(tester, TargetPlatform.android, (calls) async {
       await pump(tester);
       expect(calls, isEmpty);
     });
