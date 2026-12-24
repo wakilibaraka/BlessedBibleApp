@@ -85,13 +85,13 @@ void FlutterWindow::SetFullScreen(bool wanted) {
     return;
   }
   if (wanted) {
-    saved_placement_.length = sizeof(saved_placement_);
+    saved_placement_.length = static_cast<UINT>(sizeof(saved_placement_));
     if (!GetWindowPlacement(window, &saved_placement_)) {
       return;
     }
     HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
     MONITORINFO info{};
-    info.cbSize = sizeof(info);
+    info.cbSize = static_cast<DWORD>(sizeof(info));
     if (!GetMonitorInfo(monitor, &info)) {
       return;
     }
