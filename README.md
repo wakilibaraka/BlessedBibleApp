@@ -4,15 +4,21 @@
 [![CI Status](https://img.shields.io/github/actions/workflow/status/wakilibaraka/BlessedBibleApp/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/wakilibaraka/BlessedBibleApp/actions)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.6%2B-02569B?style=flat-square&logo=flutter)](https://flutter.dev)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20macOS%20%7C%20iOS%20(in%20progress)-green?style=flat-square)](https://github.com/wakilibaraka/BlessedBibleApp)
+[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20iOS-green?style=flat-square)](https://github.com/wakilibaraka/BlessedBibleApp)
 
 A fast, offline-first, distraction-free Bible study app crafted with Flutter. Built for deep scripture immersion, multi-language study, verse-by-verse historicist commentary, and interactive reading plans. Listed on devices as **Bible**.
+
+## 📱 Screenshots
+
+| Home | Read | Study | Search |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/home.jpg" width="220" alt="Home screen with Verse of the Day"> | <img src="docs/screenshots/read.jpg" width="220" alt="Reader on Genesis 1"> | <img src="docs/screenshots/study.jpg" width="220" alt="Study tab"> | <img src="docs/screenshots/search.jpg" width="220" alt="Search results"> |
 
 ---
 
 ## ⬇️ Download & Installation
 
-Every release packs builds for all supported platforms. Find them on the [GitHub Releases](https://github.com/wakilibaraka/BlessedBibleApp/releases/latest) page for the current tag (for example `v1.0.9`). The release workflow (`.github/workflows/release.yml`) builds them automatically when a `v*` tag is pushed, writes the checksums, and uploads them to that release.
+Every release packs builds for all supported platforms. Find them on the [GitHub Releases](https://github.com/wakilibaraka/BlessedBibleApp/releases/latest) page for the current tag (for example `v1.0.12`). The release workflow (`.github/workflows/release.yml`) builds them automatically when a `v*` tag is pushed, writes the checksums, and uploads them to that release.
 
 | Artifact | Platform | Notes |
 | :--- | :--- | :--- |
