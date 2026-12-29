@@ -42,6 +42,8 @@ class AudioBibleState {
     this.sleepRemaining,
     this.bookDownloadDone,
     this.bookDownloadTotal,
+    this.queue = const [],
+    this.queueIndex,
   });
 
   final String? book;
@@ -80,7 +82,13 @@ class AudioBibleState {
   final int? bookDownloadDone;
   final int? bookDownloadTotal;
 
+  /// Transient plan-day playback queue; empty for normal chapter listening.
+  final List<AudioChapterRef> queue;
+  final int? queueIndex;
+
   bool get isCurrentChapter => book != null && chapter != null;
+
+  bool get hasQueue => queue.isNotEmpty && queueIndex != null;
 
   bool get sleepTimerActive => sleepRemaining != null;
 
@@ -106,6 +114,8 @@ class AudioBibleState {
     Object? sleepRemaining = _unset,
     Object? bookDownloadDone = _unset,
     Object? bookDownloadTotal = _unset,
+    List<AudioChapterRef>? queue,
+    Object? queueIndex = _unset,
   }) {
     return AudioBibleState(
       book: identical(book, _unset) ? this.book : book as String?,
@@ -138,6 +148,9 @@ class AudioBibleState {
       bookDownloadTotal: identical(bookDownloadTotal, _unset)
           ? this.bookDownloadTotal
           : bookDownloadTotal as int?,
+      queue: queue ?? this.queue,
+      queueIndex:
+          identical(queueIndex, _unset) ? this.queueIndex : queueIndex as int?,
     );
   }
 }
@@ -276,6 +289,24 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       if (processing == ProcessingState.completed) {
         final completedBook = state.book;
         final completedChapter = state.chapter;
+        if (state.hasQueue) {
+          final id = (completedBook != null && completedChapter != null)
+              ? AudioBibleService.chapterId(completedBook, completedChapter)
+              : null;
+          final nextIndex = state.queueIndex! + 1;
+          if (state.advanceMode != AudioAdvanceMode.off &&
+              !_navigating &&
+              id != null &&
+              _consumedCompletion != id &&
+              nextIndex < state.queue.length) {
+            _consumedCompletion = id;
+            unawaited(_navigateQueue(nextIndex));
+          } else if (!_navigating) {
+            state = state.copyWith(playing: false);
+            _clearSleepTimer();
+          }
+          return;
+        }
         final target = AudioBibleService.advanceAfterCompletion(
           book: completedBook,
           chapter: completedChapter,
@@ -430,12 +461,14 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     _timelineLoadingFor = id;
     try {
       final verses = await _versesForTiming(book, chapter);
-      if (verses.isEmpty) return;
+      if (!ref.mounted || verses.isEmpty) return;
       if (state.book != book || state.chapter != chapter) return;
       // A saved correction has to be in place before the first timeline is
       // built, otherwise the chapter opens uncorrected and then jumps.
       await _ensureAnchorsLoaded();
-      if (state.book != book || state.chapter != chapter) return;
+      if (!ref.mounted || state.book != book || state.chapter != chapter) {
+        return;
+      }
       _timelineChapterId = id;
       _timelineVerses = verses;
       _applyTimeline();
@@ -491,14 +524,60 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     await openChapter(book, chapter, startAtVerse: verse);
   }
 
+  /// Starts playing an ordered chapter queue (e.g. a multi-passage reading
+  /// plan day), normalizing book spellings and deduplicating adjacent repeats.
+  Future<void> openQueue(
+    List<AudioChapterRef> chapters, {
+    int startIndex = 0,
+    bool autoplay = true,
+  }) async {
+    final normalized = <AudioChapterRef>[];
+    for (final c in chapters) {
+      final ref = AudioChapterRef(
+        AudioBibleService.appBookName(c.bookName),
+        c.chapter,
+      );
+      if (normalized.isNotEmpty && normalized.last == ref) continue;
+      normalized.add(ref);
+    }
+    if (normalized.isEmpty) return;
+    final idx = startIndex.clamp(0, normalized.length - 1);
+    final target = normalized[idx];
+    state = state.copyWith(queue: normalized, queueIndex: idx);
+    await _openChapterInternal(
+      target.bookName,
+      target.chapter,
+      autoplay: autoplay,
+      keepQueue: true,
+    );
+  }
+
   /// Loads a chapter and (by default) starts it. A downloaded chapter plays
   /// from disk, everything else streams — that is what keeps storage small.
+  /// Clears any active plan-day queue so regular listening advances normally.
   Future<void> openChapter(
     String book,
     int chapter, {
     bool autoplay = true,
     int? startAtVerse,
     Duration? startAt,
+  }) =>
+      _openChapterInternal(
+        book,
+        chapter,
+        autoplay: autoplay,
+        startAtVerse: startAtVerse,
+        startAt: startAt,
+        keepQueue: false,
+      );
+
+  Future<void> _openChapterInternal(
+    String book,
+    int chapter, {
+    bool autoplay = true,
+    int? startAtVerse,
+    Duration? startAt,
+    required bool keepQueue,
   }) async {
     final token = ++_loadToken;
     // One spelling everywhere: a chapter opened by the recording's name is the
@@ -517,6 +596,8 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         failure: AudioFailure.unavailable,
         timeline: AudioVerseTimeline.empty,
         currentVerse: null,
+        queue: keepQueue ? null : const [],
+        queueIndex: keepQueue ? _unset : null,
       );
       return;
     }
@@ -538,13 +619,15 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       failure: null,
       timeline: AudioVerseTimeline.empty,
       currentVerse: null,
+      queue: keepQueue ? null : const [],
+      queueIndex: keepQueue ? _unset : null,
     );
 
     final cache = await _ensureCache();
-    if (token != _loadToken) return;
+    if (!ref.mounted || token != _loadToken) return;
     final id = AudioBibleService.chapterId(bookName, chapter);
     final file = await cache.fileFor(id);
-    if (token != _loadToken) return;
+    if (!ref.mounted || token != _loadToken) return;
     try {
       final player = _audio;
       // The media item is what the lock screen and notification show.
@@ -555,7 +638,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         artist: 'Read by David Williams',
       );
       final exists = await file.exists();
-      if (token != _loadToken) return;
+      if (!ref.mounted || token != _loadToken) return;
       if (exists) {
         await player.setAudioSource(
           AudioSource.file(file.path, tag: mediaItem),
@@ -565,19 +648,19 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
           AudioSource.uri(Uri.parse(url), tag: mediaItem),
         );
       }
-      if (token != _loadToken) return;
+      if (!ref.mounted || token != _loadToken) return;
       _loadedChapterId = id;
       // Resuming from Home lands where the listener left off.
       if (startAt != null && startAt > Duration.zero) {
         await player.seek(startAt);
-        if (token != _loadToken) return;
+        if (!ref.mounted || token != _loadToken) return;
         _lastRecordedPosition = startAt;
       }
       if (autoplay) await player.play();
-      if (token != _loadToken) return;
+      if (!ref.mounted || token != _loadToken) return;
       state = state.copyWith(downloaded: exists);
     } catch (_) {
-      if (token != _loadToken) return;
+      if (!ref.mounted || token != _loadToken) return;
       _loadedChapterId = null;
       state = state.copyWith(
         buffering: false,
@@ -585,9 +668,9 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         failure: AudioFailure.network,
       );
     }
-    if (token != _loadToken) return;
+    if (!ref.mounted || token != _loadToken) return;
     await _refreshCacheInfo();
-    if (token != _loadToken) return;
+    if (!ref.mounted || token != _loadToken) return;
     _recordLastPlayed(bookName, chapter, startAt ?? Duration.zero);
     // Read-along needs the text; it is fetched alongside playback so a slow
     // database never delays the sound.
@@ -706,12 +789,38 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     }
   }
 
+  Future<void> _navigateQueue(int index) async {
+    if (_navigating || index < 0 || index >= state.queue.length) return;
+    _navigating = true;
+    try {
+      final target = state.queue[index];
+      state = state.copyWith(queueIndex: index);
+      await _openChapterInternal(
+        target.bookName,
+        target.chapter,
+        keepQueue: true,
+      );
+    } finally {
+      _navigating = false;
+    }
+  }
+
   Future<void> nextChapter() async {
+    if (state.hasQueue) {
+      final nextIdx = state.queueIndex! + 1;
+      if (nextIdx < state.queue.length) await _navigateQueue(nextIdx);
+      return;
+    }
     final next = AudioBibleService.next(state.book ?? '', state.chapter ?? 0);
     if (next != null) await _navigate(next);
   }
 
   Future<void> previousChapter() async {
+    if (state.hasQueue) {
+      final prevIdx = state.queueIndex! - 1;
+      if (prevIdx >= 0) await _navigateQueue(prevIdx);
+      return;
+    }
     final previous =
         AudioBibleService.previous(state.book ?? '', state.chapter ?? 0);
     if (previous != null) await _navigate(previous);

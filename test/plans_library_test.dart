@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/bible_books.dart';
 import 'package:the_blessed_bible/data/curated_plans.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
+import 'package:the_blessed_bible/state/reading_plan_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/plans_library_screen.dart';
 import 'package:the_blessed_bible/ui/widgets/plans_library_widgets.dart';
@@ -98,6 +99,36 @@ void main() {
           ['topical_covenant_7']);
       expect(ids('covenant', length: PlanLengthFilter.yearLong), isEmpty);
     });
+
+    test('focus filters combine cleanly with search and length', () {
+      final topical =
+          filterPlanCatalog(availablePlans, focus: PlanFocusFilter.topical);
+      expect(topical.length, 4);
+      expect(
+          filterPlanCatalog(availablePlans,
+                  focus: PlanFocusFilter.topical,
+                  length: PlanLengthFilter.short)
+              .length,
+          4);
+      expect(
+          filterPlanCatalog(availablePlans,
+                  focus: PlanFocusFilter.topical,
+                  length: PlanLengthFilter.yearLong)
+              .isEmpty,
+          isTrue);
+      expect(
+          filterPlanCatalog(availablePlans, focus: PlanFocusFilter.wisdom)
+              .map((p) => p.id),
+          ['esv_psalms_and_wisdom']);
+      expect(
+          filterPlanCatalog(availablePlans, focus: PlanFocusFilter.gospelsNt)
+              .map((p) => p.id),
+          ['esv_gospels_and_epistles']);
+      expect(
+          filterPlanCatalog(availablePlans, focus: PlanFocusFilter.wholeBible)
+              .length,
+          greaterThanOrEqualTo(5));
+    });
   });
 
   group('plans library screen', () {
@@ -185,6 +216,90 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('No active plans'), findsOneWidget);
+      expect(find.text('Create custom plan'), findsOneWidget);
+    });
+
+    testWidgets(
+        'lazy fresh cards show dailyCommitment and update reactively on start',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          preferencesProvider.overrideWithValue(PreferencesService(prefs)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.lightTheme(1.0),
+            home: const PlansLibraryScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Fresh card displays dailyCommitment from PlanMetadata without loading JSON.
+      expect(find.text('~15-20 min/day'), findsOneWidget);
+      expect(container.exists(readingPlanProvider('mccheyne_1yr')), isFalse);
+
+      // Starting the plan via providers updates the Library card reactively.
+      container.read(activePlanIdsProvider.notifier).addPlan('mccheyne_1yr');
+      container.read(readingPlanProvider('mccheyne_1yr').notifier).startPlan(
+            planId: 'mccheyne_1yr',
+            paceMode: 'scheduled',
+            startDate: DateTime.now(),
+          );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(container.exists(readingPlanProvider('mccheyne_1yr')), isTrue);
+      expect(find.textContaining('My Plans (1)'), findsOneWidget);
+    });
+
+    testWidgets('renders cleanly on narrow (360x800) and desktop (1280x800)',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final prefsSvc = PreferencesService(prefs);
+      prefsSvc.saveActivePlanIds(['mccheyne_1yr', 'chronological_1yr']);
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefsSvc)],
+      );
+      addTearDown(container.dispose);
+
+      for (final size in const [Size(360, 800), Size(1280, 800)]) {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme(1.0),
+              home: const PlansLibraryScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull, reason: 'no overflow at $size');
+      }
+
+      // On My Plans with 2 active plans, Make primary is offered for secondary.
+      await tester.tap(find.textContaining('My Plans'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byIcon(Icons.more_vert_rounded).last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Make primary'), findsOneWidget);
+      await tester.tap(find.text('Make primary'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(container.read(activePlanIdsProvider).first, 'chronological_1yr');
     });
   });
 

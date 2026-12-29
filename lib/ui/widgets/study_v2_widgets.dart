@@ -190,34 +190,25 @@ class V2Card extends StatelessWidget {
       );
     }
 
-    final card = Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: radius,
-        border: Border.all(
-          color: featured
-              ? theme.primaryColor.withValues(alpha: 0.35)
-              : tokens.readingBorder,
-        ),
-      ),
-      padding: padding,
-      // Rows like ListTile and SwitchListTile paint their ink on the nearest
-      // Material; the card's own fill sits between them and the page, and
-      // Flutter asserts that would hide the ink. A transparent Material here
-      // keeps taps and splashes visible.
-      child: Material(
-        type: MaterialType.transparency,
-        child: child,
-      ),
+    final borderSide = BorderSide(
+      color: featured
+          ? theme.primaryColor.withValues(alpha: 0.35)
+          : tokens.readingBorder,
     );
-    if (onTap == null) return card;
     return Material(
-      color: Colors.transparent,
-      child: InkWell(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: radius,
-        onTap: onTap,
-        child: card,
+        side: borderSide,
       ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(
+              borderRadius: radius,
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
+            ),
     );
   }
 }

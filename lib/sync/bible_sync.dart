@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:blessed_account/blessed_account.dart';
 import 'package:flutter/widgets.dart';
@@ -310,9 +311,22 @@ class SyncController extends Notifier<SyncStatus> {
     ];
     final lifecycle = AppLifecycleListener(
         // Plans, progress and reading days are read from storage at sync
-        // time, so also sync when the app goes to the background.
+        // time, so also sync when the app goes to the background or exits.
         onPause: () {
       if (state.phase == SyncPhase.idle) unawaited(syncNow());
+    }, onHide: () {
+      if (state.phase == SyncPhase.idle && (_timer?.isActive ?? false)) {
+        unawaited(syncNow());
+      }
+    }, onExitRequested: () async {
+      if (_uid != null &&
+          state.phase != SyncPhase.needsAccountChoice &&
+          ((_timer?.isActive ?? false) || _running != null)) {
+        try {
+          await syncNow().timeout(const Duration(seconds: 3));
+        } catch (_) {}
+      }
+      return AppExitResponse.exit;
     }, onResume: () {
       if (state.phase == SyncPhase.idle || state.phase == SyncPhase.error) {
         unawaited(syncNow());
@@ -326,6 +340,8 @@ class SyncController extends Notifier<SyncStatus> {
     ref.listen(highlightsProvider, (_, __) => _onLocalChange());
     ref.listen(notesProvider, (_, __) => _onLocalChange());
     ref.listen(activePlanIdsProvider, (_, __) => _onLocalChange());
+    ref.listen(planSyncRevisionProvider,
+        (_, __) => _onLocalChange(delay: const Duration(seconds: 3)));
     ref.listen(streakProvider, (_, __) => _onLocalChange());
     ref.listen(accountUserProvider, (_, next) {
       if (!next.isLoading) _onUser(next.value);
@@ -443,7 +459,7 @@ class SyncController extends Notifier<SyncStatus> {
     }
   }
 
-  void _onLocalChange() {
+  void _onLocalChange({Duration? delay}) {
     final uid = _uid;
     if (uid == null ||
         _paused > 0 ||
@@ -460,7 +476,7 @@ class SyncController extends Notifier<SyncStatus> {
       }
     }
     _timer?.cancel();
-    _timer = Timer(debounce, () => unawaited(syncNow()));
+    _timer = Timer(delay ?? debounce, () => unawaited(syncNow()));
   }
 
   /// Syncs now (also the "Sync now" button). Concurrent calls share one run.

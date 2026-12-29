@@ -1417,6 +1417,77 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String get plansShiftScheduleToToday => 'Sogeza ratiba hadi leo';
+
+  @override
+  String get plansChangePlanLength => 'Badilisha urefu wa mpango…';
+
+  @override
+  String get plansChangePlanLengthTitle => 'Badilisha urefu wa mpango';
+
+  @override
+  String get plansChangePlanLengthHelp =>
+      'Panga upya vifungu vilivyobaki kwa idadi mpya ya siku. Masomo yaliyokamilika yanabaki salama.';
+
+  @override
+  String plansPlanLengthUpdated(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Mpango umebadilishwa kuwa siku $days — maendeleo yamehifadhiwa.',
+      one: 'Mpango umebadilishwa kuwa siku 1 — maendeleo yamehifadhiwa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansPreviousWeek => 'Wiki iliyopita';
+
+  @override
+  String get plansNextWeek => 'Wiki ijayo';
+
+  @override
+  String plansEstMinutes(int minutes) {
+    return '~dakika $minutes';
+  }
+
+  @override
+  String get plansListenToday => 'Sikiliza somo la leo';
+
+  @override
+  String get plansCreateCustom => 'Unda mpango maalum';
+
+  @override
+  String get plansMakePrimary => 'Weka kuwa wa kwanza';
+
+  @override
+  String get plansFilterWholeBible => 'Biblia Yote';
+
+  @override
+  String get plansFilterGospelsNt => 'Injili na Agano Jipya';
+
+  @override
+  String get plansFilterWisdom => 'Hekima';
+
+  @override
+  String get plansFilterTopical => 'Kimaudhui';
+
+  @override
+  String get plansScopeWholeBible => 'Biblia Yote';
+
+  @override
+  String get plansScopeNewTestament => 'Agano Jipya';
+
+  @override
+  String get plansScopeGospels => 'Injili';
+
+  @override
+  String get plansScopePsalmsProverbs => 'Zaburi na Mithali';
+
+  @override
+  String get plansRestFiveDayWeek => 'Jmosi & Jpili (5/wk)';
+
+  @override
   String get presentOpen => 'Wasilisha';
 
   @override
