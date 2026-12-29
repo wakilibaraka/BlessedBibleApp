@@ -270,4 +270,204 @@ void main() {
     expect(atomsForCompletedDays(plan, {1, 2}), hasLength(2));
     expect(atomsForCompletedDays(plan, const {}), isEmpty);
   });
+
+  group('topical loading, custom reload & shiftScheduleToToday', () {
+    test('topical plans load cleanly via kBundledPlanIds', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+
+      final covenant = await _waitForPlan(container, 'topical_covenant_7');
+      expect(covenant.error, isNull);
+      expect(covenant.planId, 'topical_covenant_7');
+      expect(covenant.planData.length, 7);
+
+      final prayer = await _waitForPlan(container, 'topical_prayer_21');
+      expect(prayer.error, isNull);
+      expect(prayer.planId, 'topical_prayer_21');
+      expect(prayer.planData.length, 21);
+    });
+
+    test('custom plan paceMode and restDays survive reload without reverting',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      final custom = _customPlan()
+        ..['paceMode'] = 'scheduled'
+        ..['restDay'] = 7;
+      prefs.saveCustomPlan('track-1', custom);
+
+      final c1 = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(c1.dispose);
+      await _waitForPlan(c1, 'track-1');
+      final n1 = c1.read(readingPlanProvider('track-1').notifier);
+      n1.startPlan(paceMode: 'scheduled', restDays: const {1, 7});
+      n1.setPaceMode('flexible');
+      n1.setRestDays(const {2, 6});
+
+      final c2 = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(c2.dispose);
+      final reloaded = await _waitForPlan(c2, 'track-1');
+      expect(reloaded.paceMode, 'flexible');
+      expect(reloaded.restDays, {2, 6});
+      expect(reloaded.restDay, isNull);
+    });
+
+    test(
+        'shiftScheduleToToday clears missed days on rest day & preserves streak',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      prefs.saveCustomPlan('track-5', {
+        'id': 'track-5',
+        'title': 'Genesis in 5 days',
+        'schedule': [
+          for (var d = 1; d <= 5; d++)
+            {
+              'dayNumber': d,
+              'portions': [
+                {
+                  'book': 'Genesis',
+                  'startChapter': d,
+                  'startVerse': 1,
+                  'endChapter': d,
+                  'endVerse': 5,
+                },
+              ],
+            },
+        ],
+      });
+
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+      await _waitForPlan(container, 'track-5');
+      final notifier = container.read(readingPlanProvider('track-5').notifier);
+
+      // (a) Today is Sunday (appWeekday == 1), which is a rest day.
+      final sunday = DateTime(2026, 11, 8); // Sunday
+      final twoWeeksAgo = DateTime(2026, 10, 25); // Sunday
+      notifier.startPlan(startDate: twoWeeksAgo, restDays: const {1});
+      notifier.markReadingComplete(1);
+      notifier.markReadingComplete(2);
+      var state = container.read(readingPlanProvider('track-5'));
+      final completedDate1 = state.completedOn[1];
+      final streakBefore = state.readingStreak;
+      expect(state.missedDaysOn(sunday), isNotEmpty);
+
+      final cleared = notifier.shiftScheduleToToday(now: sunday);
+      expect(cleared, greaterThan(0));
+      state = container.read(readingPlanProvider('track-5'));
+      expect(state.missedDaysOn(sunday), isEmpty);
+      expect(state.readingDayOn(sunday), 3); // oldestUnread == 3
+      expect(state.completedOn[1], completedDate1);
+      expect(state.readingStreak, streakBefore);
+    });
+
+    test('shiftScheduleToToday handles oldestUnread == 1 even on a rest day',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      prefs.saveCustomPlan('track-1', _customPlan());
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+      await _waitForPlan(container, 'track-1');
+      final notifier = container.read(readingPlanProvider('track-1').notifier);
+
+      final sunday = DateTime(2026, 11, 8);
+      notifier.startPlan(startDate: DateTime(2026, 11, 2), restDays: const {1});
+      expect(container.read(readingPlanProvider('track-1')).oldestUnread, 1);
+      final cleared = notifier.shiftScheduleToToday(now: sunday);
+      expect(cleared, greaterThan(0));
+      final state = container.read(readingPlanProvider('track-1'));
+      expect(state.missedDaysOn(sunday), isEmpty);
+      expect(state.readingDayOn(sunday), 1);
+    });
+
+    test('shiftScheduleToToday is a no-op when plan is complete', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      prefs.saveCustomPlan('track-1', _customPlan());
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+      await _waitForPlan(container, 'track-1');
+      final notifier = container.read(readingPlanProvider('track-1').notifier);
+
+      final start = DateTime(2026, 11, 1);
+      notifier.startPlan(startDate: start);
+      notifier.markReadingComplete(1);
+      notifier.markReadingComplete(2);
+      final cleared =
+          notifier.shiftScheduleToToday(now: DateTime(2026, 11, 10));
+      expect(cleared, 0);
+      expect(
+        container.read(readingPlanProvider('track-1')).planStartedOn,
+        start,
+      );
+    });
+
+    test('shiftScheduleToToday handles non-contiguous gaps & bumps sync rev',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      prefs.saveCustomPlan('track-5', {
+        'id': 'track-5',
+        'title': 'Genesis in 5 days',
+        'schedule': [
+          for (var d = 1; d <= 5; d++)
+            {
+              'dayNumber': d,
+              'portions': [
+                {
+                  'book': 'Genesis',
+                  'startChapter': d,
+                  'startVerse': 1,
+                  'endChapter': d,
+                  'endVerse': 5,
+                },
+              ],
+            },
+        ],
+      });
+      final container = ProviderContainer(
+        overrides: [preferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+      await _waitForPlan(container, 'track-5');
+      final notifier = container.read(readingPlanProvider('track-5').notifier);
+
+      final today = DateTime(2026, 11, 10);
+      notifier.startPlan(startDate: DateTime(2026, 11, 1));
+      final rev0 = container.read(planSyncRevisionProvider);
+      notifier.markReadingComplete(1);
+      notifier.markReadingComplete(3); // Day 2 missed, Day 3 done
+      final rev1 = container.read(planSyncRevisionProvider);
+      expect(rev1, greaterThan(rev0));
+
+      final stateBefore = container.read(readingPlanProvider('track-5'));
+      expect(stateBefore.missedDaysOn(today), contains(2));
+
+      final cleared = notifier.shiftScheduleToToday(now: today);
+      expect(cleared, greaterThan(0));
+      expect(container.read(planSyncRevisionProvider), greaterThan(rev1));
+      final stateAfter = container.read(readingPlanProvider('track-5'));
+      expect(stateAfter.missedDaysOn(today), isEmpty);
+      expect(stateAfter.isDayComplete(1), isTrue);
+      expect(stateAfter.isDayComplete(3), isTrue);
+      expect(stateAfter.completedOn[1], _today());
+      expect(stateAfter.completedOn[3], _today());
+    });
+  });
 }

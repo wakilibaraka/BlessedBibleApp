@@ -5,15 +5,21 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
+import 'package:the_blessed_bible/data/models/bible_model.dart';
+import 'package:the_blessed_bible/l10n/generated/app_localizations.dart';
 import 'package:the_blessed_bible/models/pericope_entry.dart';
 import 'package:the_blessed_bible/models/reading_plan.dart';
 import 'package:the_blessed_bible/services/plan_generator.dart';
 import 'package:the_blessed_bible/services/word_count_service.dart';
+import 'package:the_blessed_bible/state/bible_provider.dart';
 import 'package:the_blessed_bible/state/reading_plan_provider.dart';
+import 'package:the_blessed_bible/theme/app_theme.dart';
+import 'package:the_blessed_bible/ui/screens/custom_plan_builder_v2_screen.dart';
 
 Map<String, dynamic> testCustomPlan() => {
       'id': 'custom-1',
@@ -397,4 +403,100 @@ void main() {
     // Lossless: every previously recorded atom is still recorded.
     expect(state.completedAtomIds, containsAll(before));
   });
+
+  testWidgets(
+      'CustomPlanBuilderV2Screen applies scope presets, 5-day rest, and localized preview',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final wcs = WordCountService();
+    await tester.runAsync(() async {
+      await wcs.initFromJson(
+          File('assets/data/word_counts.json').readAsStringSync());
+    });
+    final books = [
+      BibleBook(
+        name: 'Genesis',
+        abbreviation: 'GEN',
+        chapters: [
+          BibleChapter(number: 1, verses: [BibleVerse(number: 1, text: 'a')]),
+        ],
+      ),
+      BibleBook(
+        name: 'Matthew',
+        abbreviation: 'MAT',
+        chapters: [
+          BibleChapter(number: 1, verses: [BibleVerse(number: 1, text: 'b')]),
+        ],
+      ),
+      BibleBook(
+        name: 'John',
+        abbreviation: 'JHN',
+        chapters: [
+          BibleChapter(number: 1, verses: [BibleVerse(number: 1, text: 'c')]),
+        ],
+      ),
+    ];
+
+    final container = ProviderContainer(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        wordCountServiceProvider.overrideWithValue(wcs),
+        bibleProvider.overrideWith(() => _StubBooksNotifier(books)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.lightTheme(1.0),
+          home: const CustomPlanBuilderV2Screen(),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      for (var i = 0; i < 60; i++) {
+        if (find.text('Évangiles').evaluate().isNotEmpty) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pump();
+
+    // Apply Gospels quick scope preset (in French: Évangiles).
+    await tester.tap(find.widgetWithText(ActionChip, 'Évangiles'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+    expect(find.textContaining('Matthieu'), findsWidgets);
+
+    // Select 5-day/week rest days (Sat & Sun) and save.
+    final fiveDayChip = find.text('Sam & Dim (5/sem)');
+    await tester.ensureVisible(fiveDayChip);
+    await tester.pump();
+    await tester.tap(fiveDayChip);
+    await tester.pump();
+
+    final saveBtn = find.widgetWithText(FilledButton, 'Créer et enregistrer →');
+    await tester.ensureVisible(saveBtn);
+    await tester.pump();
+    await tester.tap(saveBtn);
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final customIds = prefs.getCustomPlanIds();
+    expect(customIds, hasLength(1));
+    final savedState = prefs.getReadingPlanState(customIds.first);
+    expect(savedState?['restDays'], unorderedEquals([1, 7]));
+  });
+}
+
+class _StubBooksNotifier extends BibleNotifier {
+  _StubBooksNotifier(this._books);
+  final List<BibleBook> _books;
+  @override
+  BibleState build() => BibleState(isLoading: false, books: _books);
 }

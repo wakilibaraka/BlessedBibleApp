@@ -7,6 +7,8 @@ import '../../data/curated_plans.dart';
 import '../../data/local_storage/preferences_service.dart';
 import '../../data/localized_book_names.dart';
 import '../../l10n/l10n.dart';
+import '../../services/word_count_service.dart';
+import '../../state/read_settings_provider.dart';
 import '../../state/reading_plan_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../screens/study_reader_screen.dart';
@@ -65,6 +67,31 @@ String planDayLabel(ReadingPlanState s, int day, {String languageCode = 'en'}) {
   return s.planData[day - 1].passages
       .map((p) => localizedReference(p.label, languageCode))
       .join(' · ');
+}
+
+/// Estimates reading minutes for [day] using exact word counts when loaded,
+/// falling back to ~750 words per chapter otherwise.
+int? estimateDayReadingMinutes(
+  PlanDayData day, {
+  required int wpm,
+  WordCountService? wordCountService,
+}) {
+  if (day.passages.isEmpty) return null;
+  var words = 0;
+  if (wordCountService != null && wordCountService.isInitialized) {
+    for (final p in day.passages) {
+      for (final r in p.parsedRefs) {
+        words += wordCountService.wordsInRange(
+            r.book, r.startChapter, r.startVerse, r.endChapter, r.endVerse);
+      }
+    }
+  }
+  if (words <= 0) {
+    final chCount = day.chapters.length;
+    words = (chCount > 0 ? chCount : day.passages.length) * 750;
+  }
+  final safeWpm = wpm.clamp(60, 400);
+  return (words / safeWpm).round().clamp(1, 999);
 }
 
 /// Display title for a curated or custom plan id.
@@ -179,9 +206,22 @@ class PlanTodayPanel extends ConsumerWidget {
       body = planDayLabel(plan, target.day,
           languageCode: Localizations.localeOf(context).languageCode);
     }
-    final passages = target.day <= plan.planData.length
-        ? plan.planData[target.day - 1].passages.length
-        : 0;
+    final dayData = target.day <= plan.planData.length
+        ? plan.planData[target.day - 1]
+        : null;
+    final passages = dayData?.passages.length ?? 0;
+    final estMinutes = dayData == null || target.kind == PlanTargetKind.complete
+        ? null
+        : estimateDayReadingMinutes(
+            dayData,
+            wpm: ref.watch(readSettingsProvider.select((s) => s.readingWpm)),
+            wordCountService: ref.watch(wordCountServiceProvider),
+          );
+    final metaParts = <String>[
+      if (estMinutes != null) l10n.plansEstMinutes(estMinutes),
+      if (passages > 1 && target.kind != PlanTargetKind.complete)
+        l10n.planFlowPassages(passages),
+    ];
 
     final String? cta = switch (target.kind) {
       PlanTargetKind.today => compact ? l10n.studyRead : l10n.planFlowReadToday,
@@ -224,12 +264,10 @@ class PlanTodayPanel extends ConsumerWidget {
             ),
           ),
         ],
-        if (!compact &&
-            passages > 1 &&
-            target.kind != PlanTargetKind.complete) ...[
+        if (!compact && metaParts.isNotEmpty) ...[
           const SizedBox(height: 2),
           Text(
-            l10n.planFlowPassages(passages),
+            metaParts.join(' · '),
             style: theme.textTheme.labelSmall?.copyWith(
               color: palette.textMuted,
             ),

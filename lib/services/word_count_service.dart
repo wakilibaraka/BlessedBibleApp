@@ -13,6 +13,9 @@ final wordCountServiceProvider = Provider<WordCountService>((ref) {
 class WordCountService {
   Map<String, dynamic>? _data;
 
+  /// True once `word_counts.json` has been loaded into memory.
+  bool get isInitialized => _data != null;
+
   /// Loads and parses the word_counts.json asset off the main isolate.
   Future<void> init() async {
     if (_data != null) return;
