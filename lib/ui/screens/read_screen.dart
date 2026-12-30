@@ -2089,7 +2089,49 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                               ),
                             ),
                 ),
-                // Top Navigation Bar Layer (Floating pills allowing text to flow behind)
+                // Top scrim: scrolled text fades out under the status bar and
+                // the floating top pills so words never collide with the
+                // clock or the pill labels.
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: Builder(builder: (context) {
+                      final isHidden = ref.watch(chromeHiddenProvider);
+                      final mode =
+                          ref.watch(readSettingsProvider).readingViewMode;
+                      final hideTopNav =
+                          isHidden && mode == ReadingViewMode.full;
+                      final paper = getThemeBackgroundColor();
+                      return AnimatedOpacity(
+                        key: const ValueKey('readerTopScrim'),
+                        duration: Motion.of(
+                            context, const Duration(milliseconds: 300)),
+                        opacity: hideTopNav ? 0.0 : 1.0,
+                        child: Container(
+                          height: MediaQuery.paddingOf(context).top +
+                              8.0 +
+                              48.0 +
+                              24.0,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                paper,
+                                paper,
+                                paper.withValues(alpha: 0.0),
+                              ],
+                              stops: const [0.0, 0.62, 1.0],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+                // Top Navigation Bar Layer (Floating pills over the scrim)
                 Positioned(
                   top: 0,
                   left: 0,

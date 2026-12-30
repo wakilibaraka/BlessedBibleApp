@@ -4,8 +4,9 @@ All notable changes to The Blessed Bible. Newest first.
 
 ## [Unreleased]
 
-## [1.0.12] - 2026-12-24
+## [1.0.12] - 2026-12-29
 
+- Reader: scrolled verse text now fades out under the status bar and the floating top pills, so words no longer run behind the clock or the Translation, chapter and Aa buttons.
 - Windows projector fullscreen: opening the projector fills its monitor, F toggles borderless fullscreen, and leaving restores the window.
 - Share sheet hides **Save to gallery** on desktop, where it cannot work; **Share image** stays.
 

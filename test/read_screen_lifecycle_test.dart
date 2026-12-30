@@ -6,6 +6,7 @@ import 'package:the_blessed_bible/data/local_storage/preferences_service.dart';
 import 'package:the_blessed_bible/data/models/bible_model.dart';
 import 'package:the_blessed_bible/l10n/l10n.dart';
 import 'package:the_blessed_bible/state/bible_provider.dart';
+import 'package:the_blessed_bible/state/immersive_mode_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/read_screen.dart';
 
@@ -108,5 +109,45 @@ void main() {
     expect(
         find.textContaining('WEB chapter 1', findRichText: true).hitTestable(),
         findsOneWidget);
+  });
+
+  testWidgets('Reader top scrim stays with the floating top bar',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'active_translation': 'web',
+      'show_reading_tips': false,
+      'read_settings_view_mode': 'full',
+    });
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      bibleProvider.overrideWith(_TestBible.new),
+      translationChapterProvider.overrideWith((ref, key) async => [
+            BibleVerse(number: 1, text: 'WEB chapter ${key.chapterNumber}'),
+          ]),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.lightTheme(1.0),
+        home: const ReadScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final scrim = find.byKey(const ValueKey('readerTopScrim'));
+    expect(scrim, findsOneWidget);
+    expect(tester.widget<AnimatedOpacity>(scrim).opacity, 1.0);
+
+    container.read(chromeHiddenProvider.notifier).set(true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(scrim).opacity, 0.0);
+
+    container.read(chromeHiddenProvider.notifier).set(false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(scrim).opacity, 1.0);
   });
 }
