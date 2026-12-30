@@ -177,25 +177,31 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
           db = await bibleDbService.database;
         }
       }
-      final rows = await db.query(
-        'verses',
-        columns: const ['book_number', 'chapter', 'verse', 'text'],
-        where:
-            'translation_id = ? AND text LIKE ?${ConcordanceScreen.testamentSql(old: filter == _TestamentFilter.ot, nt: filter == _TestamentFilter.nt)}',
-        whereArgs: [searchable, '%$query%'],
-        limit: _limit + 1,
-      );
-      for (final r in rows) {
-        final text =
-            (r['text'] as String).replaceAll(RegExp(r'\[[HG]\d+\]'), '');
-        if (!boundary.hasMatch(text)) continue;
-        hits.add(_ConcordanceHit(
-          bookNumber: r['book_number'] as int,
-          chapter: r['chapter'] as int,
-          verse: r['verse'] as int,
-          text: text,
-        ));
-        if (hits.length > _limit) break;
+      // Page through the rows so the whole-word check runs on every match:
+      // one capped query stopped inside the Old Testament for common words
+      // and undercounted (e.g. "peace": 240 of 400 verses).
+      final where =
+          'translation_id = ? AND text LIKE ?${ConcordanceScreen.testamentSql(old: filter == _TestamentFilter.ot, nt: filter == _TestamentFilter.nt)}';
+      const batch = 250;
+      for (var offset = 0;; offset += batch) {
+        final rows = await db.rawQuery(
+          'SELECT book_number, chapter, verse, text FROM verses '
+          'WHERE $where ORDER BY rowid LIMIT ? OFFSET ?',
+          [searchable, '%$query%', batch, offset],
+        );
+        for (final r in rows) {
+          if (token != _searchToken) return;
+          final text =
+              (r['text'] as String).replaceAll(RegExp(r'\[[HG]\d+\]'), '');
+          if (!boundary.hasMatch(text)) continue;
+          hits.add(_ConcordanceHit(
+            bookNumber: r['book_number'] as int,
+            chapter: r['chapter'] as int,
+            verse: r['verse'] as int,
+            text: text,
+          ));
+        }
+        if (rows.length < batch) break;
       }
       _translationId = searchable;
     } catch (_) {
@@ -210,7 +216,8 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
     setState(() {
       _searching = false;
       _truncated = hits.length > _limit;
-      _hits = hits.take(_limit).toList();
+      // Keep every hit for the count; the list renders the first [_limit].
+      _hits = hits;
     });
   }
 
@@ -429,7 +436,7 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
                       const SizedBox(height: 12),
 
                       // Hits List
-                      for (final hit in _filteredHits)
+                      for (final hit in _filteredHits.take(_limit))
                         _HitRow(
                           hit: hit,
                           highlightWord: _searched,
