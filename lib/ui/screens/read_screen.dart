@@ -951,30 +951,10 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(
-                '${context.bookNameInLocale(currentBookName)} $currentChapter',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: tokens.readingInk,
-                ),
-              ),
-            ),
-          ),
           if (!_isPageSelectionMode) ...[
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 16,
-              color: tokens.readingInk.withValues(alpha: 0.7),
-            ),
-            const SizedBox(width: 6),
-            // Kept inside the pill: a separate top-row button would squeeze
-            // the centred book/chapter label on narrow phones.
+            // Kept inside the pill, before the book name: a separate top-row
+            // button would squeeze the centred label on narrow phones, and
+            // the pill stays the big book/chapter navigation target.
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => showAudioBibleSheet(
@@ -994,6 +974,35 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                   ),
                 ),
               ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              width: 1,
+              height: 14,
+              color: tokens.readingInk.withValues(alpha: 0.18),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: Text(
+                '${context.bookNameInLocale(currentBookName)} $currentChapter',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: tokens.readingInk,
+                ),
+              ),
+            ),
+          ),
+          if (!_isPageSelectionMode) ...[
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: tokens.readingInk.withValues(alpha: 0.7),
             ),
           ],
         ],

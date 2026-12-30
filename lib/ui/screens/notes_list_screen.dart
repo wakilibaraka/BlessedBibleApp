@@ -264,14 +264,23 @@ class _NoteEditorFormState extends ConsumerState<_NoteEditorForm> {
     }
 
     contentController.addListener(_onContentChanged);
+    // Save stays disabled until both fields have text, so rebuild on edits.
+    titleController.addListener(_onFieldsChanged);
+    contentController.addListener(_onFieldsChanged);
   }
 
   @override
   void dispose() {
     contentController.removeListener(_onContentChanged);
+    titleController.removeListener(_onFieldsChanged);
+    contentController.removeListener(_onFieldsChanged);
     contentController.dispose();
     titleController.dispose();
     super.dispose();
+  }
+
+  void _onFieldsChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onContentChanged() {
@@ -582,51 +591,49 @@ class _NoteEditorFormState extends ConsumerState<_NoteEditorForm> {
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              onPressed: () {
-                if (titleController.text.trim().isEmpty ||
-                    contentController.text.trim().isEmpty) {
-                  return;
-                }
+              onPressed: (titleController.text.trim().isEmpty ||
+                      contentController.text.trim().isEmpty)
+                  ? null
+                  : () {
+                      final now = DateTime.now();
+                      const months = [
+                        'Jan',
+                        'Feb',
+                        'Mar',
+                        'Apr',
+                        'May',
+                        'Jun',
+                        'Jul',
+                        'Aug',
+                        'Sep',
+                        'Oct',
+                        'Nov',
+                        'Dec'
+                      ];
+                      final date =
+                          '${months[now.month - 1]} ${now.day.toString().padLeft(2, '0')}, ${now.year}';
+                      final note = PersonalNote(
+                        widget.editingNote?.id ?? const Uuid().v4(),
+                        titleController.text.trim(),
+                        contentController.text.trim(),
+                        date,
+                        reference: widget.editingNote?.reference ??
+                            widget.initialReference,
+                      );
 
-                final now = DateTime.now();
-                const months = [
-                  'Jan',
-                  'Feb',
-                  'Mar',
-                  'Apr',
-                  'May',
-                  'Jun',
-                  'Jul',
-                  'Aug',
-                  'Sep',
-                  'Oct',
-                  'Nov',
-                  'Dec'
-                ];
-                final date =
-                    '${months[now.month - 1]} ${now.day.toString().padLeft(2, '0')}, ${now.year}';
-                final note = PersonalNote(
-                  widget.editingNote?.id ?? const Uuid().v4(),
-                  titleController.text.trim(),
-                  contentController.text.trim(),
-                  date,
-                  reference:
-                      widget.editingNote?.reference ?? widget.initialReference,
-                );
+                      if (widget.editingId != null) {
+                        ref
+                            .read(notesProvider.notifier)
+                            .update(widget.editingId!, note);
+                      } else {
+                        ref.read(notesProvider.notifier).add(note);
+                      }
+                      Navigator.pop(context);
 
-                if (widget.editingId != null) {
-                  ref
-                      .read(notesProvider.notifier)
-                      .update(widget.editingId!, note);
-                } else {
-                  ref.read(notesProvider.notifier).add(note);
-                }
-                Navigator.pop(context);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.l10n.notesSaved)),
-                );
-              },
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(context.l10n.notesSaved)),
+                      );
+                    },
               child: Text(
                   widget.editingNote != null
                       ? context.l10n.notesSaveChanges
