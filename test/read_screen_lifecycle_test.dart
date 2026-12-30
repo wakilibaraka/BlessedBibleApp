@@ -150,4 +150,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<AnimatedOpacity>(scrim).opacity, 1.0);
   });
+
+  testWidgets('Select text keeps the current chapter', (tester) async {
+    SharedPreferences.setMockInitialValues({'show_reading_tips': false});
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final container = ProviderContainer(overrides: [
+      preferencesProvider.overrideWithValue(prefs),
+      bibleProvider.overrideWith(_TestBible.new),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.lightTheme(1.0),
+        home: const ReadScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final controller =
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+    await tester
+        .longPress(find.textContaining('KJV chapter 1', findRichText: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select text'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SelectionArea), findsOneWidget);
+    expect(controller.page, 0);
+    expect(find.text('Genesis 1'), findsOneWidget);
+
+    await tester.tap(find.text('Done').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectionArea), findsNothing);
+    expect(controller.page, 0);
+    expect(find.text('Genesis 1'), findsOneWidget);
+  });
 }
