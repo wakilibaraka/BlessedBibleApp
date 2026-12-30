@@ -44,6 +44,12 @@ class ConcordanceScreen extends ConsumerStatefulWidget {
   /// Word-boundary match that also treats apostrophes/hyphens as internal,
   /// so "don't" or "au-dessus" don't false-match across the separator.
   /// Multi-word queries match runs of whitespace between words.
+  /// SQL predicate for a testament scan, or '' for both. It must run in the
+  /// query: the row limit applies before the whole-word check, so a shared
+  /// cap left the New Testament empty for common words like "peace".
+  static String testamentSql({required bool old, required bool nt}) =>
+      old ? ' AND book_number <= 39' : (nt ? ' AND book_number > 39' : '');
+
   static RegExp phraseMatcher(String query) => RegExp(
       '(?<![\\p{L}])'
       '${query.trim().toLowerCase().split(RegExp(r'\s+')).map(RegExp.escape).join(r'\s+')}'
@@ -76,6 +82,7 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
 
   final _controller = TextEditingController();
   List<_ConcordanceHit>? _hits;
+  int _searchToken = 0;
   bool _searching = false;
   bool _truncated = false;
   String _searched = '';
@@ -102,6 +109,7 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
   }
 
   void _clearSearch() {
+    _searchToken++;
     _controller.clear();
     setState(() {
       _hits = null;
@@ -123,7 +131,8 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
     return id;
   }
 
-  Future<void> _search(String raw) async {
+  Future<void> _search(String raw,
+      {_TestamentFilter filter = _TestamentFilter.all}) async {
     final query = raw.trim().toLowerCase();
     if (query.isEmpty) {
       _clearSearch();
@@ -141,11 +150,12 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
       return;
     }
 
+    final token = ++_searchToken;
     setState(() {
       _searching = true;
       _searched = query;
       _invalidQuery = false;
-      _testamentFilter = _TestamentFilter.all;
+      _testamentFilter = filter;
     });
 
     final boundary = ConcordanceScreen.phraseMatcher(query);
@@ -167,40 +177,57 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
           db = await bibleDbService.database;
         }
       }
-      final rows = await db.query(
-        'verses',
-        columns: const ['book_number', 'chapter', 'verse', 'text'],
-        where: 'translation_id = ? AND text LIKE ?',
-        whereArgs: [searchable, '%$query%'],
-        limit: _limit + 1,
-      );
-      for (final r in rows) {
-        final text =
-            (r['text'] as String).replaceAll(RegExp(r'\[[HG]\d+\]'), '');
-        if (!boundary.hasMatch(text)) continue;
-        hits.add(_ConcordanceHit(
-          bookNumber: r['book_number'] as int,
-          chapter: r['chapter'] as int,
-          verse: r['verse'] as int,
-          text: text,
-        ));
-        if (hits.length > _limit) break;
+      // Page through the rows so the whole-word check runs on every match:
+      // one capped query stopped inside the Old Testament for common words
+      // and undercounted (e.g. "peace": 240 of 400 verses).
+      final where =
+          'translation_id = ? AND text LIKE ?${ConcordanceScreen.testamentSql(old: filter == _TestamentFilter.ot, nt: filter == _TestamentFilter.nt)}';
+      const batch = 250;
+      for (var offset = 0;; offset += batch) {
+        final rows = await db.rawQuery(
+          'SELECT book_number, chapter, verse, text FROM verses '
+          'WHERE $where ORDER BY rowid LIMIT ? OFFSET ?',
+          [searchable, '%$query%', batch, offset],
+        );
+        for (final r in rows) {
+          if (token != _searchToken) return;
+          final text =
+              (r['text'] as String).replaceAll(RegExp(r'\[[HG]\d+\]'), '');
+          if (!boundary.hasMatch(text)) continue;
+          hits.add(_ConcordanceHit(
+            bookNumber: r['book_number'] as int,
+            chapter: r['chapter'] as int,
+            verse: r['verse'] as int,
+            text: text,
+          ));
+        }
+        if (rows.length < batch) break;
       }
       _translationId = searchable;
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || token != _searchToken) return;
       setState(() {
         _searching = false;
         _hits = null;
       });
       return;
     }
-    if (!mounted) return;
+    if (!mounted || token != _searchToken) return;
     setState(() {
       _searching = false;
       _truncated = hits.length > _limit;
-      _hits = hits.take(_limit).toList();
+      // Keep every hit for the count; the list renders the first [_limit].
+      _hits = hits;
     });
+  }
+
+  /// Chip taps re-scan the testament in SQL so the count and the list match.
+  void _selectTestament(_TestamentFilter filter) {
+    if (_hits == null || filter == _testamentFilter) {
+      setState(() => _testamentFilter = filter);
+      return;
+    }
+    _search(_searched, filter: filter);
   }
 
   void _openHit(_ConcordanceHit hit) {
@@ -386,22 +413,22 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
                               label: Text(l10n.studyConcordanceFilterAll),
                               selected:
                                   _testamentFilter == _TestamentFilter.all,
-                              onSelected: (_) => setState(() =>
-                                  _testamentFilter = _TestamentFilter.all),
+                              onSelected: (_) =>
+                                  _selectTestament(_TestamentFilter.all),
                             ),
                             const SizedBox(width: 8),
                             ChoiceChip(
                               label: Text(l10n.studyConcordanceFilterOT),
                               selected: _testamentFilter == _TestamentFilter.ot,
-                              onSelected: (_) => setState(
-                                  () => _testamentFilter = _TestamentFilter.ot),
+                              onSelected: (_) =>
+                                  _selectTestament(_TestamentFilter.ot),
                             ),
                             const SizedBox(width: 8),
                             ChoiceChip(
                               label: Text(l10n.studyConcordanceFilterNT),
                               selected: _testamentFilter == _TestamentFilter.nt,
-                              onSelected: (_) => setState(
-                                  () => _testamentFilter = _TestamentFilter.nt),
+                              onSelected: (_) =>
+                                  _selectTestament(_TestamentFilter.nt),
                             ),
                           ],
                         ),
@@ -409,7 +436,7 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
                       const SizedBox(height: 12),
 
                       // Hits List
-                      for (final hit in _filteredHits)
+                      for (final hit in _filteredHits.take(_limit))
                         _HitRow(
                           hit: hit,
                           highlightWord: _searched,
