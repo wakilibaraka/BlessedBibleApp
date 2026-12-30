@@ -461,7 +461,7 @@ class _CardBody extends ConsumerWidget {
           icon: Icons.auto_stories_rounded,
           eyebrow: l10n.studyStoriesEyebrow,
           title: l10n.studyStoriesTitle,
-          snippet: l10n.studyStoriesSnippet,
+          snippet: l10n.storiesSubtitle,
           cta: l10n.studyStoriesCta,
           onTap: () => onOpen(const BibleStoriesScreen()),
         );

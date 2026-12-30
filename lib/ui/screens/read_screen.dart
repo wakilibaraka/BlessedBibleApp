@@ -376,8 +376,22 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   // ────────────────────────────────────────────────────────────────
 
   bool _isPageSelectionMode = false;
-  final List<GlobalKey> _selectionVerseKeys = [];
+
+  /// Selection-mode verse keys per page. The PageView keeps neighbour pages
+  /// built, so a single shared list would repeat the same GlobalKeys in the
+  /// tree.
+  final Map<int, List<GlobalKey>> _selectionVerseKeys = {};
   int _selectionTargetIndex = 0;
+
+  List<GlobalKey> _selectionKeysFor(int pageIndex, int count) {
+    final keys = _selectionVerseKeys.putIfAbsent(pageIndex, () => []);
+    if (keys.length != count) {
+      keys
+        ..clear()
+        ..addAll(List.generate(count, (_) => GlobalKey()));
+    }
+    return keys;
+  }
 
   void _enterPageSelection() {
     int topIndex = 0;
@@ -398,21 +412,32 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_selectionTargetIndex >= 0 &&
-          _selectionTargetIndex < _selectionVerseKeys.length) {
-        final key = _selectionVerseKeys[_selectionTargetIndex];
-        if (key.currentContext != null) {
-          Scrollable.ensureVisible(key.currentContext!,
-              alignment: 0.0, duration: Duration.zero);
-        }
+      final keys = _selectionVerseKeys[_currentPageIndex];
+      if (keys == null ||
+          _selectionTargetIndex < 0 ||
+          _selectionTargetIndex >= keys.length) {
+        return;
+      }
+      final verseContext = keys[_selectionTargetIndex].currentContext;
+      final verseBox = verseContext?.findRenderObject();
+      // Scroll only the vertical verse list. Scrollable.ensureVisible also
+      // shifts the horizontal PageView by the list padding, and the page
+      // snaps to the next chapter.
+      final list = verseContext == null
+          ? null
+          : Scrollable.maybeOf(verseContext, axis: Axis.vertical);
+      if (verseBox != null && list != null) {
+        unawaited(list.position
+            .ensureVisible(verseBox, alignment: 0.0, duration: Duration.zero));
       }
     });
   }
 
   void _exitPageSelection() {
     int topIndex = 0;
-    for (int i = 0; i < _selectionVerseKeys.length; i++) {
-      final key = _selectionVerseKeys[i];
+    final keys = _selectionVerseKeys[_currentPageIndex] ?? const [];
+    for (int i = 0; i < keys.length; i++) {
+      final key = keys[i];
       final ctx = key.currentContext;
       if (ctx != null) {
         final box = ctx.findRenderObject() as RenderBox?;
@@ -1993,19 +2018,11 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
                                                         Widget listWidget;
                                                         if (_isPageSelectionMode) {
-                                                          if (_selectionVerseKeys
-                                                                  .length !=
-                                                              verses.length +
-                                                                  1) {
-                                                            _selectionVerseKeys
-                                                                .clear();
-                                                            _selectionVerseKeys
-                                                                .addAll(List.generate(
-                                                                    verses.length +
-                                                                        1,
-                                                                    (_) =>
-                                                                        GlobalKey()));
-                                                          }
+                                                          final selectionKeys =
+                                                              _selectionKeysFor(
+                                                                  pageIndex,
+                                                                  verses.length +
+                                                                      1);
 
                                                           // Axis-lock: freeze the vertical list while PageView swipes horizontally
                                                           listWidget =
@@ -2029,7 +2046,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                             1,
                                                                         (index) {
                                                                   return KeyedSubtree(
-                                                                    key: _selectionVerseKeys[
+                                                                    key: selectionKeys[
                                                                         index],
                                                                     child: Builder(
                                                                         builder: (ctx) => buildVerseItem(
