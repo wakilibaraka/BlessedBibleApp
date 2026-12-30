@@ -191,7 +191,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get audioOffline => 'Imehifadhiwa kwenye kifaa hiki';
 
   @override
-  String get audioDownload => 'Pakua sura';
+  String audioDownload(String book, String chapter) {
+    return 'Pakua $book $chapter';
+  }
 
   @override
   String get audioClearDownloads => 'Futa vipakuliwa';
@@ -234,7 +236,20 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
-  String get audioDownloadBook => 'Pakua kitabu hiki';
+  String audioDownloadBook(String book) {
+    return 'Pakua $book yote';
+  }
+
+  @override
+  String audioChaptersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sura $count',
+      one: 'sura 1',
+    );
+    return '$_temp0';
+  }
 
   @override
   String audioBookDownloading(Object done, Object total) {

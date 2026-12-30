@@ -80,7 +80,17 @@
   "audioNetworkError": "Couldn't load the audio. Check your connection.",
   "audioSpeed": "Playback speed",
   "audioOffline": "Saved on this device",
-  "audioDownload": "Download chapter",
+  "audioDownload": "Download {book} {chapter}",
+  "@audioDownload": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
   "audioClearDownloads": "Clear downloads",
   "audioStreamNote": "Streams while you listen · about 1 MB a chapter",
   "audioListen": "Listen",
@@ -93,7 +103,22 @@
   "audioSleepTimer": "Sleep timer",
   "audioSleepOff": "Sleep timer off",
   "audioSleepRemaining": "{time} left",
-  "audioDownloadBook": "Download this book",
+  "audioDownloadBook": "Download all of {book}",
+  "@audioDownloadBook": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "audioChaptersCount": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+  "@audioChaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "audioBookDownloading": "{done} of {total} chapters",
   "audioListenInWeb": "Read along in WEB",
   "audioSyncApprox": "Verse sync is estimated. Tap a verse to correct it.",
