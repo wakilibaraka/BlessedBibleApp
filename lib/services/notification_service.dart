@@ -109,8 +109,10 @@ class NotificationService {
           _flutterLocalNotificationsPlugin
               .resolvePlatformSpecificImplementation<
                   AndroidFlutterLocalNotificationsPlugin>();
+      // Every schedule below is inexact, so the exact-alarm permission is
+      // not needed; asking for it opened the system "Alarms & reminders"
+      // page on each reminder toggle or time change.
       await androidImplementation?.requestNotificationsPermission();
-      await androidImplementation?.requestExactAlarmsPermission();
     }
   }
 

@@ -40,6 +40,19 @@ void main() {
     });
   });
 
+  group('testamentSql', () {
+    // The testament filter has to run in the query itself: with a shared row
+    // cap, "peace" filled it with Old Testament verses and the New Testament
+    // chip showed an empty list.
+    test('narrows the scan to one testament', () {
+      expect(ConcordanceScreen.testamentSql(old: false, nt: false), '');
+      expect(ConcordanceScreen.testamentSql(old: true, nt: false),
+          ' AND book_number <= 39');
+      expect(ConcordanceScreen.testamentSql(old: false, nt: true),
+          ' AND book_number > 39');
+    });
+  });
+
   group('phraseMatcher', () {
     test('matches whole words only, not substrings', () {
       final m = ConcordanceScreen.phraseMatcher('grace');
