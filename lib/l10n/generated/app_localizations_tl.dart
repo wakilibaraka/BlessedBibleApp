@@ -292,6 +292,19 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
+  String audioPlayChapter(String book, String chapter) {
+    return 'I-play ang $book $chapter';
+  }
+
+  @override
+  String get audioNowPlayingLabel => 'Tumutugtog ngayon';
+
+  @override
+  String audioReturnTo(String book, String chapter, String time) {
+    return 'Bumalik sa $book $chapter · $time';
+  }
+
+  @override
   String get studyWordStudy => 'Pag-aaral ng salita';
 
   @override

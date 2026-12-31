@@ -130,6 +130,32 @@
   "audioAnchorFromHere": "Sync the audio from here",
   "audioContinueListening": "Continue listening",
   "audioPausedAt": "Paused at {time}",
+  "audioPlayChapter": "Play {book} {chapter}",
+  "@audioPlayChapter": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "audioNowPlayingLabel": "Now playing",
+  "audioReturnTo": "Back to {book} {chapter} · {time}",
+  "@audioReturnTo": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "studyWordStudy": "Word study",
   "studyTermsCount": "{count, plural, =1{1 term} other{{count} terms}}",
   "@studyTermsCount": {

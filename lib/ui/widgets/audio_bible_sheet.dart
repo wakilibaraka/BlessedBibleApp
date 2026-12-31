@@ -37,23 +37,33 @@ class AudioBibleSheet extends ConsumerStatefulWidget {
 }
 
 class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
+  /// Set while the sheet shows a chapter other than the loaded one. Playback
+  /// of the loaded chapter continues until the user presses Play.
+  String? _previewBook;
+  int? _previewChapter;
+
   @override
   void initState() {
     super.initState();
-    // Opening the sheet for a chapter that is not loaded starts it; reopening
-    // the same chapter only reveals the controls.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final current = ref.read(audioBibleProvider);
-      final currentBook = current.book == null
-          ? null
-          : AudioBibleService.appBookName(current.book!);
-      final targetBook = AudioBibleService.appBookName(widget.book);
-      if (currentBook != targetBook || current.chapter != widget.chapter) {
+    final current = ref.read(audioBibleProvider);
+    final targetBook = AudioBibleService.appBookName(widget.book);
+    if (current.book == null) {
+      // Nothing is loaded yet, so opening the sheet starts this chapter.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         ref
             .read(audioBibleProvider.notifier)
             .openChapter(widget.book, widget.chapter);
-      }
-    });
+      });
+      return;
+    }
+    final currentBook = AudioBibleService.appBookName(current.book!);
+    if (currentBook != targetBook || current.chapter != widget.chapter) {
+      // Opening the player must not cut off the chapter that is playing.
+      // Show the wanted chapter as ready to play instead.
+      _previewBook = targetBook;
+      _previewChapter = widget.chapter;
+    }
   }
 
   static String _clock(Duration value) {
@@ -81,12 +91,26 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
     final notifier = ref.read(audioBibleProvider.notifier);
     final activeTranslation = ref.watch(activeTranslationProvider);
 
-    final book = audio.book ?? widget.book;
-    final chapter = audio.chapter ?? widget.chapter;
-    final duration = audio.duration ?? Duration.zero;
     final accent = scheme.primary;
     final onAccent = context.palette.onAccent;
     final muted = scheme.onSurface.withValues(alpha: .6);
+
+    if (_previewBook != null) {
+      return _buildPreview(
+        context: context,
+        audio: audio,
+        notifier: notifier,
+        book: _previewBook!,
+        chapter: _previewChapter!,
+        accent: accent,
+        onAccent: onAccent,
+        muted: muted,
+      );
+    }
+
+    final book = audio.book ?? widget.book;
+    final chapter = audio.chapter ?? widget.chapter;
+    final duration = audio.duration ?? Duration.zero;
     final chapters = AudioBibleService.chapterCount(book);
 
     final details = switch (audio.failure) {
@@ -169,42 +193,12 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
                 const SizedBox(height: 2),
                 // Artwork tile: a tinted cover that pulses with the audio state.
                 Center(
-                  child: Container(
-                    width: 108,
-                    height: 108,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Radii.xxl),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          accent,
-                          Color.lerp(accent, scheme.surface, 0.45)!,
-                        ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: .28),
-                          blurRadius: 26,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: 78,
-                          color: onAccent.withValues(alpha: .14),
-                        ),
-                        AudioListenIcon(
-                          playing: audio.playing,
-                          color: onAccent,
-                          size: 42,
-                        ),
-                      ],
-                    ),
+                  child: _CoverTile(
+                    accent: accent,
+                    onAccent: onAccent,
+                    surface: scheme.surface,
+                    playing: audio.playing,
+                    size: 108,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -254,6 +248,33 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: scheme.error),
+                  ),
+                ],
+                if (audio.returnTo != null) ...[
+                  const SizedBox(height: 10),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: notifier.resumeReturnTo,
+                      icon: const Icon(Icons.undo_rounded, size: 18),
+                      label: Text(
+                        l10n.audioReturnTo(
+                          audio.returnTo!.bookName,
+                          '${audio.returnTo!.chapter}',
+                          _clock(audio.returnToPosition),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: scheme.onSurface,
+                        side: BorderSide(
+                          color: scheme.onSurface.withValues(alpha: .18),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 14),
@@ -637,6 +658,290 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// A chapter that is not the loaded one: the loaded chapter keeps playing
+  /// and this panel offers an explicit Play to switch to the wanted one.
+  Widget _buildPreview({
+    required BuildContext context,
+    required AudioBibleState audio,
+    required AudioBibleNotifier notifier,
+    required String book,
+    required int chapter,
+    required Color accent,
+    required Color onAccent,
+    required Color muted,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final nowPlaying = audio.isCurrentChapter;
+
+    void showLoadedPlayer() {
+      setState(() {
+        _previewBook = null;
+        _previewChapter = null;
+      });
+    }
+
+    void playSelected() {
+      showLoadedPlayer();
+      notifier.openChapter(book, chapter);
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xxl)),
+          border: Border(
+            top: BorderSide(color: scheme.onSurface.withValues(alpha: .08)),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.onSurface.withValues(alpha: .18),
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    Text(
+                      l10n.audioListen.toUpperCase(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.8,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: l10n.commonClose,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon:
+                          Icon(Icons.keyboard_arrow_down_rounded, color: muted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Center(
+                  child: _CoverTile(
+                    accent: accent,
+                    onAccent: onAccent,
+                    surface: scheme.surface,
+                    playing: false,
+                    size: 96,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  '$book $chapter',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  AudioBibleService.translationLabel,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                ),
+                if (nowPlaying) ...[
+                  const SizedBox(height: 18),
+                  // The loaded chapter stays in reach: tap it for its controls
+                  // or pause it here before switching.
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(Radii.xxl),
+                      onTap: showLoadedPlayer,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                        decoration: BoxDecoration(
+                          color: scheme.onSurface.withValues(alpha: .05),
+                          borderRadius: BorderRadius.circular(Radii.xxl),
+                          border: Border.all(
+                            color: scheme.onSurface.withValues(alpha: .08),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            AudioListenIcon(
+                              playing: audio.playing,
+                              color: accent,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l10n.audioNowPlayingLabel.toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: accent,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${audio.book} ${audio.chapter}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  if (!audio.playing)
+                                    Text(
+                                      l10n.audioPausedAt(
+                                          _clock(audio.position)),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: muted),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: audio.playing
+                                  ? l10n.audioPause
+                                  : l10n.audioPlay,
+                              onPressed: audio.buffering && !audio.playing
+                                  ? null
+                                  : notifier.toggle,
+                              icon: Icon(
+                                audio.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: accent,
+                                size: 28,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: playSelected,
+                  icon: const Icon(Icons.play_arrow_rounded, size: 26),
+                  label: Text(
+                    l10n.audioPlayChapter(book, '$chapter'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: onAccent,
+                    minimumSize: const Size.fromHeight(56),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.audioStreamNote,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: muted.withValues(alpha: .8)),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AudioBibleService.attribution,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: scheme.onSurface.withValues(alpha: .4)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CoverTile extends StatelessWidget {
+  const _CoverTile({
+    required this.accent,
+    required this.onAccent,
+    required this.surface,
+    required this.playing,
+    required this.size,
+  });
+
+  final Color accent;
+  final Color onAccent;
+  final Color surface;
+  final bool playing;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.xxl),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [accent, Color.lerp(accent, surface, 0.45)!],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: .28),
+            blurRadius: 26,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.menu_book_rounded,
+            size: size * 0.72,
+            color: onAccent.withValues(alpha: .14),
+          ),
+          AudioListenIcon(
+            playing: playing,
+            color: onAccent,
+            size: size * 0.39,
+          ),
+        ],
       ),
     );
   }

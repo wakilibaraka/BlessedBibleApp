@@ -305,5 +305,58 @@
     "tl": "Naka-pause sa {time}",
     "es": "Pausado en {time}",
     "pt": "Em pausa em {time}"
+  },
+  "audioPlayChapter": {
+    "en": "Play {book} {chapter}",
+    "fr": "Lire {book} {chapter}",
+    "it": "Riproduci {book} {chapter}",
+    "ro": "Redă {book} {chapter}",
+    "sw": "Cheza {book} {chapter}",
+    "tl": "I-play ang {book} {chapter}",
+    "es": "Reproducir {book} {chapter}",
+    "pt": "Reproduzir {book} {chapter}",
+    "@": {
+      "placeholders": {
+        "book": {
+          "type": "String"
+        },
+        "chapter": {
+          "type": "String"
+        }
+      }
+    }
+  },
+  "audioNowPlayingLabel": {
+    "en": "Now playing",
+    "fr": "En cours",
+    "it": "In riproduzione",
+    "ro": "Se redă acum",
+    "sw": "Inacheza sasa",
+    "tl": "Tumutugtog ngayon",
+    "es": "Reproduciendo",
+    "pt": "A reproduzir"
+  },
+  "audioReturnTo": {
+    "en": "Back to {book} {chapter} · {time}",
+    "fr": "Retour à {book} {chapter} · {time}",
+    "it": "Torna a {book} {chapter} · {time}",
+    "ro": "Înapoi la {book} {chapter} · {time}",
+    "sw": "Rudi kwa {book} {chapter} · {time}",
+    "tl": "Bumalik sa {book} {chapter} · {time}",
+    "es": "Volver a {book} {chapter} · {time}",
+    "pt": "Voltar a {book} {chapter} · {time}",
+    "@": {
+      "placeholders": {
+        "book": {
+          "type": "String"
+        },
+        "chapter": {
+          "type": "String"
+        },
+        "time": {
+          "type": "String"
+        }
+      }
+    }
   }
 }

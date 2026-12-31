@@ -293,6 +293,19 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String audioPlayChapter(String book, String chapter) {
+    return 'Riproduci $book $chapter';
+  }
+
+  @override
+  String get audioNowPlayingLabel => 'In riproduzione';
+
+  @override
+  String audioReturnTo(String book, String chapter, String time) {
+    return 'Torna a $book $chapter · $time';
+  }
+
+  @override
   String get studyWordStudy => 'Studio delle parole';
 
   @override

@@ -186,6 +186,70 @@ void main() {
     expect(await stored.length(), body.length);
   });
 
+  group('switching chapters', () {
+    ProviderContainer containerWithPlayer(_FakeAudioPlayer player) {
+      final container = ProviderContainer(overrides: [
+        audioBibleProvider.overrideWith(
+          () => _TestAudioNotifier(player: player, cache: cache),
+        ),
+      ]);
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('a manual switch remembers the chapter it left, and resumes it',
+        () async {
+      final player = _FakeAudioPlayer();
+      final container = containerWithPlayer(player);
+      final notifier = container.read(audioBibleProvider.notifier);
+
+      // Genesis 1 was playing at 0:42 when the listener picked Revelation 12.
+      notifier.debugSetState(const AudioBibleState(
+        book: 'Genesis',
+        chapter: 1,
+        playing: true,
+        position: Duration(seconds: 42),
+        duration: Duration(minutes: 4),
+      ));
+      await notifier.openChapter('Revelation', 12);
+
+      var s = container.read(audioBibleProvider);
+      expect(s.book, 'Revelation');
+      expect(s.chapter, 12);
+      expect(s.returnTo, const AudioChapterRef('Genesis', 1));
+      expect(s.returnToPosition, const Duration(seconds: 42));
+
+      // One tap brings Genesis 1 back, and Revelation 12 becomes the way back.
+      await notifier.resumeReturnTo();
+      s = container.read(audioBibleProvider);
+      expect(s.book, 'Genesis');
+      expect(s.chapter, 1);
+      expect(s.returnTo, const AudioChapterRef('Revelation', 12));
+    });
+
+    test('moving on at the end of a chapter clears the way-back reminder',
+        () async {
+      final player = _FakeAudioPlayer();
+      final container = containerWithPlayer(player);
+      final notifier = container.read(audioBibleProvider.notifier);
+
+      // Opening the chapter attaches the player listeners the test needs.
+      await notifier.openChapter('Genesis', 1);
+      notifier.debugSetState(container.read(audioBibleProvider).copyWith(
+            returnTo: const AudioChapterRef('Exodus', 3),
+            returnToPosition: const Duration(seconds: 10),
+          ));
+      player.emitState(PlayerState(true, ProcessingState.completed));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final s = container.read(audioBibleProvider);
+      expect(s.book, 'Genesis');
+      expect(s.chapter, 2);
+      expect(s.returnTo, isNull);
+      expect(s.returnToPosition, Duration.zero);
+    });
+  });
+
   group('plan passage audio queue', () {
     test(
         'openQueue advances across books, stops at end, and openChapter clears queue',
