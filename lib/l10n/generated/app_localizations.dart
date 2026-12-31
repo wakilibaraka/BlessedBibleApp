@@ -5420,6 +5420,72 @@ abstract class AppLocalizations {
   /// **'Story'**
   String get shareFormatStory;
 
+  /// No description provided for @shareSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Social preset'**
+  String get shareSocial;
+
+  /// No description provided for @sharePresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sized for each app'**
+  String get sharePresetHint;
+
+  /// No description provided for @sharePresetInstagramPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram Post'**
+  String get sharePresetInstagramPost;
+
+  /// No description provided for @sharePresetInstagramStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram Story'**
+  String get sharePresetInstagramStory;
+
+  /// No description provided for @sharePresetWhatsappStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp Status'**
+  String get sharePresetWhatsappStatus;
+
+  /// No description provided for @sharePresetX.
+  ///
+  /// In en, this message translates to:
+  /// **'X / Twitter'**
+  String get sharePresetX;
+
+  /// No description provided for @sharePresetFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Facebook'**
+  String get sharePresetFacebook;
+
+  /// No description provided for @sharePresetLinkedin.
+  ///
+  /// In en, this message translates to:
+  /// **'LinkedIn'**
+  String get sharePresetLinkedin;
+
+  /// No description provided for @sharePresetPinterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinterest'**
+  String get sharePresetPinterest;
+
+  /// No description provided for @shareFormatLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get shareFormatLandscape;
+
+  /// No description provided for @shareFormatPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get shareFormatPin;
+
   /// No description provided for @shareStyle.
   ///
   /// In en, this message translates to:

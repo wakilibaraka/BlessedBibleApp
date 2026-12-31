@@ -31,7 +31,13 @@ enum ShareCardFormat {
   square(1080, 1080),
 
   /// 1080×1920 — WhatsApp status and Instagram stories (9:16).
-  story(1080, 1920);
+  story(1080, 1920),
+
+  /// 1080×608 — X / Twitter and LinkedIn posts (16:9).
+  landscape(1080, 608),
+
+  /// 1080×1620 — Pinterest pins (2:3).
+  pin(1080, 1620);
 
   final double width;
   final double height;
@@ -48,7 +54,27 @@ enum ShareCardFormat {
           const EdgeInsets.symmetric(horizontal: 90, vertical: 88),
         ShareCardFormat.story =>
           const EdgeInsets.symmetric(horizontal: 96, vertical: 168),
+        ShareCardFormat.landscape =>
+          const EdgeInsets.symmetric(horizontal: 76, vertical: 52),
+        ShareCardFormat.pin =>
+          const EdgeInsets.symmetric(horizontal: 92, vertical: 148),
       };
+}
+
+/// One-tap presets named after the app the image is made for. Each maps to
+/// an export shape, so the size readout updates with the pick.
+enum ShareSocialPreset {
+  instagramPost(ShareCardFormat.portrait),
+  instagramStory(ShareCardFormat.story),
+  whatsappStatus(ShareCardFormat.story),
+  x(ShareCardFormat.landscape),
+  facebook(ShareCardFormat.portrait),
+  linkedin(ShareCardFormat.landscape),
+  pinterest(ShareCardFormat.pin);
+
+  final ShareCardFormat format;
+
+  const ShareSocialPreset(this.format);
 }
 
 /// Typography, alignment and export-shape controls for the card, persisted
@@ -342,6 +368,8 @@ class ShareCard extends StatelessWidget {
       ShareCardFormat.square => 0.94,
       ShareCardFormat.story => 1.04,
       ShareCardFormat.portrait => 1.0,
+      ShareCardFormat.landscape => 0.78,
+      ShareCardFormat.pin => 1.02,
     };
 
     final hasBody = body != null;
@@ -386,11 +414,13 @@ class ShareCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           _Backdrop(backdrop: backdrop, artworkPath: artworkPath),
-          // Hairline frame: gives the export a finished, printed feel.
+          // Soft rounded frame: gives the export a finished, printed feel
+          // without the hard box edges of a plain border.
           Padding(
-            padding: const EdgeInsets.all(34),
+            padding: const EdgeInsets.all(26),
             child: DecoratedBox(
               decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.xxxl),
                 border: Border.all(color: hairline, width: 1.5),
               ),
             ),
@@ -400,17 +430,36 @@ class ShareCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  eyebrow.toUpperCase(),
-                  style: textStyle(34, FontWeight.w700)
-                      .copyWith(color: theme.primaryColor, letterSpacing: 6),
+                Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: theme.primaryColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(
+                      child: Text(
+                        eyebrow.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle(34, FontWeight.w700).copyWith(
+                          color: theme.primaryColor,
+                          letterSpacing: 6,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (quoted) ...[
                   SizedBox(height: 20 * base),
                   Text(
                     '“',
                     style: textStyle(150 * base, FontWeight.w700).copyWith(
-                      color: theme.primaryColor.withValues(alpha: 0.55),
+                      color: theme.primaryColor.withValues(alpha: 0.6),
                       height: 0.7,
                     ),
                   ),
@@ -470,21 +519,50 @@ class ShareCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 34),
                 Container(height: 1, color: hairline),
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
                 Text(
                   footer,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textStyle(footerSize, FontWeight.w600),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  '✦ THE BLESSED BIBLE',
-                  style: textStyle(25 * base, FontWeight.w400).copyWith(
-                    color: Colors.white70,
-                    letterSpacing: 5,
-                    height: 1.2,
-                  ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      width: 46 * base,
+                      height: 46 * base,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.primaryColor.withValues(alpha: 0.22),
+                        border: Border.all(
+                          color: theme.primaryColor.withValues(alpha: 0.5),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        '✦',
+                        style: textStyle(22 * base, FontWeight.w400).copyWith(
+                          color: theme.primaryColor,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        'THE BLESSED BIBLE',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle(25 * base, FontWeight.w500).copyWith(
+                          color: Colors.white70,
+                          letterSpacing: 5,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -541,15 +619,16 @@ class _Backdrop extends StatelessWidget {
                   _gradient(theme, primary, 0.35, 0.9),
             ),
             // Strong directional scrim: Doré plates are light engravings,
-            // so white text needs a heavy wash to stay legible.
+            // so white text needs a heavy wash to stay legible. Lighter at
+            // the top so the plate still reads through the artwork.
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.55),
-                    Colors.black.withValues(alpha: 0.82),
+                    Colors.black.withValues(alpha: 0.45),
+                    Colors.black.withValues(alpha: 0.88),
                   ],
                 ),
               ),
@@ -597,6 +676,46 @@ class _Backdrop extends StatelessWidget {
                   Color.lerp(const Color(0xFF0B0D11), accent, mix * 0.5)!,
                 ],
                 stops: const [0.0, 0.55, 1.0],
+              ),
+            ),
+          ),
+          // Soft light blooms give the flat gradient depth, like a lit
+          // studio backdrop rather than a plain fill.
+          Positioned(
+            top: -380,
+            right: -260,
+            child: IgnorePointer(
+              child: Container(
+                width: 820,
+                height: 820,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withValues(alpha: 0.34),
+                      accent.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -340,
+            left: -280,
+            child: IgnorePointer(
+              child: Container(
+                width: 760,
+                height: 760,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withValues(alpha: 0.16),
+                      accent.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

@@ -133,9 +133,36 @@ void main() {
     expect(find.text('Save to gallery'), findsOneWidget);
     expect(find.text('Share image'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Square'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Square'));
     await tester.pumpAndSettle();
     expect(find.text('1080 × 1080 px'), findsOneWidget);
+  });
+
+  testWidgets('social presets set the export size and label', (tester) async {
+    await open(tester, verse);
+    await tester.tap(find.text('Image'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Social preset'), findsOneWidget);
+    await tester.ensureVisible(find.text('Instagram Story'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Instagram Story'));
+    await tester.pumpAndSettle();
+    expect(find.text('1080 × 1920 px'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('X / Twitter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('X / Twitter'));
+    await tester.pumpAndSettle();
+    expect(find.text('1080 × 608 px'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Pinterest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pinterest'));
+    await tester.pumpAndSettle();
+    expect(find.text('1080 × 1620 px'), findsOneWidget);
   });
 
   testWidgets('desktop hides Save to gallery and keeps Share image',
