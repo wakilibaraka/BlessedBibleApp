@@ -22,7 +22,7 @@ import '../sheets/search_settings_sheet.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/mini_audio_player.dart';
 import '../widgets/bouncy_entrance.dart';
-import '../widgets/crossed_swords_icon.dart';
+import '../widgets/settings_back_icon.dart';
 import '../widgets/verse_action_sheet.dart';
 import '../widgets/textured_glass_container.dart';
 import '../widgets/action_icon.dart';
@@ -374,7 +374,8 @@ class MainNavScreen extends ConsumerWidget {
                                   begin: kBottomDockHeight,
                                   end: (currentIndex == 1 &&
                                           selectedVerses.isNotEmpty &&
-                                          style == VerseActionStyle.classic)
+                                          style ==
+                                              VerseActionStyle.classicInline)
                                       ? 400.0
                                       : kBottomDockHeight,
                                 ),
@@ -400,7 +401,7 @@ class MainNavScreen extends ConsumerWidget {
                                       if (isRaindropAction)
                                         SizedBox(
                                             width: kBottomDockHeight,
-                                            height: 260),
+                                            height: 300),
 
                                       // ── Raindrop Vertical Pill ──
                                       if (isRaindropAction)
@@ -486,23 +487,46 @@ class MainNavScreen extends ConsumerWidget {
                                                           MainAxisAlignment
                                                               .spaceBetween,
                                                       children: [
-                                                        Text(
-                                                          '${selectedVerses.length}',
-                                                          style:
-                                                              Theme.of(context)
-                                                                  .textTheme
-                                                                  .titleSmall
-                                                                  ?.copyWith(
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .bold,
-                                                                    color: Theme.of(
-                                                                            context)
-                                                                        .primaryColor,
-                                                                  ),
+                                                        // Count sits in a
+                                                        // tinted badge: a
+                                                        // bare digit read as
+                                                        // a stray mark, and a
+                                                        // full label does not
+                                                        // fit beside 5 dots.
+                                                        Container(
+                                                          width: 26,
+                                                          height: 26,
+                                                          alignment:
+                                                              Alignment.center,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            shape:
+                                                                BoxShape.circle,
+                                                            color: Theme.of(
+                                                                    context)
+                                                                .primaryColor
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.14),
+                                                          ),
+                                                          child: Text(
+                                                            '${selectedVerses.length}',
+                                                            style: Theme.of(
+                                                                    context)
+                                                                .textTheme
+                                                                .labelSmall
+                                                                ?.copyWith(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color: Theme.of(
+                                                                          context)
+                                                                      .primaryColor,
+                                                                ),
+                                                          ),
                                                         ),
                                                         const SizedBox(
-                                                            width: 12),
+                                                            width: 8),
                                                         ...List.generate(
                                                             highlightPalette
                                                                 .length, (i) {
@@ -749,9 +773,9 @@ class MainNavScreen extends ConsumerWidget {
         key: ValueKey('settings_entry'),
       );
     } else if (currentIndex == 4) {
-      // Crossed swords: the way out of Settings, drawn (not an asset)
-      // so it follows the theme's primary color and animates once.
-      return const CrossedSwordsIcon(key: ValueKey('settings_close'));
+      // Morphing back mark: the settings gear collapses into a back arrow,
+      // so leaving Settings reads as "go back" in the same spot.
+      return const SettingsBackIcon(key: ValueKey('settings_close'));
     }
 
     IconData iconData;
@@ -823,8 +847,12 @@ class MainNavScreen extends ConsumerWidget {
         _handleImFeelingLucky(context, ref);
         break;
       case 4:
-        // Settings -> Return to Home
-        _changeTab(0, ref, context);
+        // Settings -> Return to the tab Settings was opened from.
+        HapticFeedback.selectionClick();
+        ref.read(readSelectionProvider.notifier).clear();
+        FocusManager.instance.primaryFocus?.unfocus();
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ref.read(navProvider.notifier).goBack();
         break;
     }
   }
@@ -1191,7 +1219,7 @@ class MainNavScreen extends ConsumerWidget {
     final targetVerses = selectedVerses.toList();
     final chapterNum = readLoc.chapter;
     final bookName = readLoc.bookName;
-    final actionIconColor = theme.colorScheme.onSurface.withValues(alpha: 0.4);
+    final actionIconColor = theme.colorScheme.onSurface.withValues(alpha: 0.85);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1233,7 +1261,7 @@ class MainNavScreen extends ConsumerWidget {
                     navLabel: context.l10n.navRead,
                     navIndex: 1,
                     currentIndex: currentIndex,
-                    actionIcon: Icons.edit_document,
+                    actionIcon: Icons.note_add_outlined,
                     actionLabel: context.l10n.readActionNotes,
                     actionColor: actionIconColor,
                     onActionTap: () async {

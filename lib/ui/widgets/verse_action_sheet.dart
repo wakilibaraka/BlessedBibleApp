@@ -285,8 +285,21 @@ class _SheetActionButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(action.icon, size: 20, color: color),
-              const SizedBox(height: 3),
+              // Soft well behind each glyph so the row reads as five
+              // deliberate buttons rather than loose icons.
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: action.active
+                      ? theme.primaryColor.withValues(alpha: 0.16)
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.07),
+                ),
+                child: Icon(action.icon, size: 21, color: color),
+              ),
+              const SizedBox(height: 4),
               Text(
                 action.label,
                 style: theme.textTheme.labelSmall?.copyWith(

@@ -1,5 +1,5 @@
 // FAB icon per tab: Home keeps the settings gear, Settings shows the
-// crossed swords, and the other tabs keep their existing icons.
+// morphing back icon, and the other tabs keep their existing icons.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +12,7 @@ import 'package:the_blessed_bible/ui/screens/main_nav_screen.dart';
 import 'package:the_blessed_bible/ui/screens/read_screen.dart';
 import 'package:the_blessed_bible/ui/screens/settings_screen.dart';
 import 'package:the_blessed_bible/ui/widgets/animated_background.dart';
-import 'package:the_blessed_bible/ui/widgets/crossed_swords_icon.dart';
+import 'package:the_blessed_bible/ui/widgets/settings_back_icon.dart';
 
 void main() {
   Future<void> pumpAtTab(WidgetTester tester, int index) async {
@@ -42,7 +42,7 @@ void main() {
   testWidgets('Home FAB keeps the settings gear', (tester) async {
     await pumpAtTab(tester, 0);
     expect(find.byIcon(Icons.settings), findsOneWidget);
-    expect(find.byType(CrossedSwordsIcon), findsNothing);
+    expect(find.byType(SettingsBackIcon), findsNothing);
   });
 
   testWidgets('Reader supplies its own background', (tester) async {
@@ -70,10 +70,10 @@ void main() {
         isTrue);
   });
 
-  testWidgets('Settings FAB shows crossed swords, not a back arrow',
-      (tester) async {
+  testWidgets('Settings FAB shows the morphing back icon', (tester) async {
     await pumpAtTab(tester, 4);
-    expect(find.byType(CrossedSwordsIcon), findsOneWidget);
+    expect(find.byType(SettingsBackIcon), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings_close')), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
   });
 }

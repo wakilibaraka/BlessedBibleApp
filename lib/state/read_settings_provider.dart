@@ -90,7 +90,7 @@ class ReadSettingsState {
     this.nonKjvDictionaryMode = NonKjvDictionaryMode.contestedOnly,
     this.showStrongsNumbers = false,
     this.strongsIndicatorStyle = StrongsIndicatorStyle.asterisk,
-    this.popupStyle = PopupStyle.floating,
+    this.popupStyle = PopupStyle.bottomSheet,
     this.readingWpm = 130,
     this.commentaryStyle = CommentaryStyle.refined,
   });
@@ -253,11 +253,11 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
     }
 
     final popupStyleString = prefs.getString('popup_style');
-    PopupStyle popupStyle = PopupStyle.floating;
+    PopupStyle popupStyle = PopupStyle.bottomSheet;
     if (popupStyleString != null) {
       popupStyle = PopupStyle.values.firstWhere(
         (e) => e.name == popupStyleString,
-        orElse: () => PopupStyle.floating,
+        orElse: () => PopupStyle.bottomSheet,
       );
     }
 
