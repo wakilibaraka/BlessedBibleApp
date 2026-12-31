@@ -3176,6 +3176,39 @@ class AppLocalizationsRo extends AppLocalizations {
   String get shareFormatStory => 'Story';
 
   @override
+  String get shareSocial => 'Preset social';
+
+  @override
+  String get sharePresetHint => 'Dimensionat pentru fiecare aplicație';
+
+  @override
+  String get sharePresetInstagramPost => 'Instagram Post';
+
+  @override
+  String get sharePresetInstagramStory => 'Instagram Story';
+
+  @override
+  String get sharePresetWhatsappStatus => 'WhatsApp Status';
+
+  @override
+  String get sharePresetX => 'X / Twitter';
+
+  @override
+  String get sharePresetFacebook => 'Facebook';
+
+  @override
+  String get sharePresetLinkedin => 'LinkedIn';
+
+  @override
+  String get sharePresetPinterest => 'Pinterest';
+
+  @override
+  String get shareFormatLandscape => 'Peisaj';
+
+  @override
+  String get shareFormatPin => 'Pin';
+
+  @override
   String get shareStyle => 'Stil';
 
   @override

@@ -3154,6 +3154,39 @@ class AppLocalizationsSw extends AppLocalizations {
   String get shareFormatStory => 'Story';
 
   @override
+  String get shareSocial => 'Preset ya kijamii';
+
+  @override
+  String get sharePresetHint => 'Ukubwa kwa kila programu';
+
+  @override
+  String get sharePresetInstagramPost => 'Instagram Post';
+
+  @override
+  String get sharePresetInstagramStory => 'Instagram Story';
+
+  @override
+  String get sharePresetWhatsappStatus => 'WhatsApp Status';
+
+  @override
+  String get sharePresetX => 'X / Twitter';
+
+  @override
+  String get sharePresetFacebook => 'Facebook';
+
+  @override
+  String get sharePresetLinkedin => 'LinkedIn';
+
+  @override
+  String get sharePresetPinterest => 'Pinterest';
+
+  @override
+  String get shareFormatLandscape => 'Mlalo';
+
+  @override
+  String get shareFormatPin => 'Pin';
+
+  @override
   String get shareStyle => 'Mtindo';
 
   @override

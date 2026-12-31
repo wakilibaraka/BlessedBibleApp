@@ -3165,6 +3165,39 @@ class AppLocalizationsTl extends AppLocalizations {
   String get shareFormatStory => 'Story';
 
   @override
+  String get shareSocial => 'Social preset';
+
+  @override
+  String get sharePresetHint => 'Sukat para sa bawat app';
+
+  @override
+  String get sharePresetInstagramPost => 'Instagram Post';
+
+  @override
+  String get sharePresetInstagramStory => 'Instagram Story';
+
+  @override
+  String get sharePresetWhatsappStatus => 'WhatsApp Status';
+
+  @override
+  String get sharePresetX => 'X / Twitter';
+
+  @override
+  String get sharePresetFacebook => 'Facebook';
+
+  @override
+  String get sharePresetLinkedin => 'LinkedIn';
+
+  @override
+  String get sharePresetPinterest => 'Pinterest';
+
+  @override
+  String get shareFormatLandscape => 'Pahiga';
+
+  @override
+  String get shareFormatPin => 'Pin';
+
+  @override
   String get shareStyle => 'Estilo';
 
   @override

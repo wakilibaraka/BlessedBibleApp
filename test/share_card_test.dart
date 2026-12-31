@@ -184,6 +184,15 @@ void main() {
     expect(s.copyWith(scale: 0.85).fontFamily, 'Lora');
   });
 
+  test('social presets map to export formats', () {
+    expect(ShareSocialPreset.instagramPost.format, ShareCardFormat.portrait);
+    expect(ShareSocialPreset.instagramStory.format, ShareCardFormat.story);
+    expect(ShareSocialPreset.whatsappStatus.format, ShareCardFormat.story);
+    expect(ShareSocialPreset.x.format, ShareCardFormat.landscape);
+    expect(ShareSocialPreset.linkedin.format, ShareCardFormat.landscape);
+    expect(ShareSocialPreset.pinterest.format, ShareCardFormat.pin);
+  });
+
   test('ShareCardStyle copyWith keeps and replaces the format', () {
     const s = ShareCardStyle();
     expect(s.format, ShareCardFormat.portrait);

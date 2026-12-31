@@ -54,6 +54,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
   bool _init = false;
   late ShareCardBackdrop _backdrop;
   late ShareCardStyle _style;
+  ShareSocialPreset? _preset;
 
   /// Inline result line (saved, permission denied, failed). A SnackBar would
   /// sit behind the sheet, so feedback lives in the sheet itself.
@@ -77,6 +78,25 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             ShareKind.verse => ShareCardBackdrop.dawn,
             _ => ShareCardBackdrop.gradient,
           };
+    for (final preset in ShareSocialPreset.values) {
+      if (preset.format == _style.format) {
+        _preset = preset;
+        break;
+      }
+    }
+  }
+
+  String _presetLabel(BuildContext context, ShareSocialPreset preset) {
+    final l10n = context.l10n;
+    return switch (preset) {
+      ShareSocialPreset.instagramPost => l10n.sharePresetInstagramPost,
+      ShareSocialPreset.instagramStory => l10n.sharePresetInstagramStory,
+      ShareSocialPreset.whatsappStatus => l10n.sharePresetWhatsappStatus,
+      ShareSocialPreset.x => l10n.sharePresetX,
+      ShareSocialPreset.facebook => l10n.sharePresetFacebook,
+      ShareSocialPreset.linkedin => l10n.sharePresetLinkedin,
+      ShareSocialPreset.pinterest => l10n.sharePresetPinterest,
+    };
   }
 
   String get _text =>
@@ -204,11 +224,19 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
           ),
           const SizedBox(height: 14),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(_iconFor(_content.kind),
-                  size: 20, color: theme.primaryColor),
-              const SizedBox(width: 10),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: theme.primaryColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Icon(_iconFor(_content.kind),
+                    size: 21, color: theme.primaryColor),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,6 +260,20 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Material(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: IconButton(
+                  tooltip: l10n.commonClose,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: Icon(Icons.close_rounded,
+                      size: 20,
+                      color:
+                          theme.colorScheme.onSurface.withValues(alpha: 0.65)),
                 ),
               ),
             ],
@@ -307,12 +349,12 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         children: [
           Container(
             constraints: const BoxConstraints(maxHeight: 300),
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(Radii.xl),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(Radii.xxl),
               border: Border.all(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.1),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
               ),
             ),
             child: SingleChildScrollView(
@@ -333,12 +375,12 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             runSpacing: 6,
             children: [
               for (final flavor in ShareFlavor.values)
-                ChoiceChip(
-                  label: Text(flavor == ShareFlavor.plain
+                _PickChip(
+                  label: flavor == ShareFlavor.plain
                       ? l10n.shareFlavorPlain
-                      : l10n.shareFlavorWhatsapp),
+                      : l10n.shareFlavorWhatsapp,
                   selected: _flavor == flavor,
-                  onSelected: (_) {
+                  onTap: () {
                     HapticFeedback.selectionClick();
                     setState(() {
                       _flavor = flavor;
@@ -384,7 +426,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.lg),
+                      borderRadius: BorderRadius.circular(Radii.xl),
                     ),
                   ),
                 ),
@@ -398,7 +440,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.lg),
+                      borderRadius: BorderRadius.circular(Radii.xl),
                     ),
                   ),
                 ),
@@ -417,11 +459,22 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: SizedBox(
-            height: 300,
-            child: FittedBox(
-              fit: BoxFit.contain,
+        // A soft stage under the card makes it read like a photo preview,
+        // and the shape stays rounded while the exported PNG stays square.
+        Container(
+          height: 300,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(Radii.xxl),
+            border: Border.all(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.lg),
               child: RepaintBoundary(
                 key: _boundaryKey,
                 child: ShareCard.fromContent(
@@ -433,32 +486,66 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Center(
-          child: Text(
-            '${_style.format.width.toInt()} × '
-            '${_style.format.height.toInt()} px',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+            child: Text(
+              '${_style.format.width.toInt()} × '
+              '${_style.format.height.toInt()} px',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
+        _ControlLabel(l10n.shareSocial),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: ShareSocialPreset.values.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final preset = ShareSocialPreset.values[i];
+              return _PresetTile(
+                label: _presetLabel(context, preset),
+                format: preset.format,
+                selected: _preset == preset,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _preset = preset);
+                  _setStyle(_style.copyWith(format: preset.format));
+                },
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
         _ControlLabel(l10n.shareFormat),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final format in ShareCardFormat.values)
-              ChoiceChip(
-                label: Text(switch (format) {
+              _PickChip(
+                label: switch (format) {
                   ShareCardFormat.portrait => l10n.shareFormatPortrait,
                   ShareCardFormat.square => l10n.shareFormatSquare,
                   ShareCardFormat.story => l10n.shareFormatStory,
-                }),
-                selected: _style.format == format,
-                onSelected: (_) {
+                  ShareCardFormat.landscape => l10n.shareFormatLandscape,
+                  ShareCardFormat.pin => l10n.shareFormatPin,
+                },
+                selected: _preset == null && _style.format == format,
+                onTap: () {
                   HapticFeedback.selectionClick();
+                  setState(() => _preset = null);
                   _setStyle(_style.copyWith(format: format));
                 },
               ),
@@ -467,23 +554,23 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         const SizedBox(height: 12),
         _ControlLabel(l10n.shareBackdrop),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final backdrop in ShareCardBackdrop.values)
-              ChoiceChip(
+              _PickChip(
                 avatar: ShareBackdropSwatch(
                   backdrop: backdrop,
                   artworkPath: _content.artworkPath,
                 ),
-                label: Text(switch (backdrop) {
+                label: switch (backdrop) {
                   ShareCardBackdrop.dawn => l10n.shareBackdropDawn,
                   ShareCardBackdrop.dusk => l10n.shareBackdropDusk,
                   ShareCardBackdrop.artwork => l10n.shareBackdropArtwork,
                   ShareCardBackdrop.gradient => l10n.shareBackdropGradient,
-                }),
+                },
                 selected: _backdrop == backdrop,
-                onSelected: (_) {
+                onTap: () {
                   HapticFeedback.selectionClick();
                   setState(() => _backdrop = backdrop);
                 },
@@ -509,14 +596,14 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
               children: [
                 _ControlLabel(l10n.shareFont),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final font in ['', ...kShareCardFonts])
-                      ChoiceChip(
-                        label: Text(font.isEmpty ? l10n.shareFontTheme : font),
+                      _PickChip(
+                        label: font.isEmpty ? l10n.shareFontTheme : font,
                         selected: (_style.fontFamily ?? '') == font,
-                        onSelected: (_) => _setStyle(_style.copyWith(
+                        onTap: () => _setStyle(_style.copyWith(
                             fontFamily: font.isEmpty ? null : font,
                             clearFont: font.isEmpty)),
                       ),
@@ -524,6 +611,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                 ),
                 const SizedBox(height: 8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
@@ -531,14 +619,14 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         children: [
                           _ControlLabel(l10n.shareSize),
                           Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               for (final size in const [0.85, 1.0, 1.2])
-                                ChoiceChip(
-                                  label: Text('${(size * 100).round()}%'),
+                                _PickChip(
+                                  label: '${(size * 100).round()}%',
                                   selected: _style.scale == size,
-                                  onSelected: (_) =>
+                                  onTap: () =>
                                       _setStyle(_style.copyWith(scale: size)),
                                 ),
                             ],
@@ -553,17 +641,17 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         children: [
                           _ControlLabel(l10n.shareSpacing),
                           Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               for (final spacing in const [0.0, 1.0, 2.0])
-                                ChoiceChip(
-                                  label: Text(spacing == 0
+                                _PickChip(
+                                  label: spacing == 0
                                       ? l10n.shareSpacingNormal
                                       : l10n.shareSpacingWide(
-                                          '${spacing.toInt()}')),
+                                          '${spacing.toInt()}'),
                                   selected: _style.letterSpacing == spacing,
-                                  onSelected: (_) => _setStyle(
+                                  onTap: () => _setStyle(
                                       _style.copyWith(letterSpacing: spacing)),
                                 ),
                             ],
@@ -575,6 +663,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                 ),
                 const SizedBox(height: 8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
@@ -582,14 +671,14 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         children: [
                           _ControlLabel(l10n.shareLineHeight),
                           Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               for (final height in const [1.3, 1.45, 1.6])
-                                ChoiceChip(
-                                  label: Text(height.toStringAsFixed(2)),
+                                _PickChip(
+                                  label: height.toStringAsFixed(2),
                                   selected: _style.lineHeight == height,
-                                  onSelected: (_) => _setStyle(
+                                  onTap: () => _setStyle(
                                       _style.copyWith(lineHeight: height)),
                                 ),
                             ],
@@ -604,19 +693,19 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         children: [
                           _ControlLabel(l10n.shareAlignment),
                           Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               for (final align in const [
                                 TextAlign.left,
                                 TextAlign.center
                               ])
-                                ChoiceChip(
-                                  label: Text(align == TextAlign.center
+                                _PickChip(
+                                  label: align == TextAlign.center
                                       ? l10n.shareAlignCenter
-                                      : l10n.shareAlignLeft),
+                                      : l10n.shareAlignLeft,
                                   selected: _style.align == align,
-                                  onSelected: (_) =>
+                                  onTap: () =>
                                       _setStyle(_style.copyWith(align: align)),
                                 ),
                             ],
@@ -646,7 +735,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.lg),
+                      borderRadius: BorderRadius.circular(Radii.xl),
                     ),
                   ),
                 ),
@@ -665,7 +754,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.lg),
+                    borderRadius: BorderRadius.circular(Radii.xl),
                   ),
                 ),
               ),
@@ -726,7 +815,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(Radii.xl),
             ),
           ),
         ),
@@ -740,6 +829,146 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         ShareKind.story => Icons.auto_stories_rounded,
         ShareKind.commentary => Icons.lightbulb_outline_rounded,
       };
+}
+
+/// Apple-style pick chip: soft filled when idle, accent filled when chosen.
+/// Replaces Material's outlined chips in the share sheet.
+class _PickChip extends StatelessWidget {
+  const _PickChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.avatar,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = scheme.primary;
+    final onAccent = context.palette.onAccent;
+    return Material(
+      color: selected ? accent : scheme.onSurface.withValues(alpha: 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        side: BorderSide(
+          color: selected ? accent : scheme.onSurface.withValues(alpha: 0.08),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 42),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (avatar != null) ...[
+                  avatar!,
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: selected
+                        ? onAccent
+                        : scheme.onSurface.withValues(alpha: 0.82),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Social preset tile: a mini shape of the export format above its app name.
+class _PresetTile extends StatelessWidget {
+  const _PresetTile({
+    required this.label,
+    required this.format,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final ShareCardFormat format;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = scheme.primary;
+    const longSide = 26.0;
+    final ratio = format.aspectRatio;
+    final w = ratio >= 1 ? longSide : longSide * ratio;
+    final h = ratio >= 1 ? longSide / ratio : longSide;
+    return Material(
+      color: selected
+          ? accent.withValues(alpha: 0.14)
+          : scheme.onSurface.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.lg),
+        side: BorderSide(
+          color: selected
+              ? accent.withValues(alpha: 0.6)
+              : scheme.onSurface.withValues(alpha: 0.08),
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 96,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: w,
+                  height: h,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? accent
+                        : scheme.onSurface.withValues(alpha: 0.32),
+                    borderRadius: BorderRadius.circular(Radii.xs),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: selected
+                        ? accent
+                        : scheme.onSurface.withValues(alpha: 0.8),
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ControlLabel extends StatelessWidget {
