@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../services/audio_bible_service.dart';
 import '../../state/audio_bible_provider.dart';
-import '../../theme/app_colors.dart';
 import '../../theme/design_tokens.dart';
 import 'audio_bible_sheet.dart';
 import 'audio_listen_icon.dart';
@@ -32,6 +31,8 @@ class MiniAudioPlayer extends ConsumerWidget {
         ? (audio.position.inMilliseconds / duration.inMilliseconds)
             .clamp(0.0, 1.0)
         : 0.0;
+    final accent = theme.colorScheme.primary;
+    final onAccent = context.palette.onAccent;
     final verse = audio.currentVerse;
     final subtitle = verse == null
         ? AudioBibleService.translationLabel
@@ -51,10 +52,20 @@ class MiniAudioPlayer extends ConsumerWidget {
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(Radii.lg),
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Color.alphaBlend(
+                    accent.withValues(alpha: .14),
+                    theme.colorScheme.surface,
+                  ),
+                  theme.colorScheme.surface,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(Radii.xl),
               border: Border.all(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                color: accent.withValues(alpha: 0.2),
               ),
               boxShadow: [
                 BoxShadow(
@@ -73,10 +84,18 @@ class MiniAudioPlayer extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
                     child: Row(
                       children: [
-                        AudioListenIcon(
-                          playing: audio.playing,
-                          color: AppColors.goldAccent,
-                          size: 20,
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: .16),
+                            borderRadius: BorderRadius.circular(Radii.md),
+                          ),
+                          child: AudioListenIcon(
+                            playing: audio.playing,
+                            color: accent,
+                            size: 19,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -109,18 +128,29 @@ class MiniAudioPlayer extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: audio.playing
-                              ? context.l10n.audioPause
-                              : context.l10n.audioPlay,
-                          onPressed: audio.buffering && !audio.playing
-                              ? null
-                              : notifier.toggle,
-                          icon: Icon(
-                            audio.playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            color: AppColors.goldAccent,
+                        SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: IconButton(
+                            style: IconButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: onAccent,
+                              disabledBackgroundColor:
+                                  accent.withValues(alpha: .5),
+                              padding: EdgeInsets.zero,
+                            ),
+                            tooltip: audio.playing
+                                ? context.l10n.audioPause
+                                : context.l10n.audioPlay,
+                            onPressed: audio.buffering && !audio.playing
+                                ? null
+                                : notifier.toggle,
+                            icon: Icon(
+                              audio.playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 24,
+                            ),
                           ),
                         ),
                         IconButton(
@@ -141,8 +171,7 @@ class MiniAudioPlayer extends ConsumerWidget {
                     minHeight: 2,
                     backgroundColor:
                         theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                    valueColor:
-                        const AlwaysStoppedAnimation(AppColors.goldAccent),
+                    valueColor: AlwaysStoppedAnimation(accent),
                   ),
                 ],
               ),

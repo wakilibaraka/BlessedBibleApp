@@ -425,8 +425,8 @@ abstract class AppLocalizations {
   /// No description provided for @audioDownload.
   ///
   /// In en, this message translates to:
-  /// **'Download chapter'**
-  String get audioDownload;
+  /// **'Download {book} {chapter}'**
+  String audioDownload(String book, String chapter);
 
   /// No description provided for @audioClearDownloads.
   ///
@@ -503,8 +503,14 @@ abstract class AppLocalizations {
   /// No description provided for @audioDownloadBook.
   ///
   /// In en, this message translates to:
-  /// **'Download this book'**
-  String get audioDownloadBook;
+  /// **'Download all of {book}'**
+  String audioDownloadBook(String book);
+
+  /// No description provided for @audioChaptersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}}'**
+  String audioChaptersCount(int count);
 
   /// No description provided for @audioBookDownloading.
   ///

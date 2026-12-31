@@ -40,14 +40,14 @@
     "pt": "Guardado neste dispositivo"
   },
   "audioDownload": {
-    "en": "Download chapter",
-    "fr": "Télécharger le chapitre",
-    "it": "Scarica capitolo",
-    "ro": "Descarcă capitolul",
-    "sw": "Pakua sura",
-    "tl": "I-download ang kabanata",
-    "es": "Descargar capítulo",
-    "pt": "Descarregar capítulo"
+    "en": "Download {book} {chapter}",
+    "fr": "Télécharger {book} {chapter}",
+    "it": "Scarica {book} {chapter}",
+    "ro": "Descarcă {book} {chapter}",
+    "sw": "Pakua {book} {chapter}",
+    "tl": "I-download ang {book} {chapter}",
+    "es": "Descargar {book} {chapter}",
+    "pt": "Descarregar {book} {chapter}"
   },
   "audioClearDownloads": {
     "en": "Clear downloads",
@@ -170,14 +170,31 @@
     "pt": "Faltam {time}"
   },
   "audioDownloadBook": {
-    "en": "Download this book",
-    "fr": "Télécharger ce livre",
-    "it": "Scarica questo libro",
-    "ro": "Descarcă această carte",
-    "sw": "Pakua kitabu hiki",
-    "tl": "I-download ang aklat na ito",
-    "es": "Descargar este libro",
-    "pt": "Baixar este livro"
+    "en": "Download all of {book}",
+    "fr": "Télécharger tout {book}",
+    "it": "Scarica tutto {book}",
+    "ro": "Descarcă tot {book}",
+    "sw": "Pakua {book} yote",
+    "tl": "I-download ang buong {book}",
+    "es": "Descargar todo {book}",
+    "pt": "Descarregar todo {book}"
+  },
+  "audioChaptersCount": {
+    "en": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+    "fr": "{count, plural, =1{1 chapitre} other{{count} chapitres}}",
+    "it": "{count, plural, =1{1 capitolo} other{{count} capitoli}}",
+    "ro": "{count, plural, =1{1 capitol} other{{count} capitole}}",
+    "sw": "{count, plural, =1{sura 1} other{sura {count}}}",
+    "tl": "{count, plural, =1{1 kabanata} other{{count} kabanata}}",
+    "es": "{count, plural, =1{1 capítulo} other{{count} capítulos}}",
+    "pt": "{count, plural, =1{1 capítulo} other{{count} capítulos}}",
+    "@": {
+      "placeholders": {
+        "count": {
+          "type": "int"
+        }
+      }
+    }
   },
   "audioBookDownloading": {
     "en": "{done} of {total} chapters",

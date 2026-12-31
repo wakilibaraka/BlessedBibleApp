@@ -191,7 +191,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get audioOffline => 'Guardado en este dispositivo';
 
   @override
-  String get audioDownload => 'Descargar capítulo';
+  String audioDownload(String book, String chapter) {
+    return 'Descargar $book $chapter';
+  }
 
   @override
   String get audioClearDownloads => 'Borrar descargas';
@@ -234,7 +236,20 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get audioDownloadBook => 'Descargar este libro';
+  String audioDownloadBook(String book) {
+    return 'Descargar todo $book';
+  }
+
+  @override
+  String audioChaptersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count capítulos',
+      one: '1 capítulo',
+    );
+    return '$_temp0';
+  }
 
   @override
   String audioBookDownloading(Object done, Object total) {
