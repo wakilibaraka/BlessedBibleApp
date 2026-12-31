@@ -578,6 +578,24 @@ abstract class AppLocalizations {
   /// **'Paused at {time}'**
   String audioPausedAt(Object time);
 
+  /// No description provided for @audioPlayChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {book} {chapter}'**
+  String audioPlayChapter(String book, String chapter);
+
+  /// No description provided for @audioNowPlayingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get audioNowPlayingLabel;
+
+  /// No description provided for @audioReturnTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {book} {chapter} · {time}'**
+  String audioReturnTo(String book, String chapter, String time);
+
   /// No description provided for @studyWordStudy.
   ///
   /// In en, this message translates to:

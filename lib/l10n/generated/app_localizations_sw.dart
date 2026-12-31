@@ -290,6 +290,19 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String audioPlayChapter(String book, String chapter) {
+    return 'Cheza $book $chapter';
+  }
+
+  @override
+  String get audioNowPlayingLabel => 'Inacheza sasa';
+
+  @override
+  String audioReturnTo(String book, String chapter, String time) {
+    return 'Rudi kwa $book $chapter · $time';
+  }
+
+  @override
   String get studyWordStudy => 'Uchunguzi wa maneno';
 
   @override

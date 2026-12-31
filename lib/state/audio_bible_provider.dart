@@ -44,6 +44,8 @@ class AudioBibleState {
     this.bookDownloadTotal,
     this.queue = const [],
     this.queueIndex,
+    this.returnTo,
+    this.returnToPosition = Duration.zero,
   });
 
   final String? book;
@@ -86,6 +88,11 @@ class AudioBibleState {
   final List<AudioChapterRef> queue;
   final int? queueIndex;
 
+  /// The chapter and position that were playing just before a manual switch,
+  /// so the player can offer a one-tap way back.
+  final AudioChapterRef? returnTo;
+  final Duration returnToPosition;
+
   bool get isCurrentChapter => book != null && chapter != null;
 
   bool get hasQueue => queue.isNotEmpty && queueIndex != null;
@@ -116,6 +123,8 @@ class AudioBibleState {
     Object? bookDownloadTotal = _unset,
     List<AudioChapterRef>? queue,
     Object? queueIndex = _unset,
+    Object? returnTo = _unset,
+    Duration? returnToPosition,
   }) {
     return AudioBibleState(
       book: identical(book, _unset) ? this.book : book as String?,
@@ -151,6 +160,10 @@ class AudioBibleState {
       queue: queue ?? this.queue,
       queueIndex:
           identical(queueIndex, _unset) ? this.queueIndex : queueIndex as int?,
+      returnTo: identical(returnTo, _unset)
+          ? this.returnTo
+          : returnTo as AudioChapterRef?,
+      returnToPosition: returnToPosition ?? this.returnToPosition,
     );
   }
 }
@@ -549,6 +562,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       target.chapter,
       autoplay: autoplay,
       keepQueue: true,
+      returnTo: null,
     );
   }
 
@@ -561,15 +575,37 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     bool autoplay = true,
     int? startAtVerse,
     Duration? startAt,
-  }) =>
-      _openChapterInternal(
-        book,
-        chapter,
-        autoplay: autoplay,
-        startAtVerse: startAtVerse,
-        startAt: startAt,
-        keepQueue: false,
-      );
+  }) {
+    // A manual switch remembers what was playing so the player can offer a
+    // one-tap way back. Reopening the same chapter keeps the old reminder.
+    final target = AudioBibleService.appBookName(book);
+    final switching = state.isCurrentChapter &&
+        !(AudioBibleService.appBookName(state.book!) == target &&
+            state.chapter == chapter);
+    return _openChapterInternal(
+      book,
+      chapter,
+      autoplay: autoplay,
+      startAtVerse: startAtVerse,
+      startAt: startAt,
+      keepQueue: false,
+      returnTo: switching
+          ? AudioChapterRef(state.book!, state.chapter!)
+          : state.returnTo,
+      returnToPosition: switching ? state.position : state.returnToPosition,
+    );
+  }
+
+  /// Returns to the chapter that was left by the last manual switch.
+  Future<void> resumeReturnTo() async {
+    final target = state.returnTo;
+    if (target == null) return;
+    await openChapter(
+      target.bookName,
+      target.chapter,
+      startAt: state.returnToPosition,
+    );
+  }
 
   Future<void> _openChapterInternal(
     String book,
@@ -578,6 +614,8 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     int? startAtVerse,
     Duration? startAt,
     required bool keepQueue,
+    AudioChapterRef? returnTo,
+    Duration returnToPosition = Duration.zero,
   }) async {
     final token = ++_loadToken;
     // One spelling everywhere: a chapter opened by the recording's name is the
@@ -598,6 +636,8 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         currentVerse: null,
         queue: keepQueue ? null : const [],
         queueIndex: keepQueue ? _unset : null,
+        returnTo: returnTo,
+        returnToPosition: returnToPosition,
       );
       return;
     }
@@ -621,6 +661,8 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       currentVerse: null,
       queue: keepQueue ? null : const [],
       queueIndex: keepQueue ? _unset : null,
+      returnTo: returnTo,
+      returnToPosition: returnToPosition,
     );
 
     final cache = await _ensureCache();
@@ -783,7 +825,13 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     if (_navigating) return;
     _navigating = true;
     try {
-      await openChapter(target.bookName, target.chapter);
+      // Moving on by itself is not a manual switch: no way-back reminder.
+      await _openChapterInternal(
+        target.bookName,
+        target.chapter,
+        keepQueue: false,
+        returnTo: null,
+      );
     } finally {
       _navigating = false;
     }
@@ -799,6 +847,7 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         target.bookName,
         target.chapter,
         keepQueue: true,
+        returnTo: null,
       );
     } finally {
       _navigating = false;
