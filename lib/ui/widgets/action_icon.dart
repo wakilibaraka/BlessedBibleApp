@@ -55,11 +55,27 @@ class _ActionIconState extends State<ActionIcon> {
             duration: Motion.of(context, const Duration(milliseconds: 200)),
             transitionBuilder: (child, anim) =>
                 ScaleTransition(scale: anim, child: child),
-            child: Icon(
-              _showCheck ? Icons.check_circle_rounded : widget.icon,
+            // Soft circular well gives each stacked action its own button
+            // footprint inside the narrow vertical dock.
+            child: Container(
               key: ValueKey(_showCheck),
-              size: widget.size,
-              color: _showCheck ? Colors.green.shade400 : widget.color,
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _showCheck
+                    ? Colors.green.withValues(alpha: 0.14)
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.07),
+              ),
+              child: Icon(
+                _showCheck ? Icons.check_circle_rounded : widget.icon,
+                size: widget.size,
+                color: _showCheck ? Colors.green.shade400 : widget.color,
+              ),
             ),
           ),
         ),

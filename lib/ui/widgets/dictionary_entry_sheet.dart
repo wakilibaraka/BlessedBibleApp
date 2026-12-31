@@ -69,26 +69,52 @@ class DictionaryEntrySheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Bottom-sheet grabber; the floating dialog has none.
+            if (!isFloating)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color:
+                          theme.colorScheme.onSurface.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(Radii.xs),
+                    ),
+                  ),
+                ),
+              ),
             // ── Top Navigation Bar ──────────────────────────────
             Padding(
               padding:
-                  const EdgeInsets.only(left: 8, right: 16, top: 12, bottom: 8),
+                  const EdgeInsets.only(left: 8, right: 16, top: 6, bottom: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  TextButton.icon(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.arrow_back_ios_new_rounded,
-                        size: 18, color: theme.primaryColor),
-                    label: Text(context.l10n.commonBack,
-                        style: TextStyle(
-                            fontSize: TypeScale.bodyLarge,
-                            color: theme.primaryColor)),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                  if (isFloating)
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(Icons.arrow_back_ios_new_rounded,
+                          size: 18, color: theme.primaryColor),
+                      label: Text(context.l10n.commonBack,
+                          style: TextStyle(
+                              fontSize: TypeScale.bodyLarge,
+                              color: theme.primaryColor)),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                      ),
+                    )
+                  else
+                    IconButton(
+                      tooltip: context.l10n.commonClose,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(Icons.close_rounded,
+                          size: 24,
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.6)),
                     ),
-                  ),
                   Row(
                     children: [
                       IconButton(
@@ -286,10 +312,12 @@ class DictionaryEntrySheet extends ConsumerWidget {
               // Since we can't tell, let's just pass 'G$strongsId' as most Smith dictionary references are NT.
               // Actually, maybe it's fine to just show the DictionaryEntrySheet for the word instead of Strongs!
               // Let's launch DictionaryEntrySheet for 'word'
-              showDialog<void>(
+              showModalBottomSheet<void>(
                 context: context,
-                builder: (ctx) => DictionaryEntrySheet(
-                    normalizedWord: word.toLowerCase(), isFloating: true),
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (ctx) =>
+                    DictionaryEntrySheet(normalizedWord: word.toLowerCase()),
               );
             },
         ));

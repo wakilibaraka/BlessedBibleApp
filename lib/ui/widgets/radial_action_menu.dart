@@ -215,7 +215,10 @@ class _RadialItem extends StatelessWidget {
             height: 60,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: theme.colorScheme.surface,
+              // Tinted fill lifts the ring off the page and marks each
+              // action as tappable even over a light theme.
+              color: Color.alphaBlend(
+                  color.withValues(alpha: 0.16), theme.colorScheme.surface),
               border: Border.all(color: color.withValues(alpha: 0.45)),
               boxShadow: [
                 BoxShadow(
