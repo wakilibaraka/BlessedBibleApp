@@ -4657,4 +4657,7 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Guida i miei passi nella speranza e nella pace, confidando nelle tue promesse fedeli.';
+
+  @override
+  String get settingsThemeGroupExtras => 'EXTRA';
 }

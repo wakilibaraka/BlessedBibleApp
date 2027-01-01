@@ -60,6 +60,15 @@ void main() {
     expect(find.text('Français'), findsOneWidget);
   });
 
+  testWidgets('comfort step has only the classic themes, no rotation/shuffle',
+      (tester) async {
+    await _pump(tester, {OnboardingScreen.pageKey: 2});
+    expect(find.text('Light'), findsWidgets);
+    expect(find.text('Daily rotation'), findsNothing);
+    expect(find.text('Surprise me'), findsNothing);
+    expect(find.byIcon(Icons.shuffle_rounded), findsNothing);
+  });
+
   testWidgets('resumes on the step it was closed on', (tester) async {
     await _pump(tester, {OnboardingScreen.pageKey: 2});
     expect(find.byTooltip('Back'), findsOneWidget);

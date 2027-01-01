@@ -4633,4 +4633,7 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Uongoze hatua zangu katika tumaini na amani, nikitumaini ahadi zako za uaminifu.';
+
+  @override
+  String get settingsThemeGroupExtras => 'ZAIDI';
 }

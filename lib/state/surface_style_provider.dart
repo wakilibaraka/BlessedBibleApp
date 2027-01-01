@@ -51,15 +51,13 @@ class EarthHeavenStyleNotifier extends Notifier<EarthHeavenStyle> {
   }
 
   static EarthHeavenStyle _readSaved(SharedPreferences prefs) {
-    // Fresh install: deal a random surface so day one feels personal.
-    // Runs once — the pick is persisted like any manual choice.
+    // Fresh install: fixed Earth. A saved choice is always kept; Shuffle is
+    // the only thing that changes the surface on its own.
     if (prefs.getInt(_surfaceStyleKey) == null &&
         !(prefs.getBool(_migrationKey) ?? false)) {
-      final pick = EarthHeavenStyle
-          .values[Random().nextInt(EarthHeavenStyle.values.length)];
-      prefs.setInt(_surfaceStyleKey, pick.index);
+      prefs.setInt(_surfaceStyleKey, EarthHeavenStyle.earth.index);
       prefs.setBool(_migrationKey, true);
-      return pick;
+      return EarthHeavenStyle.earth;
     }
 
     if (!(prefs.getBool(_migrationKey) ?? false)) {

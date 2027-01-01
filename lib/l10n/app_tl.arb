@@ -1301,5 +1301,6 @@
   "miscEmotionPeace": "kapayapaan",
   "miscPrayerComfort": "Panginoon, bigyan Mo ako ng aliw at lakas habang dinaranas ko ang {emotion} ngayon.",
   "miscPrayerScripture": "Ipagkaloob Mo sa akin ang biyayang pagnilayan ang Kasulatan, lalo na ang {verse}.",
-  "miscPrayerGuide": "Gabayan Mo ang aking mga hakbang sa pag-asa at kapayapaan, nagtitiwala sa Iyong tapat na mga pangako."
+  "miscPrayerGuide": "Gabayan Mo ang aking mga hakbang sa pag-asa at kapayapaan, nagtitiwala sa Iyong tapat na mga pangako.",
+  "settingsThemeGroupExtras": "KARAGDAGAN"
 }
