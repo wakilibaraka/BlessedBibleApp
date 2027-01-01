@@ -2450,5 +2450,15 @@
   "ro": "Mare",
   "sw": "Kubwa",
   "tl": "Malaki"
+ },
+ "settingsThemeGroupExtras": {
+  "en": "EXTRAS",
+  "fr": "EXTRAS",
+  "it": "EXTRA",
+  "ro": "EXTRA",
+  "sw": "ZAIDI",
+  "tl": "KARAGDAGAN",
+  "es": "EXTRAS",
+  "pt": "EXTRAS"
  }
 }

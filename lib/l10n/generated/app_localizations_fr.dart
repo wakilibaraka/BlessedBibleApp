@@ -4680,4 +4680,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Guide mes pas dans l\'espérance et la paix, confiant en tes promesses fidèles.';
+
+  @override
+  String get settingsThemeGroupExtras => 'EXTRAS';
 }

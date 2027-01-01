@@ -9,6 +9,7 @@ import '../../state/story_of_the_day_provider.dart';
 import '../../state/nav_provider.dart';
 import '../../state/profile_provider.dart';
 import '../../state/theme_provider.dart';
+import '../../state/surface_style_provider.dart';
 import '../../state/hints_provider.dart';
 import '../../state/bible_nav_settings_provider.dart';
 import '../../state/home_layout_provider.dart';
@@ -1347,7 +1348,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         Navigator.of(ctx).pop();
                         await ref
                             .read(themeProvider.notifier)
-                            .setTheme(AppThemeMode.automatic);
+                            .setTheme(AppThemeMode.light);
+                        await ref
+                            .read(earthHeavenStyleProvider.notifier)
+                            .setStyle(EarthHeavenStyle.earth);
                         await ref
                             .read(typographyProvider.notifier)
                             .setFontFamily('Lexend');

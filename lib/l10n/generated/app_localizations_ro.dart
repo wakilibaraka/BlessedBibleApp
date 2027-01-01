@@ -4683,4 +4683,7 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Călăuzește-mi pașii în nădejde și pace, încrezându-mă în promisiunile Tale credincioase.';
+
+  @override
+  String get settingsThemeGroupExtras => 'EXTRA';
 }

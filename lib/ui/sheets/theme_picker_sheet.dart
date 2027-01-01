@@ -397,27 +397,6 @@ class _ThemePickerBodyState extends ConsumerState<ThemePickerBody> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _DailyRotationTile(currentMode: currentMode),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () {
-              HapticFeedback.mediumImpact();
-              ref.read(themeProvider.notifier).shuffleTheme();
-              ref.read(earthHeavenStyleProvider.notifier).shuffleStyle();
-            },
-            icon: const Icon(Icons.shuffle_rounded, size: 18),
-            label: Text(context.l10n.settingsSurpriseMe),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Radii.lg),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         Consumer(builder: (context, ref, _) {
           final surfaceStyle = ref.watch(earthHeavenStyleProvider);
           return Column(
@@ -631,6 +610,60 @@ class _ThemePickerBodyState extends ConsumerState<ThemePickerBody> {
                 AppColors.lightBackground
               ])),
         ]),
+        const SizedBox(height: 24),
+        Text(
+          context.l10n.settingsThemeGroupExtras,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.primaryColor,
+            letterSpacing: 1.2,
+            fontWeight: FontWeight.bold,
+            fontSize: TypeScale.micro,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Consumer(builder: (context, ref, _) {
+          final rotationOn = ref.watch(themeProvider) == AppThemeMode.automatic;
+          final inputs = ref.watch(autoThemeInputsProvider);
+          final today = AutoTheme.pick(inputs.day, inputs.brightness);
+          return SwitchListTile(
+            key: const ValueKey('daily_rotation_switch'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text(context.l10n.onboardingThemeDaily,
+                style: TextStyle(
+                    fontSize: TypeScale.body, fontWeight: FontWeight.bold)),
+            subtitle: Text(
+                rotationOn
+                    ? context.l10n
+                        .settingsThemeDailyToday(_themeLabel(context, today))
+                    : context.l10n.onboardingThemeDailyDesc,
+                style: TextStyle(fontSize: TypeScale.caption)),
+            value: rotationOn,
+            onChanged: (value) {
+              HapticFeedback.selectionClick();
+              ref.read(themeProvider.notifier).setTheme(
+                  value ? AppThemeMode.automatic : AppThemeMode.light);
+            },
+          );
+        }),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const ValueKey('theme_shuffle_button'),
+            onPressed: () {
+              HapticFeedback.mediumImpact();
+              ref.read(themeProvider.notifier).shuffleTheme();
+              ref.read(earthHeavenStyleProvider.notifier).shuffleStyle();
+            },
+            icon: const Icon(Icons.shuffle_rounded, size: 18),
+            label: Text(context.l10n.settingsSurpriseMe),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.lg),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1343,93 +1376,4 @@ String _themeLabel(BuildContext context, AppThemeMode mode) {
     AppThemeMode.scarletRed => l10n.settingsThemeRed,
   };
   return label.replaceAll('\n', ' ');
-}
-
-/// The "Daily rotation" (automatic) option. It was only offered during
-/// onboarding, so once someone picked a fixed theme there was no way back.
-class _DailyRotationTile extends ConsumerWidget {
-  final AppThemeMode currentMode;
-
-  const _DailyRotationTile({required this.currentMode});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
-    final selected = currentMode == AppThemeMode.automatic;
-    final inputs = ref.watch(autoThemeInputsProvider);
-    final today = AutoTheme.pick(inputs.day, inputs.brightness);
-    final todayLabel =
-        l10n.settingsThemeDailyToday(_themeLabel(context, today));
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: '${l10n.onboardingThemeDaily}. $todayLabel',
-      excludeSemantics: true,
-      child: Material(
-        color: selected
-            ? theme.primaryColor.withValues(alpha: 0.10)
-            : theme.colorScheme.onSurface.withValues(alpha: 0.05),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          side: BorderSide(
-            color: selected
-                ? theme.primaryColor
-                : theme.colorScheme.onSurface.withValues(alpha: 0.1),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            ref.read(themeProvider.notifier).setTheme(AppThemeMode.automatic);
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: kMinTouchTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded,
-                      color: selected
-                          ? theme.primaryColor
-                          : theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(l10n.onboardingThemeDaily,
-                            style: TextStyle(
-                                fontSize: TypeScale.body,
-                                fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 2),
-                        Text(l10n.onboardingThemeDailyDesc,
-                            style: TextStyle(
-                                fontSize: TypeScale.caption,
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.7))),
-                        const SizedBox(height: 4),
-                        Text(todayLabel,
-                            style: TextStyle(
-                                fontSize: TypeScale.caption,
-                                fontWeight: FontWeight.w600,
-                                color: theme.primaryColor)),
-                      ],
-                    ),
-                  ),
-                  if (selected)
-                    Icon(Icons.check_circle_rounded, color: theme.primaryColor),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

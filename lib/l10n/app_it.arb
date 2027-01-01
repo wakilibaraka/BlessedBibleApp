@@ -1301,5 +1301,6 @@
   "miscEmotionPeace": "pace",
   "miscPrayerComfort": "Signore, donami conforto e forza mentre oggi affronto sentimenti di {emotion}.",
   "miscPrayerScripture": "Concedimi la grazia di meditare la Scrittura, in particolare {verse}.",
-  "miscPrayerGuide": "Guida i miei passi nella speranza e nella pace, confidando nelle tue promesse fedeli."
+  "miscPrayerGuide": "Guida i miei passi nella speranza e nella pace, confidando nelle tue promesse fedeli.",
+  "settingsThemeGroupExtras": "EXTRA"
 }

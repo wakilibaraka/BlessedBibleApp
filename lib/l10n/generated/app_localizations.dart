@@ -7922,6 +7922,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guide my steps in hope and peace, trusting in Your faithful promises.'**
   String get miscPrayerGuide;
+
+  /// No description provided for @settingsThemeGroupExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'EXTRAS'**
+  String get settingsThemeGroupExtras;
 }
 
 class _AppLocalizationsDelegate

@@ -4660,4 +4660,7 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String get miscPrayerGuide =>
       'Gabayan Mo ang aking mga hakbang sa pag-asa at kapayapaan, nagtitiwala sa Iyong tapat na mga pangako.';
+
+  @override
+  String get settingsThemeGroupExtras => 'KARAGDAGAN';
 }

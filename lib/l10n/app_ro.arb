@@ -1301,5 +1301,6 @@
   "miscEmotionPeace": "pace",
   "miscPrayerComfort": "Doamne, dă-mi mângâiere și putere în fața sentimentelor de {emotion} de astăzi.",
   "miscPrayerScripture": "Dă-mi harul să cuget la Scriptură, mai ales la {verse}.",
-  "miscPrayerGuide": "Călăuzește-mi pașii în nădejde și pace, încrezându-mă în promisiunile Tale credincioase."
+  "miscPrayerGuide": "Călăuzește-mi pașii în nădejde și pace, încrezându-mă în promisiunile Tale credincioase.",
+  "settingsThemeGroupExtras": "EXTRA"
 }

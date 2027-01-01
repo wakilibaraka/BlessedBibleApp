@@ -266,6 +266,7 @@ class ThemeNotifier extends Notifier<AppThemeMode> {
   static const _lockedThemeKey = 'theme_locked_mode'; // Legacy fallback
   static const _engineModeKey = 'theme_engine_mode'; // Legacy migration
   static const _migratedKey = 'engine_migrated_v3';
+  static const _rotationDefaultMigratedKey = 'theme_rotation_off_default_v1';
 
   @override
   AppThemeMode build() {
@@ -278,7 +279,7 @@ class ThemeNotifier extends Notifier<AppThemeMode> {
     } catch (_) {
       // No preferences in this scope (some tests): load them async.
       _loadAsync();
-      return AppThemeMode.automatic;
+      return AppThemeMode.light;
     }
     return _readSaved(prefs);
   }
@@ -289,20 +290,32 @@ class ThemeNotifier extends Notifier<AppThemeMode> {
   }
 
   static AppThemeMode _readSaved(SharedPreferences prefs) {
-    // Migration from the old time-based engine: it becomes Daily rotation.
+    // Migration from the old time-based engine: fixed Light, rotation off.
     if (!(prefs.getBool(_migratedKey) ?? false)) {
       if (prefs.getInt(_engineModeKey) == 1) {
-        prefs.setInt(_themeKey, AppThemeMode.automatic.index);
+        prefs.setInt(_themeKey, AppThemeMode.light.index);
+        prefs.setInt(_lockedThemeKey, AppThemeMode.light.index);
       }
       prefs.setBool(_migratedKey, true);
+    }
+
+    // Existing Daily rotation users move to fixed Light once. Rotation stays
+    // opt-in, so a later choice of automatic is kept on the next launch.
+    if (!(prefs.getBool(_rotationDefaultMigratedKey) ?? false)) {
+      final prior = prefs.getInt(_themeKey) ?? prefs.getInt(_lockedThemeKey);
+      if (prior == AppThemeMode.automatic.index) {
+        prefs.setInt(_themeKey, AppThemeMode.light.index);
+        prefs.setInt(_lockedThemeKey, AppThemeMode.light.index);
+      }
+      prefs.setBool(_rotationDefaultMigratedKey, true);
     }
 
     final saved = prefs.getInt(_themeKey) ?? prefs.getInt(_lockedThemeKey);
     if (saved != null && saved >= 0 && saved < AppThemeMode.values.length) {
       return AppThemeMode.values[saved];
     }
-    // Default: Daily rotation.
-    return AppThemeMode.automatic;
+    // Default: fixed Light.
+    return AppThemeMode.light;
   }
 
   Future<void> setTheme(AppThemeMode mode) async {
