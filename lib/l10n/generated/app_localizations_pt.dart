@@ -2120,6 +2120,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsActionRadial => 'Radial';
 
   @override
+  String get settingsHomePlayer => 'Player na página inicial';
+
+  @override
+  String get settingsHomePlayerSubtitle =>
+      'Tamanho do cartão Continuar a ouvir na página inicial';
+
+  @override
+  String get settingsHomePlayerSmall => 'Pequeno';
+
+  @override
+  String get settingsHomePlayerMedium => 'Médio';
+
+  @override
+  String get settingsHomePlayerLarge => 'Grande';
+
+  @override
   String get settingsKeepAwake => 'Keep screen awake';
 
   @override

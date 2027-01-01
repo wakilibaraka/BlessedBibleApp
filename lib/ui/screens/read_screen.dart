@@ -2262,7 +2262,11 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                     ),
                   ),
                 if (_isPageSelectionMode)
-                  Positioned.fill(
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    // Near the bottom so it never covers the middle verses.
+                    bottom: MediaQuery.paddingOf(context).bottom + 28,
                     child: Center(
                       child: FilledButton.icon(
                         onPressed: _exitPageSelection,

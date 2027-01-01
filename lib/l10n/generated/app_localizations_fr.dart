@@ -2133,6 +2133,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsActionRadial => 'Radial';
 
   @override
+  String get settingsHomePlayer => 'Lecteur d\'accueil';
+
+  @override
+  String get settingsHomePlayerSubtitle =>
+      'Taille de la carte Continuer l\'écoute sur l\'accueil';
+
+  @override
+  String get settingsHomePlayerSmall => 'Petit';
+
+  @override
+  String get settingsHomePlayerMedium => 'Moyen';
+
+  @override
+  String get settingsHomePlayerLarge => 'Grand';
+
+  @override
   String get settingsKeepAwake => 'Garder l\'écran allumé';
 
   @override

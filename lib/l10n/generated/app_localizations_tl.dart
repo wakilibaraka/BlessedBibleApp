@@ -2126,6 +2126,22 @@ class AppLocalizationsTl extends AppLocalizations {
   String get settingsActionRadial => 'Radial';
 
   @override
+  String get settingsHomePlayer => 'Player sa Home';
+
+  @override
+  String get settingsHomePlayerSubtitle =>
+      'Laki ng card na Magpatuloy makinig sa Home';
+
+  @override
+  String get settingsHomePlayerSmall => 'Maliit';
+
+  @override
+  String get settingsHomePlayerMedium => 'Katamtaman';
+
+  @override
+  String get settingsHomePlayerLarge => 'Malaki';
+
+  @override
   String get settingsKeepAwake => 'Panatilihing Bukas ang Screen';
 
   @override

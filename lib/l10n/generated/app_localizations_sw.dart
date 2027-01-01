@@ -2119,6 +2119,22 @@ class AppLocalizationsSw extends AppLocalizations {
   String get settingsActionRadial => 'Mviringo';
 
   @override
+  String get settingsHomePlayer => 'Kicheza kwenye Mwanzo';
+
+  @override
+  String get settingsHomePlayerSubtitle =>
+      'Ukubwa wa kadi Endelea kusikiliza kwenye Mwanzo';
+
+  @override
+  String get settingsHomePlayerSmall => 'Ndogo';
+
+  @override
+  String get settingsHomePlayerMedium => 'Wastani';
+
+  @override
+  String get settingsHomePlayerLarge => 'Kubwa';
+
+  @override
   String get settingsKeepAwake => 'Skrini Ibaki Imewaka';
 
   @override
