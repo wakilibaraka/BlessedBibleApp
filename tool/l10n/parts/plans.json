@@ -543,14 +543,6 @@
     "es": "Good night",
     "pt": "Good night"
   },
-  "todayStreakNudge": {"en": "Read today to save your streak!", "fr": "Lisez aujourd'hui pour garder votre série !", "it": "Leggi oggi per non perdere la tua serie!", "ro": "Citește azi ca să-ți păstrezi seria!", "sw": "Soma leo ili kulinda mfululizo wako!", "tl": "Magbasa ngayon para mapanatili ang iyong streak!",
-    "es": "Read today to save your streak!",
-    "pt": "Read today to save your streak!"
-  },
-  "todayNotificationsSoon": {"en": "Notifications coming soon!", "fr": "Notifications bientôt disponibles !", "it": "Notifiche in arrivo!", "ro": "Notificările vin în curând!", "sw": "Arifa zinakuja hivi karibuni!", "tl": "Malapit na ang mga abiso!",
-    "es": "Notifications coming soon!",
-    "pt": "Notifications coming soon!"
-  },
   "todaySectionResume": {"en": "RESUME", "fr": "REPRENDRE", "it": "RIPRENDI", "ro": "CONTINUĂ", "sw": "ENDELEA", "tl": "ITULOY",
     "es": "REANUDAR",
     "pt": "RETOMAR"

@@ -1356,12 +1356,6 @@ class AppLocalizationsSw extends AppLocalizations {
   String get todayGoodNight => 'Usiku mwema';
 
   @override
-  String get todayStreakNudge => 'Soma leo ili kulinda mfululizo wako!';
-
-  @override
-  String get todayNotificationsSoon => 'Arifa zinakuja hivi karibuni!';
-
-  @override
   String get todaySectionResume => 'ENDELEA';
 
   @override
@@ -1628,10 +1622,6 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get readNoCrossRefs => 'Hakuna marejeo mtambuka kwa mstari huu.';
-
-  @override
-  String get readCrossRefsComingSoon =>
-      'Marejeo mtambuka yatapatikana\nbaada ya sasisho lijalo.';
 
   @override
   String get readVerseUnavailable => 'Mstari haupatikani';

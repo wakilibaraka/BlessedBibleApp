@@ -90,7 +90,6 @@ class CrossReferencesSheet extends ConsumerWidget {
                   return EmptyState(
                     icon: Icons.link_off_rounded,
                     title: context.l10n.readNoCrossRefs,
-                    message: context.l10n.readCrossRefsComingSoon,
                   );
                 }
                 return ListView.separated(

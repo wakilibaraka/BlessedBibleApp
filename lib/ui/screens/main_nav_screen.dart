@@ -3,7 +3,6 @@ import '../../theme/design_tokens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
-import 'package:flutter/cupertino.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:flutter/services.dart';
@@ -29,13 +28,8 @@ import '../widgets/action_icon.dart';
 import '../../state/immersive_mode_provider.dart';
 import '../../state/user_data_provider.dart';
 import '../../state/read_location_provider.dart';
-import '../../state/bible_provider.dart';
 import '../../state/read_settings_provider.dart';
-import '../../state/study_provider.dart';
-import '../../state/commentary_provider.dart';
-import '../widgets/commentary_view.dart';
-import '../../services/firebase_setup.dart';
-import '../../utils/log.dart';
+import '../widgets/casting_lots.dart';
 
 /// An [IndexedStack] that builds the open tab first and the others one per
 /// frame after that, instead of all five in the first frame.
@@ -844,7 +838,7 @@ class MainNavScreen extends ConsumerWidget {
         break;
       case 3:
         // Study -> I'm Feeling Lucky
-        _handleImFeelingLucky(context, ref);
+        castLotsForRandomVerse(context, ref);
         break;
       case 4:
         // Settings -> Return to the tab Settings was opened from.
@@ -1128,78 +1122,6 @@ class MainNavScreen extends ConsumerWidget {
     );
   }
 
-  void _handleImFeelingLucky(BuildContext context, WidgetRef ref) {
-    final availableVerses =
-        ref.read(commentaryProvider.notifier).versesWithCommentary;
-
-    if (availableVerses.isNotEmpty) {
-      final randomVerse =
-          availableVerses[math.Random().nextInt(availableVerses.length)];
-
-      final lastSpaceIdx = randomVerse.lastIndexOf(' ');
-      if (lastSpaceIdx == -1) return; // malformed reference guard
-
-      final bookName = randomVerse.substring(0, lastSpaceIdx);
-      final refParts = randomVerse.substring(lastSpaceIdx + 1).split(':');
-      if (refParts.length < 2) return; // must have chapter:verse
-
-      final chapter = int.tryParse(refParts[0]);
-      final verseNum = int.tryParse(refParts[1]);
-      if (chapter == null || verseNum == null) return; // non-numeric guard
-
-      final flatChapters = ref.read(flatChaptersProvider);
-      try {
-        final fc = flatChapters.firstWhere(
-            (c) => c.book.name == bookName && c.chapter.number == chapter);
-
-        // Guard: verse index must be within the chapter's verse list.
-        if (verseNum < 1 || verseNum > fc.chapter.verses.length) return;
-
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => const CastingLotsDialog(),
-        ).then((_) {
-          if (!context.mounted) return;
-
-          HapticFeedback.selectionClick();
-          // Just push the VerseDetailScreen without switching the active tab.
-          ref.read(readLocationProvider.notifier).updateLocation(
-                bookAbbrev: fc.book.abbreviation,
-                bookName: bookName,
-                chapter: chapter,
-                verse: verseNum,
-              );
-          ref
-              .read(activeStudyVerseProvider.notifier)
-              .setVerse('$bookName $chapter:$verseNum');
-
-          Navigator.of(context).push(CupertinoPageRoute<void>(
-              builder: (_) => Scaffold(
-                    body: CommentaryView(
-                      book: bookName,
-                      chapter: chapter,
-                      verse: verseNum,
-                      verseText: fc.chapter.verses[verseNum - 1].text,
-                      isCompact: false,
-                    ),
-                  )));
-        });
-      } catch (e, st) {
-        logDebug('Casting lots error: $e\n$st');
-        reportNonFatal('cast lots', code: e.runtimeType.toString());
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(context.l10n.navCastLotsError),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      }
-    }
-  }
-
   Widget _buildUnifiedDockContent(
       BuildContext context,
       WidgetRef ref,
@@ -1432,173 +1354,6 @@ class MainNavScreen extends ConsumerWidget {
       constraints: const BoxConstraints(minHeight: kBottomDockHeight),
       child: Center(
         child: _buildColorDotRow(context, ref),
-      ),
-    );
-  }
-}
-
-class CastingLotsDialog extends StatefulWidget {
-  const CastingLotsDialog({super.key});
-
-  @override
-  State<CastingLotsDialog> createState() => _CastingLotsDialogState();
-}
-
-class _CastingLotsDialogState extends State<CastingLotsDialog>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _rotation;
-  late final Animation<double> _scale;
-  late final Animation<double> _ring;
-  late final Animation<double> _labelFade;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: Motion.slow * 2,
-    );
-
-    _rotation = Tween<double>(begin: 0, end: 4 * math.pi).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
-    );
-
-    _scale = TweenSequence<double>([
-      TweenSequenceItem(
-          tween: Tween(begin: 0.65, end: 1.2)
-              .chain(CurveTween(curve: Curves.easeOutBack)),
-          weight: 35),
-      TweenSequenceItem(
-          tween: Tween(begin: 1.2, end: 1.0)
-              .chain(CurveTween(curve: Curves.bounceOut)),
-          weight: 65),
-    ]).animate(_controller);
-
-    _ring = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0, 0.75, curve: Curves.easeOutCubic),
-    );
-
-    _labelFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.15, 0.6, curve: Curves.easeOut),
-    );
-
-    _controller.forward().then((_) {
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final palette = context.palette;
-    // Reduced motion: the dialog still shows for its time, but the die
-    // stays still and the label appears at once.
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final badgeSize = Space.huge * 1.5;
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.xxxl,
-          vertical: Space.xxl,
-        ),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: Radii.all(Radii.xxl),
-          border: Border.all(color: accent.withValues(alpha: 0.22)),
-          boxShadow: [
-            BoxShadow(
-              color: palette.shadow,
-              blurRadius: Space.xxl,
-              offset: const Offset(0, Space.sm),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox.square(
-              dimension: Space.huge * 2,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  if (reduceMotion) return Center(child: child);
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      Transform.scale(
-                        scale: 0.85 + _ring.value * 0.85,
-                        child: Opacity(
-                          opacity: (1 - _ring.value) * 0.45,
-                          child: Container(
-                            width: badgeSize,
-                            height: badgeSize,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: accent),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Transform.scale(
-                        scale: _scale.value,
-                        child: Transform.rotate(
-                          angle: _rotation.value,
-                          child: child,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-                child: Container(
-                  width: badgeSize,
-                  height: badgeSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: accent.withValues(alpha: 0.12),
-                  ),
-                  child: Icon(
-                    Icons.casino_rounded,
-                    size: Space.huge,
-                    color: accent,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: Space.lg),
-            FadeTransition(
-              opacity: reduceMotion
-                  ? const AlwaysStoppedAnimation<double>(1)
-                  : _labelFade,
-              child: Text(
-                context.l10n.navCastingLots,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurface,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

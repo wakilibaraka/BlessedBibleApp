@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:the_blessed_bible/l10n/generated/app_localizations.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
-import 'package:the_blessed_bible/ui/screens/main_nav_screen.dart';
+import 'package:the_blessed_bible/ui/widgets/casting_lots.dart';
 
 void main() {
   testWidgets('casting lots dialog shows themed die, spins, then closes', (

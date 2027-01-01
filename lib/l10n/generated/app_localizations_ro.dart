@@ -1377,12 +1377,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get todayGoodNight => 'Noapte bună';
 
   @override
-  String get todayStreakNudge => 'Citește azi ca să-ți păstrezi seria!';
-
-  @override
-  String get todayNotificationsSoon => 'Notificările vin în curând!';
-
-  @override
   String get todaySectionResume => 'CONTINUĂ';
 
   @override
@@ -1652,10 +1646,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get readNoCrossRefs => 'Nicio trimitere pentru acest verset.';
-
-  @override
-  String get readCrossRefsComingSoon =>
-      'Trimiterile vor fi disponibile\ndupă următoarea actualizare.';
 
   @override
   String get readVerseUnavailable => 'Verset indisponibil';

@@ -70,7 +70,9 @@ class _CommentaryEntryCardState extends State<CommentaryEntryCard> {
       } finally {
         if (mounted) setState(() => _speaking = false);
       }
-    } on Exception {
+    } catch (_) {
+      // Any platform failure (missing TTS engine, plugin error, audio
+      // conflict) must not crash the sheet; just say the voice is unavailable.
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.studyVoiceUnavailable)));

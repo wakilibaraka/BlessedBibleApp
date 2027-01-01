@@ -13,8 +13,6 @@ import '../../state/notes_provider.dart';
 import '../../state/streak_provider.dart';
 import 'plans_library_screen.dart';
 import '../../state/nav_provider.dart';
-import 'dart:math' as math;
-import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'your_space_screen.dart';
 import 'notes_list_screen.dart';
@@ -22,12 +20,7 @@ import 'notes_list_screen.dart';
 import '../widgets/continue_reading_card.dart';
 import '../widgets/reminder_settings_card.dart';
 
-import 'commentary_hub_screen.dart';
-import 'main_nav_screen.dart';
-import '../../state/read_location_provider.dart';
-import '../../state/bible_provider.dart';
-import '../../state/study_provider.dart';
-import '../../state/commentary_provider.dart';
+import '../widgets/casting_lots.dart';
 import 'votd_archive_screen.dart';
 import '../../theme/design_tokens.dart';
 
@@ -51,6 +44,8 @@ class TodayScreen extends ConsumerStatefulWidget {
 }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
+  final _remindersKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -68,9 +63,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final locale = Localizations.localeOf(context).toString();
     final dayLabel = '${DateFormat.EEEE(locale).format(now)} · '
         '${DateFormat.MMMMd(locale).format(now)}';
-
-    final streak = ref.watch(streakProvider);
-    final showNudge = !streak.readToday && streak.count > 0;
 
     final greetings = [
       l10n.todayGoodMorning,
@@ -142,38 +134,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(showNudge
-                                            ? l10n.todayStreakNudge
-                                            : l10n.todayNotificationsSoon),
-                                        behavior: SnackBarBehavior.floating,
-                                        shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                                Radii.md)),
-                                      ),
+                                    final target = _remindersKey.currentContext;
+                                    if (target == null) return;
+                                    Scrollable.ensureVisible(
+                                      target,
+                                      duration: Motion.of(context, Motion.slow),
+                                      curve: Curves.easeOutCubic,
                                     );
                                   },
                                   // Center fills the 48 dp slot, so the
                                   // whole slot is tappable.
                                   child: Center(
-                                    child: Stack(
-                                      alignment: Alignment.topRight,
-                                      children: [
-                                        Icon(Icons.notifications_none_rounded,
-                                            size: 26,
-                                            color: theme.colorScheme.onSurface),
-                                        if (showNudge)
-                                          Container(
-                                            margin: const EdgeInsets.only(
-                                                top: 2, right: 2),
-                                            width: 8,
-                                            height: 8,
-                                            decoration: const BoxDecoration(
-                                                color: Colors.red,
-                                                shape: BoxShape.circle),
-                                          ),
-                                      ],
+                                    child: Icon(
+                                      Icons.notifications_none_rounded,
+                                      size: 26,
+                                      color: theme.colorScheme.onSurface,
                                     ),
                                   ),
                                 ),
@@ -253,7 +228,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                 label: l10n.todaySectionReminders,
                                 theme: theme),
                             const SizedBox(height: 8),
-                            ReminderSettingsCard(theme: theme),
+                            KeyedSubtree(
+                              key: _remindersKey,
+                              child: ReminderSettingsCard(theme: theme),
+                            ),
 
                             // Bottom padding: clears the floating bottom nav
                             SizedBox(height: mq.padding.bottom + 40),
@@ -567,52 +545,7 @@ class _QuickActionsRow extends ConsumerWidget {
         icon: Icons.casino_rounded,
         label: context.l10n.todayActionSurprise,
         color: theme.colorScheme.primary,
-        onTap: () {
-          final availableVerses =
-              ref.read(commentaryProvider.notifier).versesWithCommentary;
-          if (availableVerses.isNotEmpty) {
-            final randomVerse =
-                availableVerses[math.Random().nextInt(availableVerses.length)];
-            final lastSpaceIdx = randomVerse.lastIndexOf(' ');
-            final bookName = randomVerse.substring(0, lastSpaceIdx);
-            final refParts = randomVerse.substring(lastSpaceIdx + 1).split(':');
-            final chapter = int.parse(refParts[0]);
-            final verseNum = int.parse(refParts[1]);
-
-            final flatChapters = ref.read(flatChaptersProvider);
-            try {
-              final fc = flatChapters.firstWhere((c) =>
-                  c.book.name == bookName && c.chapter.number == chapter);
-
-              showDialog<void>(
-                context: context,
-                barrierDismissible: false,
-                builder: (context) => const CastingLotsDialog(),
-              ).then((_) {
-                if (!context.mounted) return;
-
-                HapticFeedback.selectionClick();
-                ref.read(readLocationProvider.notifier).updateLocation(
-                      bookAbbrev: fc.book.abbreviation,
-                      bookName: bookName,
-                      chapter: chapter,
-                      verse: verseNum,
-                    );
-                ref
-                    .read(activeStudyVerseProvider.notifier)
-                    .setVerse('$bookName $chapter:$verseNum');
-
-                Navigator.of(context).push(CupertinoPageRoute<void>(
-                    builder: (_) => CommentaryHubScreen(
-                          book: bookName,
-                          chapter: chapter,
-                          verse: verseNum,
-                          verseText: fc.chapter.verses[verseNum - 1].text,
-                        )));
-              });
-            } catch (_) {}
-          }
-        },
+        onTap: () => castLotsForRandomVerse(context, ref),
       ),
       (
         icon: Icons.calendar_today_rounded,

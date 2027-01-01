@@ -316,17 +316,6 @@
    "es": "No se encontraron referencias cruzadas para este versículo.",
    "pt": "Não foram encontradas referências cruzadas para este versículo."
  },
- "readCrossRefsComingSoon": {
-  "en": "Cross-references will be available\nafter the next app update.",
-  "fr": "Les références croisées seront disponibles\naprès la prochaine mise à jour.",
-  "it": "I riferimenti incrociati saranno disponibili\ncon il prossimo aggiornamento.",
-  "ro": "Trimiterile vor fi disponibile\ndupă următoarea actualizare.",
-  "sw": "Marejeo mtambuka yatapatikana\nbaada ya sasisho lijalo.",
-  "tl": "Magiging available ang cross-reference\npagkatapos ng susunod na update."
- ,
-   "es": "Cross-references will be available\nafter the next app update.",
-   "pt": "Cross-references will be available\nafter the next app update."
- },
  "readVerseUnavailable": {
   "en": "Verse not available",
   "fr": "Verset indisponible",
