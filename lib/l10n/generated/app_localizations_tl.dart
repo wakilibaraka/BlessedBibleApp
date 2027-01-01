@@ -1361,13 +1361,6 @@ class AppLocalizationsTl extends AppLocalizations {
   String get todayGoodNight => 'Magandang gabi';
 
   @override
-  String get todayStreakNudge =>
-      'Magbasa ngayon para mapanatili ang iyong streak!';
-
-  @override
-  String get todayNotificationsSoon => 'Malapit na ang mga abiso!';
-
-  @override
   String get todaySectionResume => 'ITULOY';
 
   @override
@@ -1637,10 +1630,6 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get readNoCrossRefs => 'Walang cross-reference para sa talatang ito.';
-
-  @override
-  String get readCrossRefsComingSoon =>
-      'Magiging available ang cross-reference\npagkatapos ng susunod na update.';
 
   @override
   String get readVerseUnavailable => 'Hindi available ang talata';

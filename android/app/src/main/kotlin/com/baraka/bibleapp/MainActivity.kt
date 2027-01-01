@@ -3,6 +3,7 @@ package com.baraka.bibleapp
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
@@ -18,6 +19,7 @@ class MainActivity : AudioServiceActivity() {
   private data class Reading(val id: String, val text: String, val result: MethodChannel.Result,
                              val token: String = UUID.randomUUID().toString())
   private var reading: Reading? = null
+  private var destroyed = false
 
   private fun finish(error: Boolean = false) {
     val current = reading ?: return
@@ -29,7 +31,7 @@ class MainActivity : AudioServiceActivity() {
   private fun speak() {
     val current = reading ?: return
     val engine = speech ?: return
-    if (speechReady == false || engine.setLanguage(Locale.ENGLISH) < 0) {
+    if (speechReady != true || engine.setLanguage(Locale.ENGLISH) < 0) {
       finish(error = true)
       return
     }
@@ -43,7 +45,7 @@ class MainActivity : AudioServiceActivity() {
         if (Character.isHighSurrogate(current.text[end - 1])) end--
       }
       val token = if (end == current.text.length) current.token else "${current.token}:$start"
-      if (engine.speak(current.text.substring(start, end), TextToSpeech.QUEUE_ADD, null, token)
+      if (engine.speak(current.text.substring(start, end), TextToSpeech.QUEUE_ADD, Bundle(), token)
           == TextToSpeech.ERROR) {
         engine.stop()
         finish(error = true)
@@ -54,6 +56,7 @@ class MainActivity : AudioServiceActivity() {
   }
 
   override fun onDestroy() {
+    destroyed = true
     finish()
     speech?.shutdown()
     speech = null
@@ -84,8 +87,10 @@ class MainActivity : AudioServiceActivity() {
             reading = Reading(id, text, result)
             if (speech == null) {
               speech = TextToSpeech(this) { status -> runOnUiThread {
-                speechReady = status == TextToSpeech.SUCCESS
-                speak()
+                if (!destroyed) {
+                  speechReady = status == TextToSpeech.SUCCESS
+                  speak()
+                }
               } }
               speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String) {}

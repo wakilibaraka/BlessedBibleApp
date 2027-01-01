@@ -106,6 +106,11 @@ These changes are on `main` but were not checked on a phone yet. Do them later.
 - [ ] **Compact Listen sheet**: opens at about 62% of the screen, drags between half and three quarters, and the content scrolls inside. "When a chapter ends" is one row of three buttons.
 - [ ] **Audio downloads**: pause, resume and cancel work for one chapter and for a whole book; a paused chapter starts again from the start on resume.
 - [ ] **Home player sizes** (Settings → General → Home player): small, medium and large cards look right, and the Done pill sits at the bottom of page selection.
+- [ ] **Commentary read-aloud** (speaker button on a commentary card, in the compact sheet and in the study hub): tapping it reads the entry aloud instead of crashing; tapping again stops. Check Android (text-to-speech), iOS and macOS. If no voice is installed, a friendly "voice unavailable" message appears.
+- [ ] **Today bell** (top right): scrolls down to the Daily Reminders card; it no longer shows a "coming soon" message.
+- [ ] **Cross-references empty state**: a verse with no references says "No cross-references found for this verse." without the old "after the next update" line.
+- [ ] **Surprise Me**: from the Study tab FAB and from Today → Quick Actions, the casting lots animation plays and opens the same study hub for a random commented verse; no dead tap when there is no data.
+- [ ] **Navigation buttons**: tap every bottom dock tab and FAB (Home → Settings, Read → hide/show nav, Search → search settings, Study → Surprise Me, Settings → back), the Today quick actions (Read, Surprise Me, Reading Plan, Your Space), and the commentary sheet header (close, bookmark, expand, "Tap to read in context"). Every button should do one clear thing and none should crash.
 
 ## When you are done
 

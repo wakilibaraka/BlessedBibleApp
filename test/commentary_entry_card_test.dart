@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:the_blessed_bible/l10n/l10n.dart';
@@ -71,6 +72,34 @@ void main() {
     expect(report, contains('"verse":2'));
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+      'listen shows a message instead of crashing without a voice engine',
+      (tester) async {
+    const speech = MethodChannel('blessed/commentary_speech');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+        speech, (call) async => throw PlatformException(code: 'failed'));
+    addTearDown(() => messenger.setMockMethodCallHandler(speech, null));
+    final tokens = AppTheme.lightTheme(16).extension<ReadingTokens>()!;
+    await tester.pumpWidget(ProviderScope(
+      child: _app(CommentaryEntryCard(
+        entry: _entry(),
+        typography: const TypographyState(),
+        tokens: tokens,
+      )),
+    ));
+    final button = find.byTooltip('Listen to this commentary');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('Could not read aloud. Check your device’s speech settings.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the whole source title, not "Comment…"', (tester) async {
     final tokens = AppTheme.lightTheme(16).extension<ReadingTokens>()!;
     await tester.pumpWidget(_app(CommentaryEntryCard(

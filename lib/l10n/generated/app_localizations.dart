@@ -2162,18 +2162,6 @@ abstract class AppLocalizations {
   /// **'Good night'**
   String get todayGoodNight;
 
-  /// No description provided for @todayStreakNudge.
-  ///
-  /// In en, this message translates to:
-  /// **'Read today to save your streak!'**
-  String get todayStreakNudge;
-
-  /// No description provided for @todayNotificationsSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications coming soon!'**
-  String get todayNotificationsSoon;
-
   /// No description provided for @todaySectionResume.
   ///
   /// In en, this message translates to:
@@ -2611,12 +2599,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No cross-references found for this verse.'**
   String get readNoCrossRefs;
-
-  /// No description provided for @readCrossRefsComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Cross-references will be available\nafter the next app update.'**
-  String get readCrossRefsComingSoon;
 
   /// No description provided for @readVerseUnavailable.
   ///

@@ -1360,12 +1360,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get todayGoodNight => 'Buonanotte';
 
   @override
-  String get todayStreakNudge => 'Leggi oggi per non perdere la tua serie!';
-
-  @override
-  String get todayNotificationsSoon => 'Notifiche in arrivo!';
-
-  @override
   String get todaySectionResume => 'RIPRENDI';
 
   @override
@@ -1633,10 +1627,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get readNoCrossRefs =>
       'Nessun riferimento incrociato per questo versetto.';
-
-  @override
-  String get readCrossRefsComingSoon =>
-      'I riferimenti incrociati saranno disponibili\ncon il prossimo aggiornamento.';
 
   @override
   String get readVerseUnavailable => 'Versetto non disponibile';
