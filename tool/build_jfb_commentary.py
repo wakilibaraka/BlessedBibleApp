@@ -82,7 +82,13 @@ def normalize_paragraphs(lines: list[str]) -> list[str]:
                     joined += " " + word
             else:
                 joined = word
-        if joined.startswith(("file:///ccel/", "http://www.ccel.org/")):
+        # CCEL appends numbered footnote links plus book indexes to the
+        # source. They are not commentary and once leaked into Revelation 22
+        # as a multi-megabyte entry; stop at the back matter and drop links.
+        if (joined in ("Acknowledgements", "Indexes") or
+                joined.startswith("Index of Scripture References")):
+            break
+        if ("file:///ccel/" in joined or "http://www.ccel.org/" in joined):
             continue
         paragraphs.append(joined)
     return paragraphs
@@ -220,8 +226,11 @@ def validate_pack(data: bytes) -> tuple[int, int]:
         if not entry.get("id") or entry["id"] in ids:
             raise RuntimeError(f"Missing or duplicate JFB id: {entry.get('id')}")
         ids.add(entry["id"])
-        if not entry.get("text", "").strip():
+        text = entry.get("text", "")
+        if not text.strip():
             raise RuntimeError(f"Empty JFB entry: {entry['id']}")
+        if len(text) > 50_000 or "file:///ccel/" in text or "http://www.ccel.org/" in text:
+            raise RuntimeError(f"JFB entry has CCEL back matter or is too long: {entry['id']}")
         if scope.get("type") in ("verse", "chapter"):
             chapters.add((scope["book"], scope["chapter"]))
             books.add(scope["book"])

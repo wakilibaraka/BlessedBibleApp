@@ -208,19 +208,24 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
       }
     }
 
-    final commentaryVerseEntries =
-        verseEntries.where((e) => hasCommentaryProse(e.text)).toList();
-    final commentaryChapterEntries =
-        chapterEntries.where((e) => hasCommentaryProse(e.text)).toList();
-    final commentaryBookEntries =
-        bookEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final isWordStudy = _tab == StudySheetTab.wordStudy;
+    // Parsing every entry is only needed for the tab that shows it; doing it
+    // for both tabs made large chapters stall the main thread.
+    final commentaryVerseEntries = isWordStudy
+        ? const <CommentaryEntry>[]
+        : verseEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final commentaryChapterEntries = isWordStudy
+        ? const <CommentaryEntry>[]
+        : chapterEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final commentaryBookEntries = isWordStudy
+        ? const <CommentaryEntry>[]
+        : bookEntries.where((e) => hasCommentaryProse(e.text)).toList();
     final hasContent = commentaryVerseEntries.isNotEmpty ||
         commentaryChapterEntries.isNotEmpty ||
         commentaryBookEntries.isNotEmpty;
-    final wordStudyTerms =
-        wordStudyTermsFor([...verseEntries, ...chapterEntries, ...bookEntries]);
-    final headerCount = _tab == StudySheetTab.wordStudy
-        ? context.l10n.studyTermsCount(wordStudyTerms.length)
+    final headerCount = isWordStudy
+        ? context.l10n.studyTermsCount(wordStudyTermsFor(
+            [...verseEntries, ...chapterEntries, ...bookEntries]).length)
         : context.l10n.studyCommentaryEntries(commentaryVerseEntries.isNotEmpty
             ? commentaryVerseEntries.length
             : commentaryChapterEntries.length);

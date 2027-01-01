@@ -28,6 +28,17 @@ void main() {
     );
   });
 
+  test('pack carries no CCEL back matter or multi-megabyte entries', () {
+    for (final entry in entries) {
+      expect(entry.text.length, lessThan(50000), reason: entry.id);
+      expect(entry.text, isNot(contains('file:///ccel/')), reason: entry.id);
+      expect(entry.text, isNot(contains('http://www.ccel.org/')),
+          reason: entry.id);
+    }
+    final rev22 = entries.firstWhere((e) => e.id == 'jfb_66_022_001');
+    expect(rev22.text, endsWith('clear--Greek, "bright."'));
+  });
+
   test('JFB covers all 66 books and every canonical chapter', () {
     expect(works, hasLength(1));
     expect(works.single.title,

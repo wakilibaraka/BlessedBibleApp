@@ -114,6 +114,18 @@ audio download pause/resume/cancel, Home player sizes, Today bell,
 cross-references empty state, remaining navigation buttons, and reduced
 motion/theme colours.
 
+Stress checkpoint (SM-S906B, Android 16, release build): on Revelation 17:3
+compact commentary, checked tab switching, Word Study verse link (Re 12:6, 14),
+Concordance + Back, Bookmark/Remove, Report copy, Share text/image sheet,
+"Get it" translation picker, Listen/Stop, expanded hub filters, and starting TTS
+then switching to Word Study. All worked without a freeze or log error. The
+Revelation 17 ANR did not reproduce in repeated tries. Found and fixed a separate
+freeze source: the JFB pack had CCEL footnotes/indexes appendixed to Rev 22:1
+(9.2M chars) and Rev 22:21 (1.3M chars); the builder now rejects back matter and
+the pack entries are cleaned. Not retested on phone after the clean install
+because the wireless adb connection dropped; share image/PDF and the expanded
+hub speaker still need a final live check.
+
 - [ ] **Casting lots animation** ("Surprise me" on Today, or the cast-lots button): the die spins and settles in under a second, the ripple fades, then the dialog closes and opens the verse. Colours follow the active theme on Light, Sepia, Dark and one 3D Pop theme. With Remove animations on, the die stays still and the label shows at once.
 - [ ] **Compact Listen sheet**: opens at about 62% of the screen, drags between half and three quarters, and the content scrolls inside. "When a chapter ends" is one row of three buttons.
 - [ ] **Audio downloads**: pause, resume and cancel work for one chapter and for a whole book; a paused chapter starts again from the start on resume.
