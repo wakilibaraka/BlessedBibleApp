@@ -186,6 +186,89 @@ void main() {
     expect(await stored.length(), body.length);
   });
 
+  group('download controls', () {
+    const gen1 = '/content/mp3/WEBD/01_Gen/01_Genesis_01.mp3';
+
+    test('a chapter download can be paused, resumed and cancelled', () async {
+      final body = List<int>.filled(64 * 1024, 5);
+      final server = _ChapterServer(heldPath: gen1, heldBody: body);
+      final notifier =
+          containerWith(client: server).read(audioBibleProvider.notifier);
+      notifier.debugSetState(
+        const AudioBibleState(book: 'Genesis', chapter: 1),
+      );
+
+      final first = notifier.downloadCurrent();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(notifier.state.downloadProgress, isNotNull);
+      notifier.pauseCurrentDownload();
+      server.release();
+      await first;
+      expect(notifier.state.downloadPaused, isTrue);
+      expect(await cache.has('genesis:1'), isFalse,
+          reason: 'a paused chapter must not be written as finished');
+
+      // Resume starts a fresh request and completes it.
+      final resumed = notifier.downloadCurrent();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      server.release();
+      await resumed;
+      expect(notifier.state.downloadPaused, isFalse);
+      expect(notifier.state.downloadProgress, isNull);
+      expect(await cache.has('genesis:1'), isTrue);
+
+      // Cancel midway drops the progress and the partial file.
+      await cache.clear();
+      final second = notifier.downloadCurrent();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      notifier.cancelCurrentDownload();
+      server.release();
+      await second;
+      expect(notifier.state.downloadProgress, isNull);
+      expect(notifier.state.downloadPaused, isFalse);
+      expect(await cache.has('genesis:1'), isFalse);
+    });
+
+    test('a book download can be paused, resumed and cancelled', () async {
+      final body = List<int>.filled(64 * 1024, 5);
+      final server = _ChapterServer(heldPath: gen1, heldBody: body);
+      final notifier =
+          containerWith(client: server).read(audioBibleProvider.notifier);
+      notifier.debugSetState(
+        const AudioBibleState(book: 'Genesis', chapter: 1),
+      );
+
+      final first = notifier.downloadBook();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(notifier.state.bookDownloading, isTrue);
+      notifier.pauseBookDownload();
+      server.release();
+      await first;
+      expect(notifier.state.bookDownloadPaused, isTrue);
+      expect(notifier.state.bookDownloadDone, 0);
+      expect(await cache.has('genesis:1'), isFalse);
+
+      final resumed = notifier.downloadBook();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      server.release();
+      await resumed;
+      expect(notifier.state.bookDownloadPaused, isFalse);
+      expect(notifier.state.bookDownloading, isFalse);
+      expect(await cache.has('genesis:1'), isTrue);
+
+      await cache.clear();
+      final second = notifier.downloadBook();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      notifier.cancelBookDownload();
+      server.release();
+      await second;
+      expect(notifier.state.bookDownloadPaused, isFalse);
+      expect(notifier.state.bookDownloading, isFalse);
+      expect(notifier.state.bookDownloadDone, isNull);
+      expect(await cache.has('genesis:1'), isFalse);
+    });
+  });
+
   group('switching chapters', () {
     ProviderContainer containerWithPlayer(_FakeAudioPlayer player) {
       final container = ProviderContainer(overrides: [
