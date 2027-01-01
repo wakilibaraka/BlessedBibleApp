@@ -126,22 +126,34 @@ class AudioCacheService {
   /// [capCheckInterval] bytes, so the 200 MB limit holds either way. The
   /// chapter being written is never evicted, and neither is anything in
   /// [protect] — the chapter that is playing right now.
+  ///
+  /// [startOffset] appends to an existing `.part` file of that many bytes
+  /// instead of starting over, so an HTTP Range resume does not download the
+  /// beginning twice. [keepPartialOnError] leaves the `.part` file behind when
+  /// the stream stops early, which is what makes a pause resumable.
   Future<void> storeStream(
     String chapterId,
     Stream<List<int>> chunks, {
     int? totalBytes,
+    int startOffset = 0,
+    bool keepPartialOnError = false,
     Set<String> protect = const {},
     void Function(int received, int? total)? onProgress,
   }) async {
     final target = await fileFor(chapterId);
     final partial = File('${target.path}.part');
-    final sink = partial.openWrite();
-    var received = 0;
-    var lastCapCheck = 0;
+    var offset = startOffset;
+    if (offset > 0 && !await partial.exists()) offset = 0;
+    final sink = offset > 0
+        ? partial.openWrite(mode: FileMode.append)
+        : partial.openWrite();
+    var received = offset;
+    var lastCapCheck = offset;
     try {
       if (totalBytes != null) {
+        final remaining = totalBytes > offset ? totalBytes - offset : 0;
         await trimToCap(
-          incomingBytes: totalBytes,
+          incomingBytes: remaining,
           keep: {chapterId, ...protect},
         );
       }
@@ -166,11 +178,12 @@ class AudioCacheService {
       await trimToCap(keep: {chapterId, ...protect});
     } catch (_) {
       try {
+        await sink.flush();
         await sink.close();
       } on StateError {
         // The sink may already be closed by the failure path.
       }
-      if (await partial.exists()) {
+      if (!keepPartialOnError && await partial.exists()) {
         try {
           await partial.delete();
         } on FileSystemException {
@@ -178,6 +191,19 @@ class AudioCacheService {
         }
       }
       rethrow;
+    }
+  }
+
+  /// Removes a chapter's unfinished `.part` file, if one is present.
+  Future<void> deletePartial(String chapterId) async {
+    final target = await fileFor(chapterId);
+    final partial = File('${target.path}.part');
+    if (await partial.exists()) {
+      try {
+        await partial.delete();
+      } on FileSystemException {
+        // A file that already vanished is fine.
+      }
     }
   }
 

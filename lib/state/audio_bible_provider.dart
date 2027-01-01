@@ -963,8 +963,8 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   /// Downloads the current chapter to the cache, keeping the on-disk total
   /// under the service's cap by dropping the oldest downloads first.
   ///
-  /// Calling it again while paused resumes; the transfer restarts from the
-  /// start (shortcut: chapters are about 1 MB, so no range resume is kept).
+  /// Calling it again while paused resumes with an HTTP Range request from the
+  /// bytes already in the `.part` file, so nothing is downloaded twice.
   Future<void> downloadCurrent() async {
     if (!state.isCurrentChapter) return;
     final resuming = state.downloadPaused;
@@ -989,9 +989,16 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     final token = ++_chapterDownloadToken;
     final done = Completer<void>();
     _chapterDownloaders[id] = done;
+    // A leftover `.part` file is where the last transfer stopped, whether it
+    // was paused or the OS killed it. Resume from there when possible.
+    final target = await cache.fileFor(id);
+    final partial = File('${target.path}.part');
+    final offset = !await target.exists() && await partial.exists()
+        ? await partial.length()
+        : 0;
     // 0.0, not 0: copyWith casts to double? and an int literal throws there.
     state = state.copyWith(
-      downloadProgress: resuming ? state.downloadProgress : 0.0,
+      downloadProgress: resuming && offset > 0 ? state.downloadProgress : 0.0,
       downloadPaused: false,
       failure: null,
     );
@@ -999,8 +1006,32 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
     final client = _newClient();
     _chapterDownloadClients[id] = client;
     try {
-      final response = await client.send(http.Request('GET', Uri.parse(url)));
-      if (response.statusCode != HttpStatus.ok) {
+      var response = await client.send(http.Request('GET', Uri.parse(url))
+        ..headers.addAll(
+          offset > 0 ? {'Range': 'bytes=$offset-'} : const {},
+        ));
+      if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable &&
+          offset > 0) {
+        // The partial file was stale; start over once without a Range.
+        await response.stream.drain<void>();
+        await cache.deletePartial(id);
+        response = await client.send(http.Request('GET', Uri.parse(url)));
+      }
+      int startOffset;
+      int? totalBytes;
+      if (response.statusCode == HttpStatus.partialContent) {
+        final match = RegExp(r'^bytes (\d+)-(\d+)/(\d+|\*)$')
+            .firstMatch(response.headers['content-range']?.trim() ?? '');
+        if (match == null || int.parse(match.group(1)!) != offset) {
+          throw HttpException('Unexpected Content-Range', uri: Uri.parse(url));
+        }
+        startOffset = offset;
+        totalBytes = match.group(3) == '*' ? null : int.parse(match.group(3)!);
+      } else if (response.statusCode == HttpStatus.ok) {
+        // The server ignored Range (or none was sent): write from byte 0.
+        startOffset = 0;
+        totalBytes = response.contentLength;
+      } else {
         throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
       }
       // The cache enforces the cap itself, including when the server sends
@@ -1008,7 +1039,9 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       await cache.storeStream(
         id,
         response.stream,
-        totalBytes: response.contentLength,
+        totalBytes: totalBytes,
+        startOffset: startOffset,
+        keepPartialOnError: true,
         protect: _playingChapterIds,
         onProgress: (received, total) {
           if (token != _chapterDownloadToken) {
@@ -1020,7 +1053,9 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         },
       );
     } on _DownloadStopped {
-      // Paused or cancelled: leave the state as the control set it.
+      // Paused: the `.part` file stays so the next resume can use Range.
+      // Cancelled: [cancelCurrentDownload] has already bumped the token and
+      // deletes the `.part` file itself. Leave the state to the control.
       return;
     } catch (_) {
       if (token == _chapterDownloadToken) {
@@ -1054,12 +1089,17 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   }
 
   /// Stops the chapter download and drops its partial file.
-  void cancelCurrentDownload() {
+  Future<void> cancelCurrentDownload() async {
     if (state.downloadProgress == null) return;
     _chapterDownloadToken++;
     final id = AudioBibleService.chapterId(state.book!, state.chapter!);
     _chapterDownloadClients.remove(id)?.close();
     state = state.copyWith(downloadProgress: null, downloadPaused: false);
+    // Let the writer unwind before removing the `.part` file it was writing.
+    final closing = _chapterDownloaders[id];
+    if (closing != null) await closing.future;
+    final cache = await _ensureCache();
+    await cache.deletePartial(id);
   }
 
   /// Downloads every chapter of the current book for offline listening.
