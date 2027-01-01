@@ -104,12 +104,15 @@ These changes are on `main` but were not checked on a phone yet. Do them later.
 
 Last checkpoint (SM-S906B, Android 16, release build): checked Home, Read tab
 and verse selection, compact commentary sheet header and John 2:1 entry, Study
-tab, Surprise Me casting lots (opened Revelation 16:1), and the speaker tap
-started Android TTS. Still open: compact Listen sheet, audio download
-pause/resume/cancel, Home player sizes, Today bell, cross-references empty
-state, remaining navigation buttons, reduced motion/theme colours, and the
-Study hub speaker tap (the app returned to the launcher; possible crash, not
-reproduced or confirmed).
+tab, Surprise Me casting lots (opened Revelation 16:1), Word Study tab and
+missing Strong's pack hint, Appearance Theme Extras (rotation off, Shuffle
+button), and the compact commentary speaker. The speaker tap was closing the
+screen because the Android helper `finish()` collided with `Activity.finish()`;
+after renaming it, the button changes to "Stop reading aloud" and the app stays
+open. Still open: study hub speaker and iOS/macOS speech, compact Listen sheet,
+audio download pause/resume/cancel, Home player sizes, Today bell,
+cross-references empty state, remaining navigation buttons, and reduced
+motion/theme colours.
 
 - [ ] **Casting lots animation** ("Surprise me" on Today, or the cast-lots button): the die spins and settles in under a second, the ripple fades, then the dialog closes and opens the verse. Colours follow the active theme on Light, Sepia, Dark and one 3D Pop theme. With Remove animations on, the die stays still and the label shows at once.
 - [ ] **Compact Listen sheet**: opens at about 62% of the screen, drags between half and three quarters, and the content scrolls inside. "When a chapter ends" is one row of three buttons.
