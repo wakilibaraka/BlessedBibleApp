@@ -656,6 +656,18 @@ abstract class AppLocalizations {
   /// **'Hb'**
   String get studyHebrewLabel;
 
+  /// No description provided for @studyNoWordStudyYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No word study terms for this verse.'**
+  String get studyNoWordStudyYet;
+
+  /// No description provided for @studyStrongsChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong\'s {id}'**
+  String studyStrongsChip(String id);
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

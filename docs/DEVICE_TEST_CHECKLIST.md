@@ -102,6 +102,15 @@ usual reason Google sign-in works in testing and fails for users. Setup:
 
 These changes are on `main` but were not checked on a phone yet. Do them later.
 
+Last checkpoint (SM-S906B, Android 16, release build): checked Home, Read tab
+and verse selection, compact commentary sheet header and John 2:1 entry, Study
+tab, Surprise Me casting lots (opened Revelation 16:1), and the speaker tap
+started Android TTS. Still open: compact Listen sheet, audio download
+pause/resume/cancel, Home player sizes, Today bell, cross-references empty
+state, remaining navigation buttons, reduced motion/theme colours, and the
+Study hub speaker tap (the app returned to the launcher; possible crash, not
+reproduced or confirmed).
+
 - [ ] **Casting lots animation** ("Surprise me" on Today, or the cast-lots button): the die spins and settles in under a second, the ripple fades, then the dialog closes and opens the verse. Colours follow the active theme on Light, Sepia, Dark and one 3D Pop theme. With Remove animations on, the die stays still and the label shows at once.
 - [ ] **Compact Listen sheet**: opens at about 62% of the screen, drags between half and three quarters, and the content scrolls inside. "When a chapter ends" is one row of three buttons.
 - [ ] **Audio downloads**: pause, resume and cancel work for one chapter and for a whole book; a paused chapter starts again from the start on resume.

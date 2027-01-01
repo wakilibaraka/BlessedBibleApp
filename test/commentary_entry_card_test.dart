@@ -114,18 +114,29 @@ void main() {
     expect(find.text('Verse 2'), findsOneWidget);
   });
 
-  testWidgets('renders the word study instead of raw double hyphens',
+  testWidgets('keeps word study blocks out of the commentary card',
       (tester) async {
     final tokens = AppTheme.lightTheme(16).extension<ReadingTokens>()!;
+    final entry = CommentaryEntry(
+      id: 'heb-7-2',
+      author: _author,
+      source: _source,
+      scope:
+          CommentaryScope(type: 'verse', book: 'Hebrews', chapter: 7, verse: 2),
+      text: 'gave--Greek, "apportioned"; assigned as his portion.\n\n'
+          'The law was weak through the flesh -- not through any fault.',
+      category: StudyContentCategory.commentary,
+    );
     await tester.pumpWidget(_app(CommentaryEntryCard(
-      entry: _entry(),
+      entry: entry,
       typography: const TypographyState(),
       tokens: tokens,
     )));
 
-    expect(find.text('gave'), findsOneWidget);
-    expect(find.text('tenth … of all'), findsOneWidget);
-    expect(find.textContaining('GK'), findsOneWidget);
+    expect(find.text('gave'), findsNothing);
+    expect(find.textContaining('apportioned'), findsNothing);
+    expect(find.textContaining('weak through the flesh —', findRichText: true),
+        findsOneWidget);
     expect(find.textContaining('--', findRichText: true), findsNothing);
   });
 }

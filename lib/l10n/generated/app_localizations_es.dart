@@ -349,6 +349,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get studyHebrewLabel => 'Hb';
 
   @override
+  String get studyNoWordStudyYet =>
+      'No hay términos de estudio de palabras para este versículo.';
+
+  @override
+  String studyStrongsChip(String id) {
+    return 'Strong $id';
+  }
+
+  @override
   String get appTitle => 'La Biblia Bendita';
 
   @override

@@ -180,6 +180,15 @@
   "studyAllVerses": "All verses",
   "studyGreekLabel": "Gk",
   "studyHebrewLabel": "Hb",
+  "studyNoWordStudyYet": "No word study terms for this verse.",
+  "studyStrongsChip": "Strong's {id}",
+  "@studyStrongsChip": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "appTitle": "The Blessed Bible",
   "commonCancel": "Cancel",
   "commonContinue": "Continue",

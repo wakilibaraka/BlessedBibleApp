@@ -13,6 +13,7 @@ import '../../state/theme_provider.dart';
 import '../../state/translation_provider.dart';
 import '../widgets/shared_app_bar.dart';
 import '../widgets/study_v2_widgets.dart';
+import '../widgets/commentary_view.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/design_tokens.dart';
 
@@ -241,6 +242,17 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
     );
   }
 
+  void _openWordStudy(_ConcordanceHit hit) {
+    HapticFeedback.selectionClick();
+    showCommentaryBottomSheet(
+      context,
+      book: kBibleBookNames[hit.bookNumber - 1],
+      chapter: hit.chapter,
+      verse: hit.verse,
+      initialTab: StudySheetTab.wordStudy,
+    );
+  }
+
   List<_ConcordanceHit> get _filteredHits {
     if (_hits == null) return const [];
     switch (_testamentFilter) {
@@ -441,6 +453,7 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
                           hit: hit,
                           highlightWord: _searched,
                           onTap: () => _openHit(hit),
+                          onWordStudy: () => _openWordStudy(hit),
                         ),
                     ],
                   ]
@@ -634,11 +647,13 @@ class _HitRow extends StatelessWidget {
   final _ConcordanceHit hit;
   final String highlightWord;
   final VoidCallback onTap;
+  final VoidCallback onWordStudy;
 
   const _HitRow({
     required this.hit,
     required this.highlightWord,
     required this.onTap,
+    required this.onWordStudy,
   });
 
   @override
@@ -708,6 +723,14 @@ class _HitRow extends StatelessWidget {
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: context.l10n.studyWordStudy,
+                  onPressed: onWordStudy,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.translate_rounded,
+                      size: 18, color: theme.primaryColor),
                 ),
               ],
             ),

@@ -349,6 +349,15 @@ class AppLocalizationsSw extends AppLocalizations {
   String get studyHebrewLabel => 'Eb';
 
   @override
+  String get studyNoWordStudyYet =>
+      'Hakuna maneno ya uchunguzi wa maneno kwa mstari huu.';
+
+  @override
+  String studyStrongsChip(String id) {
+    return 'Strong $id';
+  }
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override

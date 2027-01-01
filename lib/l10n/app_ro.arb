@@ -91,6 +91,8 @@
   "studyAllVerses": "Toate versetele",
   "studyGreekLabel": "Gr",
   "studyHebrewLabel": "Eb",
+  "studyNoWordStudyYet": "Niciun termen de studiu al cuvintelor pentru acest verset.",
+  "studyStrongsChip": "Strong {id}",
   "appTitle": "The Blessed Bible",
   "commonCancel": "Anulează",
   "commonContinue": "Continuă",

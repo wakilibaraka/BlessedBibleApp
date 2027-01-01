@@ -91,6 +91,8 @@
   "studyAllVerses": "Todos los versículos",
   "studyGreekLabel": "Gr",
   "studyHebrewLabel": "Hb",
+  "studyNoWordStudyYet": "No hay términos de estudio de palabras para este versículo.",
+  "studyStrongsChip": "Strong {id}",
   "appTitle": "La Biblia Bendita",
   "commonCancel": "Cancelar",
   "commonContinue": "Continuar",

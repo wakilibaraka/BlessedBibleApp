@@ -354,6 +354,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get studyHebrewLabel => 'Eb';
 
   @override
+  String get studyNoWordStudyYet =>
+      'Niciun termen de studiu al cuvintelor pentru acest verset.';
+
+  @override
+  String studyStrongsChip(String id) {
+    return 'Strong $id';
+  }
+
+  @override
   String get appTitle => 'The Blessed Bible';
 
   @override

@@ -99,6 +99,12 @@ Future<bool> showVerseActionSheet(BuildContext context, WidgetRef ref) async {
               readLoc.bookName, readLoc.chapter, verses.first, verses),
         ),
         SheetAction(
+          icon: Icons.translate_rounded,
+          label: context.l10n.studyWordStudy,
+          onTap: () => VerseActionLogic.handleWordStudy(ctx, ref,
+              readLoc.bookName, readLoc.chapter, verses.first, verses),
+        ),
+        SheetAction(
           icon: Icons.ios_share_rounded,
           label: context.l10n.commonShare,
           onTap: () async {

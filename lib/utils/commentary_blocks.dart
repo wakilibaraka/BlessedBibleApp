@@ -70,6 +70,7 @@ void _parseParagraph(String paragraph, List<CommentaryBlock> blocks) {
     return;
   }
 
+  final firstBlockInParagraph = blocks.length;
   var pending = StringBuffer();
   void flush() {
     final text = pending.toString().trim();
@@ -82,7 +83,7 @@ void _parseParagraph(String paragraph, List<CommentaryBlock> blocks) {
     if (definition == null) {
       // A sentence after a headword belongs to that headword's explanation
       // ("God--the name… It is expressive of omnipotent power…").
-      if (blocks.isNotEmpty &&
+      if (blocks.length > firstBlockInParagraph &&
           blocks.last.kind == CommentaryBlockKind.definition) {
         blocks[blocks.length - 1] = blocks.last.withGloss(
           '${blocks.last.text} ${typographicProse(sentence)}',

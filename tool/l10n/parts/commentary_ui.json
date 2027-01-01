@@ -72,5 +72,32 @@
   "tl": "Hb",
   "es": "Hb",
   "pt": "Hb"
+ },
+ "studyNoWordStudyYet": {
+  "en": "No word study terms for this verse.",
+  "fr": "Aucun terme d’étude de mots pour ce verset.",
+  "it": "Nessun termine di studio delle parole per questo versetto.",
+  "ro": "Niciun termen de studiu al cuvintelor pentru acest verset.",
+  "sw": "Hakuna maneno ya uchunguzi wa maneno kwa mstari huu.",
+  "tl": "Walang termino ng pag-aaral ng salita para sa talatang ito.",
+  "es": "No hay términos de estudio de palabras para este versículo.",
+  "pt": "Não há termos de estudo de palavras para este versículo."
+ },
+ "studyStrongsChip": {
+  "en": "Strong's {id}",
+  "fr": "Strong {id}",
+  "it": "Strong {id}",
+  "ro": "Strong {id}",
+  "sw": "Strong {id}",
+  "tl": "Strong {id}",
+  "es": "Strong {id}",
+  "pt": "Strong {id}",
+  "@": {
+   "placeholders": {
+    "id": {
+     "type": "String"
+    }
+   }
+  }
  }
 }

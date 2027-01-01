@@ -11,6 +11,7 @@ import 'package:flutter/cupertino.dart';
 import '../screens/commentary_hub_screen.dart';
 import '../../state/commentary_provider.dart';
 import '../widgets/cross_references_sheet.dart';
+import '../widgets/study_tab_bar.dart';
 import '../../services/audio_bible_service.dart';
 import '../../state/audio_bible_provider.dart';
 
@@ -61,6 +62,8 @@ class _VerseContextMenuSheetState extends ConsumerState<VerseContextMenuSheet> {
         ref.watch(notesProvider).any((n) => n.reference == verseKey);
 
     final targetVerses = [widget.verseNumber];
+    final hasCommentary = ref.watch(
+        commentaryForChapterProvider((widget.bookName, widget.chapterNum)));
 
     return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -79,30 +82,58 @@ class _VerseContextMenuSheetState extends ConsumerState<VerseContextMenuSheet> {
                     // Listen from this verse: the narration opens here and the
                     // player sheet can be reopened from the mini player.
                     if (AudioBibleService.urlFor(
-                            widget.bookName, widget.chapterNum) !=
-                        null) ...[
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            ref.read(audioBibleProvider.notifier).playFromVerse(
-                                  widget.bookName,
-                                  widget.chapterNum,
-                                  widget.verseNumber,
-                                );
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                          label: Text(context.l10n.audioPlayFromVerse),
+                                widget.bookName, widget.chapterNum) !=
+                            null ||
+                        hasCommentary)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            if (AudioBibleService.urlFor(
+                                    widget.bookName, widget.chapterNum) !=
+                                null)
+                              TextButton.icon(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  ref
+                                      .read(audioBibleProvider.notifier)
+                                      .playFromVerse(
+                                        widget.bookName,
+                                        widget.chapterNum,
+                                        widget.verseNumber,
+                                      );
+                                },
+                                icon: const Icon(Icons.play_arrow_rounded,
+                                    size: 18),
+                                label: Text(context.l10n.audioPlayFromVerse),
+                              ),
+                            if (hasCommentary)
+                              TextButton.icon(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  Navigator.of(context)
+                                      .push(CupertinoPageRoute<void>(
+                                    builder: (_) => CommentaryHubScreen(
+                                      book: widget.bookName,
+                                      chapter: widget.chapterNum,
+                                      verse: widget.verseNumber,
+                                      initialTab: StudySheetTab.wordStudy,
+                                    ),
+                                  ));
+                                },
+                                icon: const Icon(Icons.translate_rounded,
+                                    size: 18),
+                                label: Text(context.l10n.studyWordStudy),
+                              ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                    ],
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        if (ref.watch(commentaryForChapterProvider(
-                            (widget.bookName, widget.chapterNum))))
+                        if (hasCommentary)
                           Expanded(
                             child: _MenuButton(
                               icon: const Icon(Icons.comment_bank_outlined,
