@@ -1,8 +1,20 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:the_blessed_bible/state/last_played_audio_provider.dart';
+import 'package:the_blessed_bible/state/read_settings_provider.dart';
+import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/widgets/continue_listening_card.dart';
+
+class _FixedLastPlayed extends LastPlayedAudioNotifier {
+  @override
+  LastPlayedAudio? build() => const LastPlayedAudio(
+        book: 'John',
+        chapter: 2,
+        position: Duration(seconds: 24),
+      );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -156,6 +168,46 @@ void main() {
         ContinueListeningCard.clock(const Duration(minutes: 65, seconds: 9)),
         '65:09',
       );
+    });
+  });
+
+  group('Home player size presets', () {
+    testWidgets('small < medium < large, and small is the default',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer(overrides: [
+        lastPlayedAudioProvider.overrideWith(_FixedLastPlayed.new),
+      ]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.lightTheme(1.0),
+          home: const Scaffold(
+            body: SizedBox(width: 360, child: ContinueListeningCard()),
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(container.read(readSettingsProvider).homePlayerSize,
+          HomePlayerSize.small);
+      final small = tester.getSize(find.byType(ContinueListeningCard)).height;
+      expect(find.text('John 2'), findsOneWidget);
+
+      await container
+          .read(readSettingsProvider.notifier)
+          .setHomePlayerSize(HomePlayerSize.medium);
+      await tester.pump();
+      final medium = tester.getSize(find.byType(ContinueListeningCard)).height;
+
+      await container
+          .read(readSettingsProvider.notifier)
+          .setHomePlayerSize(HomePlayerSize.large);
+      await tester.pump();
+      final large = tester.getSize(find.byType(ContinueListeningCard)).height;
+
+      expect(small, lessThan(medium));
+      expect(medium, lessThan(large));
     });
   });
 }

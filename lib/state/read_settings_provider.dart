@@ -34,6 +34,12 @@ enum StrongsIndicatorStyle { asterisk, chain, number }
 
 enum PopupStyle { bottomSheet, floating }
 
+/// Size of the "Continue listening" card on Home.
+/// - [small]: slim one-row card (default).
+/// - [medium]: the previous card's height.
+/// - [large]: the tall editorial card.
+enum HomePlayerSize { small, medium, large }
+
 /// Look of the commentary surfaces.
 /// - [refined]: editorial layout — verse pull-quote card, pill filters and
 ///   generous prose spacing (default).
@@ -63,6 +69,7 @@ class ReadSettingsState {
   final bool showStrongsNumbers;
   final StrongsIndicatorStyle strongsIndicatorStyle;
   final PopupStyle popupStyle;
+  final HomePlayerSize homePlayerSize;
 
   /// Reading speed for plan pace estimates (words per minute).
   /// 100 = relaxed, 130 = standard, 200 = brisk.
@@ -91,6 +98,7 @@ class ReadSettingsState {
     this.showStrongsNumbers = false,
     this.strongsIndicatorStyle = StrongsIndicatorStyle.asterisk,
     this.popupStyle = PopupStyle.bottomSheet,
+    this.homePlayerSize = HomePlayerSize.small,
     this.readingWpm = 130,
     this.commentaryStyle = CommentaryStyle.refined,
   });
@@ -114,6 +122,7 @@ class ReadSettingsState {
     bool? showStrongsNumbers,
     StrongsIndicatorStyle? strongsIndicatorStyle,
     PopupStyle? popupStyle,
+    HomePlayerSize? homePlayerSize,
     int? readingWpm,
     CommentaryStyle? commentaryStyle,
   }) {
@@ -141,6 +150,7 @@ class ReadSettingsState {
       strongsIndicatorStyle:
           strongsIndicatorStyle ?? this.strongsIndicatorStyle,
       popupStyle: popupStyle ?? this.popupStyle,
+      homePlayerSize: homePlayerSize ?? this.homePlayerSize,
       readingWpm: readingWpm ?? this.readingWpm,
       commentaryStyle: commentaryStyle ?? this.commentaryStyle,
     );
@@ -158,6 +168,7 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
   static const _selectorHeightKey = 'read_settings_selector_height';
   static const _readingWpmKey = 'read_settings_reading_wpm';
   static const _commentaryStyleKey = 'read_settings_commentary_style';
+  static const _homePlayerSizeKey = 'read_settings_home_player_size';
 
   @override
   ReadSettingsState build() {
@@ -252,6 +263,15 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
       );
     }
 
+    final homePlayerString = prefs.getString(_homePlayerSizeKey);
+    HomePlayerSize homePlayerSize = HomePlayerSize.small;
+    if (homePlayerString != null) {
+      homePlayerSize = HomePlayerSize.values.firstWhere(
+        (e) => e.name == homePlayerString,
+        orElse: () => HomePlayerSize.small,
+      );
+    }
+
     final popupStyleString = prefs.getString('popup_style');
     PopupStyle popupStyle = PopupStyle.bottomSheet;
     if (popupStyleString != null) {
@@ -280,6 +300,7 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
       showStrongsNumbers: showStrongsNumbers,
       strongsIndicatorStyle: strongsStyle,
       popupStyle: popupStyle,
+      homePlayerSize: homePlayerSize,
       readingWpm: prefs.getInt(_readingWpmKey) ?? 130,
       commentaryStyle: commentaryStyle,
     );
@@ -289,6 +310,12 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
     state = state.copyWith(commentaryStyle: style);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_commentaryStyleKey, style.name);
+  }
+
+  Future<void> setHomePlayerSize(HomePlayerSize size) async {
+    state = state.copyWith(homePlayerSize: size);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_homePlayerSizeKey, size.name);
   }
 
   Future<void> setPopupStyle(PopupStyle style) async {

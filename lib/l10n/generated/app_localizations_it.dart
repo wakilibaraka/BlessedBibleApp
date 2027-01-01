@@ -2126,6 +2126,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsActionRadial => 'Radiale';
 
   @override
+  String get settingsHomePlayer => 'Player in Home';
+
+  @override
+  String get settingsHomePlayerSubtitle =>
+      'Dimensione della scheda Continua ad ascoltare in Home';
+
+  @override
+  String get settingsHomePlayerSmall => 'Piccolo';
+
+  @override
+  String get settingsHomePlayerMedium => 'Medio';
+
+  @override
+  String get settingsHomePlayerLarge => 'Grande';
+
+  @override
   String get settingsKeepAwake => 'Schermo sempre acceso';
 
   @override

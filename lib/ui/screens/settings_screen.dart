@@ -639,6 +639,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       SettingsPillCard(
         children: [
           Consumer(builder: (context, ref, _) {
+            final playerSize =
+                ref.watch(readSettingsProvider.select((s) => s.homePlayerSize));
+            return AnimatedSegmentedTile<HomePlayerSize>(
+              title: context.l10n.settingsHomePlayer,
+              subtitle: context.l10n.settingsHomePlayerSubtitle,
+              selectedValue: playerSize,
+              options: [
+                MapEntry(
+                    HomePlayerSize.small, context.l10n.settingsHomePlayerSmall),
+                MapEntry(HomePlayerSize.medium,
+                    context.l10n.settingsHomePlayerMedium),
+                MapEntry(
+                    HomePlayerSize.large, context.l10n.settingsHomePlayerLarge),
+              ],
+              onChanged: (val) {
+                HapticFeedback.selectionClick();
+                ref.read(readSettingsProvider.notifier).setHomePlayerSize(val);
+              },
+            );
+          }),
+        ],
+      ),
+      SettingsPillCard(
+        children: [
+          Consumer(builder: (context, ref, _) {
             final commentaryStyle = ref
                 .watch(readSettingsProvider.select((s) => s.commentaryStyle));
             return AnimatedSegmentedTile<CommentaryStyle>(

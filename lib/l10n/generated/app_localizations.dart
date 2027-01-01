@@ -3488,6 +3488,36 @@ abstract class AppLocalizations {
   /// **'Radial'**
   String get settingsActionRadial;
 
+  /// No description provided for @settingsHomePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Home player'**
+  String get settingsHomePlayer;
+
+  /// No description provided for @settingsHomePlayerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Size of the Continue listening card on Home'**
+  String get settingsHomePlayerSubtitle;
+
+  /// No description provided for @settingsHomePlayerSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get settingsHomePlayerSmall;
+
+  /// No description provided for @settingsHomePlayerMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get settingsHomePlayerMedium;
+
+  /// No description provided for @settingsHomePlayerLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get settingsHomePlayerLarge;
+
   /// No description provided for @settingsKeepAwake.
   ///
   /// In en, this message translates to:

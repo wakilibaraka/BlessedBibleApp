@@ -2143,6 +2143,22 @@ class AppLocalizationsRo extends AppLocalizations {
   String get settingsActionRadial => 'Radial';
 
   @override
+  String get settingsHomePlayer => 'Player pe pagina principală';
+
+  @override
+  String get settingsHomePlayerSubtitle =>
+      'Mărimea cardului Continuă ascultarea pe pagina principală';
+
+  @override
+  String get settingsHomePlayerSmall => 'Mic';
+
+  @override
+  String get settingsHomePlayerMedium => 'Mediu';
+
+  @override
+  String get settingsHomePlayerLarge => 'Mare';
+
+  @override
   String get settingsKeepAwake => 'Ecran mereu aprins';
 
   @override
