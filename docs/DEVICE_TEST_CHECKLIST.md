@@ -98,6 +98,15 @@ usual reason Google sign-in works in testing and fails for users. Setup:
 - [ ] Sign in with a second Google account on a device that has the first account's data: the merge / start-fresh question appears.
 - [ ] Delete account: asks to confirm, re-prompts Google, then the app is signed out and empty. Signing in again starts a fresh account (the old data is gone).
 
+## 7. Deferred live checks
+
+These changes are on `main` but were not checked on a phone yet. Do them later.
+
+- [ ] **Casting lots animation** ("Surprise me" on Today, or the cast-lots button): the die spins and settles in under a second, the ripple fades, then the dialog closes and opens the verse. Colours follow the active theme on Light, Sepia, Dark and one 3D Pop theme. With Remove animations on, the die stays still and the label shows at once.
+- [ ] **Compact Listen sheet**: opens at about 62% of the screen, drags between half and three quarters, and the content scrolls inside. "When a chapter ends" is one row of three buttons.
+- [ ] **Audio downloads**: pause, resume and cancel work for one chapter and for a whole book; a paused chapter starts again from the start on resume.
+- [ ] **Home player sizes** (Settings → General → Home player): small, medium and large cards look right, and the Done pill sits at the bottom of page selection.
+
 ## When you are done
 
 Tell Claude which boxes failed (or "all passed"), with the phone model,
