@@ -21,7 +21,8 @@ class MainActivity : AudioServiceActivity() {
   private var reading: Reading? = null
   private var destroyed = false
 
-  private fun finish(error: Boolean = false) {
+  // Do not name this finish(): it collides with Activity.finish() and closes the screen.
+  private fun finishReading(error: Boolean = false) {
     val current = reading ?: return
     reading = null
     if (error) current.result.error("speech_unavailable", null, null)
@@ -32,7 +33,7 @@ class MainActivity : AudioServiceActivity() {
     val current = reading ?: return
     val engine = speech ?: return
     if (speechReady != true || engine.setLanguage(Locale.ENGLISH) < 0) {
-      finish(error = true)
+      finishReading(error = true)
       return
     }
     var start = 0
@@ -48,7 +49,7 @@ class MainActivity : AudioServiceActivity() {
       if (engine.speak(current.text.substring(start, end), TextToSpeech.QUEUE_ADD, Bundle(), token)
           == TextToSpeech.ERROR) {
         engine.stop()
-        finish(error = true)
+        finishReading(error = true)
         return
       }
       start = end
@@ -57,7 +58,7 @@ class MainActivity : AudioServiceActivity() {
 
   override fun onDestroy() {
     destroyed = true
-    finish()
+    finishReading()
     speech?.shutdown()
     speech = null
     super.onDestroy()
@@ -71,7 +72,7 @@ class MainActivity : AudioServiceActivity() {
           "stop" -> {
             if (reading?.id == call.arguments as? String) {
               speech?.stop()
-              finish()
+              finishReading()
             }
             result.success(null)
           }
@@ -83,7 +84,7 @@ class MainActivity : AudioServiceActivity() {
               return@setMethodCallHandler
             }
             speech?.stop()
-            finish()
+            finishReading()
             reading = Reading(id, text, result)
             if (speech == null) {
               speech = TextToSpeech(this) { status -> runOnUiThread {
@@ -95,14 +96,14 @@ class MainActivity : AudioServiceActivity() {
               speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String) {}
                 override fun onDone(id: String) = runOnUiThread {
-                  if (reading?.token == id) finish()
+                  if (reading?.token == id) finishReading()
                 }
                 @Deprecated("Android's required abstract callback")
                 override fun onError(id: String) = runOnUiThread {
                   val token = reading?.token
                   if (token != null && (id == token || id.startsWith("$token:"))) {
                     speech?.stop()
-                    finish(error = true)
+                    finishReading(error = true)
                   }
                 }
               })
