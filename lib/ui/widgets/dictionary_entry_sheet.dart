@@ -6,6 +6,7 @@ import '../../state/typography_provider.dart';
 import '../../models/share_content.dart';
 import 'share_sheet.dart';
 import '../dialogs/verse_preview_dialog.dart';
+import 'commentary_view.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/design_tokens.dart';
 import 'state_views.dart';
@@ -16,9 +17,18 @@ const double _kHeroWordSize = 40;
 class DictionaryEntrySheet extends ConsumerWidget {
   final String normalizedWord;
   final bool isFloating;
+  final String? verseBook;
+  final int? verseChapter;
+  final int? verseNumber;
 
-  const DictionaryEntrySheet(
-      {super.key, required this.normalizedWord, this.isFloating = false});
+  const DictionaryEntrySheet({
+    super.key,
+    required this.normalizedWord,
+    this.isFloating = false,
+    this.verseBook,
+    this.verseChapter,
+    this.verseNumber,
+  });
 
   String _formatSourceName(String source) {
     if (source.toLowerCase().contains('easton')) {
@@ -117,6 +127,23 @@ class DictionaryEntrySheet extends ConsumerWidget {
                     ),
                   Row(
                     children: [
+                      if (verseBook != null &&
+                          verseChapter != null &&
+                          verseNumber != null) ...[
+                        IconButton(
+                          tooltip: context.l10n.studyWordStudy,
+                          onPressed: () => showCommentaryBottomSheet(
+                            context,
+                            book: verseBook!,
+                            chapter: verseChapter!,
+                            verse: verseNumber,
+                            initialTab: StudySheetTab.wordStudy,
+                          ),
+                          icon: Icon(Icons.translate_rounded,
+                              color: theme.primaryColor, size: 24),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       IconButton(
                         tooltip: isBookmarked
                             ? context.l10n.studyRemoveSavedWord

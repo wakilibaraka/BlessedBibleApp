@@ -14,6 +14,7 @@ import '../screens/read_screen.dart' show VerseActionLogic;
 
 import '../../models/commentary_entry.dart';
 import '../../models/share_content.dart';
+import '../../utils/word_study.dart';
 import 'share_sheet.dart';
 
 import '../screens/commentary_hub_screen.dart';
@@ -23,6 +24,10 @@ import 'commentary_entry_card.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/design_tokens.dart';
 import 'state_views.dart';
+import 'study_tab_bar.dart';
+import 'word_study_view.dart';
+
+export 'study_tab_bar.dart' show StudySheetTab;
 
 class CommentaryView extends ConsumerStatefulWidget {
   final String book;
@@ -32,6 +37,7 @@ class CommentaryView extends ConsumerStatefulWidget {
   final bool isCompact;
   final ScrollController? scrollController;
   final VoidCallback? onExpand;
+  final StudySheetTab initialTab;
 
   const CommentaryView({
     super.key,
@@ -42,6 +48,7 @@ class CommentaryView extends ConsumerStatefulWidget {
     this.isCompact = false,
     this.scrollController,
     this.onExpand,
+    this.initialTab = StudySheetTab.commentary,
   });
 
   @override
@@ -56,6 +63,7 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
   int? _chapterVerseFilter;
   int? _currentVerseNum;
   final Map<int, GlobalKey> _entryKeys = {};
+  late StudySheetTab _tab = widget.initialTab;
 
   @override
   void initState() {
@@ -200,9 +208,22 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
       }
     }
 
-    final hasContent = verseEntries.isNotEmpty ||
-        chapterEntries.isNotEmpty ||
-        bookEntries.isNotEmpty;
+    final commentaryVerseEntries =
+        verseEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final commentaryChapterEntries =
+        chapterEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final commentaryBookEntries =
+        bookEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final hasContent = commentaryVerseEntries.isNotEmpty ||
+        commentaryChapterEntries.isNotEmpty ||
+        commentaryBookEntries.isNotEmpty;
+    final wordStudyTerms =
+        wordStudyTermsFor([...verseEntries, ...chapterEntries, ...bookEntries]);
+    final headerCount = _tab == StudySheetTab.wordStudy
+        ? context.l10n.studyTermsCount(wordStudyTerms.length)
+        : context.l10n.studyCommentaryEntries(commentaryVerseEntries.isNotEmpty
+            ? commentaryVerseEntries.length
+            : commentaryChapterEntries.length);
 
     return Column(
       children: [
@@ -215,99 +236,105 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
             right: 16,
             bottom: 12,
           ),
-          child: Stack(
-            alignment: Alignment.center,
+          child: Column(
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  icon: Icon(
-                      widget.isCompact
-                          ? Icons.close_rounded
-                          : Icons.arrow_back_ios_new_rounded,
-                      color: theme.primaryColor),
-                  onPressed: () => Navigator.pop(context),
-                  tooltip: widget.isCompact
-                      ? context.l10n.commonClose
-                      : context.l10n.commonBack,
-                ),
-              ),
-              if (widget.isCompact)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      chapterReferenceString,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: tokens.readingInk,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.l10n.studyCommentaryEntries(
-                          verseEntries.isNotEmpty
-                              ? verseEntries.length
-                              : chapterEntries.length),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: tokens.readingInkMuted,
-                        fontSize: TypeScale.micro,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(Radii.xxxl),
-                    border: Border.all(
-                        color: tokens.readingAccent.withValues(alpha: 0.5)),
-                  ),
-                  child: Text(
-                    referenceString,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: tokens.readingAccent,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
                       icon: Icon(
-                        isBookmarked
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_outline_rounded,
-                        color: isBookmarked
-                            ? tokens.readingAccent
-                            : tokens.readingInkMuted,
-                      ),
-                      tooltip: isBookmarked
-                          ? context.l10n.studyRemoveBookmark
-                          : context.l10n.studyBookmarkCommentary,
-                      onPressed: () {
-                        VerseActionLogic.handleBookmark(context, theme, ref,
-                            bookName, chapterNum, [displayVerse ?? 1]);
-                      },
+                          widget.isCompact
+                              ? Icons.close_rounded
+                              : Icons.arrow_back_ios_new_rounded,
+                          color: theme.primaryColor),
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: widget.isCompact
+                          ? context.l10n.commonClose
+                          : context.l10n.commonBack,
                     ),
-                    if (widget.onExpand != null)
-                      IconButton(
-                        icon: Icon(Icons.open_in_full_rounded,
-                            color: tokens.readingAccent, size: 20),
-                        tooltip: context.l10n.studyExpandFullScreen,
-                        onPressed: widget.onExpand,
+                  ),
+                  if (widget.isCompact)
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          chapterReferenceString,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: tokens.readingInk,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          headerCount,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: tokens.readingInkMuted,
+                            fontSize: TypeScale.micro,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(Radii.xxxl),
+                        border: Border.all(
+                            color: tokens.readingAccent.withValues(alpha: 0.5)),
                       ),
-                  ],
-                ),
+                      child: Text(
+                        referenceString,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: tokens.readingAccent,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            isBookmarked
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_outline_rounded,
+                            color: isBookmarked
+                                ? tokens.readingAccent
+                                : tokens.readingInkMuted,
+                          ),
+                          tooltip: isBookmarked
+                              ? context.l10n.studyRemoveBookmark
+                              : context.l10n.studyBookmarkCommentary,
+                          onPressed: () {
+                            VerseActionLogic.handleBookmark(context, theme, ref,
+                                bookName, chapterNum, [displayVerse ?? 1]);
+                          },
+                        ),
+                        if (widget.onExpand != null)
+                          IconButton(
+                            icon: Icon(Icons.open_in_full_rounded,
+                                color: tokens.readingAccent, size: 20),
+                            tooltip: context.l10n.studyExpandFullScreen,
+                            onPressed: widget.onExpand,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              StudyTabBar(
+                selected: _tab,
+                onChanged: (tab) => setState(() => _tab = tab),
               ),
             ],
           ),
@@ -315,22 +342,40 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
 
         // Base: Scrollable Content
         Expanded(
-          child: _buildScrollableContent(
-            verseEntries,
-            chapterEntries,
-            bookEntries,
-            commentaryAsync,
-            hasContent,
-            theme,
-            tokens,
-            is3DTheme,
-            typography,
-            finalVerseText,
-            bookName,
-            chapterNum,
-            displayVerse,
-            referenceString,
-          ),
+          child: _tab == StudySheetTab.wordStudy
+              ? SingleChildScrollView(
+                  controller: widget.scrollController,
+                  padding: const EdgeInsets.fromLTRB(
+                      Space.lg, Space.sm, Space.lg, Space.xl),
+                  child: WordStudyView(
+                    book: bookName,
+                    chapter: chapterNum,
+                    verse: displayVerse,
+                    entries: [
+                      ...verseEntries,
+                      ...chapterEntries,
+                      ...bookEntries,
+                    ],
+                    tokens: tokens,
+                    typography: typography,
+                  ),
+                )
+              : _buildScrollableContent(
+                  commentaryVerseEntries,
+                  commentaryChapterEntries,
+                  commentaryBookEntries,
+                  commentaryAsync,
+                  hasContent,
+                  theme,
+                  tokens,
+                  is3DTheme,
+                  typography,
+                  finalVerseText,
+                  bookName,
+                  chapterNum,
+                  displayVerse,
+                  referenceString,
+                ),
         ),
       ],
     );
@@ -820,6 +865,7 @@ void showCommentaryBottomSheet(
   required int chapter,
   int? verse,
   String? verseText,
+  StudySheetTab initialTab = StudySheetTab.commentary,
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -879,6 +925,7 @@ void showCommentaryBottomSheet(
                           verseText: verseText,
                           isCompact: true,
                           scrollController: scrollController,
+                          initialTab: initialTab,
                           onExpand: () {
                             Navigator.of(context).pop(); // dismiss sheet
                             Navigator.of(context).push(

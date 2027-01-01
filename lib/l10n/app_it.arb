@@ -91,6 +91,8 @@
   "studyAllVerses": "Tutti i versetti",
   "studyGreekLabel": "Gr",
   "studyHebrewLabel": "Eb",
+  "studyNoWordStudyYet": "Nessun termine di studio delle parole per questo versetto.",
+  "studyStrongsChip": "Strong {id}",
   "appTitle": "The Blessed Bible",
   "commonCancel": "Annulla",
   "commonContinue": "Continua",

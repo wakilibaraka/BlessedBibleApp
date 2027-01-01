@@ -1099,6 +1099,16 @@ class MainNavScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           _buildActionIcon(
+            Icons.translate_rounded,
+            context.l10n.studyWordStudy,
+            theme.colorScheme.onSurface,
+            () {
+              VerseActionLogic.handleWordStudy(context, ref, readLoc.bookName,
+                  readLoc.chapter, 1, selectedVerses.toList());
+            },
+          ),
+          const SizedBox(height: 2),
+          _buildActionIcon(
             Icons.ios_share_rounded,
             context.l10n.commonShare,
             theme.colorScheme.onSurface,

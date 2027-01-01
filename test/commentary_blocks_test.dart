@@ -46,6 +46,18 @@ void main() {
       expect(blocks.single.text, contains('—'));
     });
 
+    test('prose in a later paragraph stays separate from a word study', () {
+      final blocks = parseCommentaryBlocks(
+        'gave--Greek, "apportioned"; assigned as his portion.\n\n'
+        'Abraham gave him the tenth of all.',
+      );
+      expect(blocks, hasLength(2));
+      expect(blocks[0].kind, CommentaryBlockKind.definition);
+      expect(blocks[0].text, isNot(contains('Abraham')));
+      expect(blocks[1].kind, CommentaryBlockKind.paragraph);
+      expect(blocks[1].text, contains('Abraham'));
+    });
+
     test('a short unpunctuated line is a heading', () {
       final blocks = parseCommentaryBlocks('The Proclamation of the Advent');
       expect(blocks.single.kind, CommentaryBlockKind.heading);

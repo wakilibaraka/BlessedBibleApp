@@ -21,6 +21,8 @@ import '../widgets/commentary_prose.dart';
 import '../widgets/passage_reader_link.dart';
 import '../widgets/commentary_view.dart' show shareCommentaryEntry;
 import '../widgets/state_views.dart';
+import '../widgets/study_tab_bar.dart';
+import '../widgets/word_study_view.dart';
 
 /// Full-page commentary for a chapter, opened from the reader and from the
 /// home cards.
@@ -34,6 +36,7 @@ class CommentaryHubScreen extends ConsumerStatefulWidget {
   final int chapter;
   final int? verse;
   final String? verseText;
+  final StudySheetTab initialTab;
 
   const CommentaryHubScreen({
     super.key,
@@ -41,6 +44,7 @@ class CommentaryHubScreen extends ConsumerStatefulWidget {
     required this.chapter,
     this.verse,
     this.verseText,
+    this.initialTab = StudySheetTab.commentary,
   });
 
   @override
@@ -59,6 +63,7 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
 
   String _selectedSource = 'All';
   String _selectedScope = 'All Contexts';
+  late StudySheetTab _tab = widget.initialTab;
 
   static const _sources = ['All', 'Commentary', 'Devotionals'];
   static const _scopes = ['All Contexts', 'Chapter Level', 'Verse Level'];
@@ -136,39 +141,49 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
       body: CustomScrollView(
         slivers: [
           _buildAppBar(theme, tokens, reference, refined),
-          if (refined) ...[
-            if (verseText != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: CommentaryVerseCard(
-                    reference: reference,
-                    verseText: verseText,
-                    refined: true,
-                    ink: tokens.readingInk,
-                    accent: tokens.readingAccent,
-                    surface: tokens.readingSurface,
-                    border: tokens.readingBorder,
-                    shadow: context.palette.shadow,
-                    typography: typography,
-                    onTap: () {
-                      final navigator = Navigator.of(context);
-                      navigator.popUntil((route) => route.isFirst);
-                      pushPassageInChapterReader(
-                        navigator,
-                        bookName: widget.book,
-                        chapter: widget.chapter,
-                        verse: widget.verse,
-                      );
-                    },
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: StudyTabBar(
+                selected: _tab,
+                onChanged: (tab) => setState(() => _tab = tab),
+              ),
+            ),
+          ),
+          if (_tab == StudySheetTab.commentary)
+            if (refined) ...[
+              if (verseText != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: CommentaryVerseCard(
+                      reference: reference,
+                      verseText: verseText,
+                      refined: true,
+                      ink: tokens.readingInk,
+                      accent: tokens.readingAccent,
+                      surface: tokens.readingSurface,
+                      border: tokens.readingBorder,
+                      shadow: context.palette.shadow,
+                      typography: typography,
+                      onTap: () {
+                        final navigator = Navigator.of(context);
+                        navigator.popUntil((route) => route.isFirst);
+                        pushPassageInChapterReader(
+                          navigator,
+                          bookName: widget.book,
+                          chapter: widget.chapter,
+                          verse: widget.verse,
+                        );
+                      },
+                    ),
                   ),
                 ),
+              SliverToBoxAdapter(
+                child: _buildRefinedFilters(theme, tokens),
               ),
-            SliverToBoxAdapter(
-              child: _buildRefinedFilters(theme, tokens),
-            ),
-          ] else
-            SliverToBoxAdapter(child: _buildClassicFilters(theme, tokens)),
+            ] else
+              SliverToBoxAdapter(child: _buildClassicFilters(theme, tokens)),
           asyncEntries.when(
             loading: () => const SliverFillRemaining(child: LoadingView()),
             error: (e, st) => SliverFillRemaining(
@@ -180,6 +195,21 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
             ),
             data: (entries) {
               final filtered = _filter(entries);
+              if (_tab == StudySheetTab.wordStudy) {
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                  sliver: SliverToBoxAdapter(
+                    child: WordStudyView(
+                      book: widget.book,
+                      chapter: widget.chapter,
+                      verse: widget.verse,
+                      entries: filtered,
+                      tokens: tokens,
+                      typography: typography,
+                    ),
+                  ),
+                );
+              }
               if (filtered.isEmpty) {
                 return SliverFillRemaining(
                   child: Center(
@@ -266,7 +296,10 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.l10n.studyCommentaryEyebrow.toUpperCase(),
+                  (_tab == StudySheetTab.wordStudy
+                          ? context.l10n.studyWordStudy
+                          : context.l10n.studyCommentaryEyebrow)
+                      .toUpperCase(),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: tokens.readingAccent,
                     fontWeight: FontWeight.w800,

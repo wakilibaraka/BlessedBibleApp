@@ -196,9 +196,12 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   final Map<int, ItemScrollController> _itemScrollControllers = {};
   final Map<int, ItemPositionsListener> _itemPositionsListeners = {};
 
-  void _showDictionaryPopover(String normalizedWord) {
+  void _showDictionaryPopover(String normalizedWord, {int? verseNumber}) {
     final style = ref.read(readSettingsProvider).popupStyle;
     final isFloating = style == PopupStyle.floating;
+    final loc = ref.read(readLocationProvider);
+    final book = verseNumber != null ? loc.bookName : null;
+    final chapter = verseNumber != null ? loc.chapter : null;
 
     if (isFloating) {
       showDialog<void>(
@@ -206,6 +209,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
         builder: (context) => DictionaryEntrySheet(
           normalizedWord: normalizedWord,
           isFloating: true,
+          verseBook: book,
+          verseChapter: chapter,
+          verseNumber: verseNumber,
         ),
       );
     } else {
@@ -216,6 +222,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
         builder: (context) => DictionaryEntrySheet(
           normalizedWord: normalizedWord,
           isFloating: false,
+          verseBook: book,
+          verseChapter: chapter,
+          verseNumber: verseNumber,
         ),
       );
     }
@@ -266,6 +275,12 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             icon: Icons.menu_book_rounded,
             label: context.l10n.readActionCommentary,
             onTap: () => VerseActionLogic.handleCommentary(context, ref,
+                bookName, chapterNumber, verseNumber, [verseNumber]),
+          ),
+          RadialAction(
+            icon: Icons.translate_rounded,
+            label: context.l10n.studyWordStudy,
+            onTap: () => VerseActionLogic.handleWordStudy(context, ref,
                 bookName, chapterNumber, verseNumber, [verseNumber]),
           ),
           RadialAction(
@@ -1931,10 +1946,12 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                     dictTokens:
                                                                         chapterDictMap[
                                                                             verse.number],
-                                                                    onDictTap:
-                                                                        _isPageSelectionMode
-                                                                            ? null
-                                                                            : _showDictionaryPopover,
+                                                                    onDictTap: _isPageSelectionMode
+                                                                        ? null
+                                                                        : (word) => _showDictionaryPopover(
+                                                                            word,
+                                                                            verseNumber:
+                                                                                verse.number),
                                                                   );
 
                                                                   // Long-press menu as a screen reader action
@@ -3878,6 +3895,24 @@ class VerseActionLogic {
       book: bookName,
       chapter: chapterNum,
       verse: firstVerse,
+    );
+  }
+
+  static void handleWordStudy(
+      BuildContext context,
+      WidgetRef ref,
+      String bookName,
+      int chapterNum,
+      int verseNumberFallback,
+      List<int> targetVerses) {
+    final sorted = targetVerses.toList()..sort();
+    final firstVerse = sorted.isNotEmpty ? sorted.first : verseNumberFallback;
+    showCommentaryBottomSheet(
+      context,
+      book: bookName,
+      chapter: chapterNum,
+      verse: firstVerse,
+      initialTab: StudySheetTab.wordStudy,
     );
   }
 

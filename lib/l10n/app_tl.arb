@@ -91,6 +91,8 @@
   "studyAllVerses": "Lahat ng talata",
   "studyGreekLabel": "Gr",
   "studyHebrewLabel": "Hb",
+  "studyNoWordStudyYet": "Walang termino ng pag-aaral ng salita para sa talatang ito.",
+  "studyStrongsChip": "Strong {id}",
   "appTitle": "The Blessed Bible",
   "commonCancel": "Kanselahin",
   "commonContinue": "Magpatuloy",

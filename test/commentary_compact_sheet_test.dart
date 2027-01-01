@@ -76,6 +76,7 @@ Future<void> _pumpSheet(
   required int chapter,
   int? verse,
   String? verseText,
+  StudySheetTab initialTab = StudySheetTab.commentary,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -98,6 +99,7 @@ Future<void> _pumpSheet(
             verse: verse,
             verseText: verseText,
             isCompact: true,
+            initialTab: initialTab,
           ),
         ),
       ),
@@ -117,7 +119,8 @@ void main() {
             book: 'Hebrews',
             chapter: 7,
             verse: 2,
-            text: 'gave--Greek, "apportioned"; assigned as his portion.'),
+            text: 'Melchizedek--king of righteousness.\n\n'
+                'Abraham gave him the tenth.'),
       ],
       book: 'Hebrews',
       chapter: 7,
@@ -129,6 +132,40 @@ void main() {
     expect(find.text('Hebrews 7'), findsOneWidget);
     expect(find.text('Hebrews 7:2'), findsOneWidget);
     expect(find.text('1 entry'), findsOneWidget);
+    expect(find.text('Melchizedek'), findsNothing);
+    expect(
+        find.textContaining('Abraham gave him the tenth.', findRichText: true),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Word Study tab shows terms and hides commentary prose',
+      (tester) async {
+    await _pumpSheet(
+      tester,
+      entries: [
+        _entry(
+            id: 'jfb-58-7-2',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 2,
+            text: 'Melchizedek--king of righteousness.\n\n'
+                'Abraham gave him the tenth.'),
+      ],
+      book: 'Hebrews',
+      chapter: 7,
+      verse: 2,
+      verseText: _verse2,
+      initialTab: StudySheetTab.wordStudy,
+    );
+
+    expect(find.text('Melchizedek'), findsOneWidget);
+    expect(find.textContaining('king of righteousness', findRichText: true),
+        findsOneWidget);
+    expect(
+        find.textContaining('Abraham gave him the tenth.', findRichText: true),
+        findsNothing);
+    expect(find.text('1 term'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
