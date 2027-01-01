@@ -60,6 +60,40 @@ class _ChapterServer extends http.BaseClient {
   }
 }
 
+/// Answers chapter requests and honours `Range: bytes=N-` with a 206, so a
+/// test can check that a resume asks only for the missing tail.
+class _RangeServer extends http.BaseClient {
+  _RangeServer(this.body);
+
+  final List<int> body;
+  final List<http.BaseRequest> requests = [];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    final range = request.headers['Range'];
+    final match =
+        range == null ? null : RegExp(r'^bytes=(\d+)-$').firstMatch(range);
+    if (match != null) {
+      final start = int.parse(match.group(1)!);
+      final slice = body.sublist(start);
+      return http.StreamedResponse(
+        Stream<List<int>>.fromIterable([slice]),
+        HttpStatus.partialContent,
+        contentLength: slice.length,
+        headers: {
+          'content-range': 'bytes $start-${body.length - 1}/${body.length}',
+        },
+      );
+    }
+    return http.StreamedResponse(
+      Stream<List<int>>.fromIterable([body]),
+      HttpStatus.ok,
+      contentLength: body.length,
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -221,12 +255,47 @@ void main() {
       await cache.clear();
       final second = notifier.downloadCurrent();
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      notifier.cancelCurrentDownload();
+      final cancel = notifier.cancelCurrentDownload();
       server.release();
+      await cancel;
       await second;
       expect(notifier.state.downloadProgress, isNull);
       expect(notifier.state.downloadPaused, isFalse);
       expect(await cache.has('genesis:1'), isFalse);
+      final target = await cache.fileFor('genesis:1');
+      expect(await File('${target.path}.part').exists(), isFalse,
+          reason: 'a cancelled chapter leaves no partial file behind');
+    });
+
+    test('a paused chapter resumes its tail with an HTTP Range request',
+        () async {
+      final body = List<int>.generate(64 * 1024, (i) => i % 251);
+      final server = _RangeServer(body);
+      final notifier =
+          containerWith(client: server).read(audioBibleProvider.notifier);
+      final target = await cache.fileFor('genesis:1');
+      final partial = File('${target.path}.part');
+      await partial.writeAsBytes(body.sublist(0, 32 * 1024));
+      notifier.debugSetState(const AudioBibleState(
+        book: 'Genesis',
+        chapter: 1,
+        downloadProgress: 0.5,
+        downloadPaused: true,
+      ));
+
+      await notifier.downloadCurrent();
+
+      expect(server.requests, hasLength(1),
+          reason: 'a 206 resume needs only one request');
+      expect(server.requests.single.headers['Range'], 'bytes=${32 * 1024}-');
+      expect(notifier.state.downloadPaused, isFalse);
+      expect(notifier.state.downloadProgress, isNull);
+      expect(notifier.state.downloaded, isTrue);
+      expect(await cache.has('genesis:1'), isTrue);
+      final stored = await cache.fileFor('genesis:1');
+      expect(await stored.readAsBytes(), body,
+          reason: 'the resumed tail must follow the bytes already kept');
+      expect(await partial.exists(), isFalse);
     });
 
     test('a book download can be paused, resumed and cancelled', () async {
