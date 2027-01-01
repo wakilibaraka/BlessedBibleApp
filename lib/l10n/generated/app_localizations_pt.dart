@@ -279,6 +279,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get audioAdvanceOff => 'Parar no fim do capítulo';
 
   @override
+  String get audioDownloadPause => 'Pausar transferência';
+
+  @override
+  String get audioDownloadResume => 'Retomar transferência';
+
+  @override
+  String get audioDownloadCancel => 'Cancelar transferência';
+
+  @override
+  String get audioDownloadPaused => 'Em pausa';
+
+  @override
   String get audioAnchorFromHere => 'Sincronizar o áudio a partir daqui';
 
   @override

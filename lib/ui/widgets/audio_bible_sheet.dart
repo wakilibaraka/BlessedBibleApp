@@ -22,15 +22,35 @@ Future<void> showAudioBibleSheet(
     isScrollControlled: true,
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => AudioBibleSheet(book: book, chapter: chapter),
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      // Opens at about two thirds of the screen and drags between half
+      // and three quarters.
+      initialChildSize: 0.62,
+      minChildSize: 0.5,
+      maxChildSize: 0.75,
+      builder: (_, controller) => AudioBibleSheet(
+        book: book,
+        chapter: chapter,
+        scrollController: controller,
+      ),
+    ),
   );
 }
 
 class AudioBibleSheet extends ConsumerStatefulWidget {
-  const AudioBibleSheet({super.key, required this.book, required this.chapter});
+  const AudioBibleSheet({
+    super.key,
+    required this.book,
+    required this.chapter,
+    this.scrollController,
+  });
 
   final String book;
   final int chapter;
+
+  /// Supplied by the draggable sheet so dragging and scrolling are one gesture.
+  final ScrollController? scrollController;
 
   @override
   ConsumerState<AudioBibleSheet> createState() => _AudioBibleSheetState();
@@ -128,6 +148,7 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xxl)),
@@ -138,6 +159,7 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
+            controller: widget.scrollController,
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -477,20 +499,40 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
                         _SheetRow(
                           icon: Icons.download_rounded,
                           title: l10n.audioDownload(book, '$chapter'),
-                          onTap: downloadProgress == null
-                              ? notifier.downloadCurrent
+                          subtitle: downloadProgress != null
+                              ? '${(downloadProgress * 100).round()}%'
+                                  '${audio.downloadPaused ? ' · ${l10n.audioDownloadPaused}' : ''}'
                               : null,
+                          onTap:
+                              downloadProgress == null || audio.downloadPaused
+                                  ? notifier.downloadCurrent
+                                  : notifier.pauseCurrentDownload,
                           trailing: downloadProgress != null
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: accent,
-                                    value: downloadProgress > 0
-                                        ? downloadProgress
-                                        : null,
-                                  ),
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      tooltip: audio.downloadPaused
+                                          ? l10n.audioDownloadResume
+                                          : l10n.audioDownloadPause,
+                                      onPressed: audio.downloadPaused
+                                          ? notifier.downloadCurrent
+                                          : notifier.pauseCurrentDownload,
+                                      icon: Icon(
+                                        audio.downloadPaused
+                                            ? Icons.play_arrow_rounded
+                                            : Icons.pause_rounded,
+                                        size: 20,
+                                      ),
+                                      color: accent,
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.audioDownloadCancel,
+                                      onPressed: notifier.cancelCurrentDownload,
+                                      icon: Icon(Icons.close_rounded,
+                                          size: 20, color: muted),
+                                    ),
+                                  ],
                                 )
                               : Icon(Icons.download_rounded,
                                   size: 20, color: accent),
@@ -521,14 +563,38 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  l10n.audioBookDownloading(
+                                  '${l10n.audioBookDownloading(
                                     audio.bookDownloadDone ?? 0,
                                     audio.bookDownloadTotal ?? 0,
-                                  ),
+                                  )}'
+                                  '${audio.bookDownloadPaused ? ' · ${l10n.audioDownloadPaused}' : ''}',
                                   style: theme.textTheme.titleSmall
                                       ?.copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
+                              if (audio.bookDownloadTotal != null) ...[
+                                IconButton(
+                                  tooltip: audio.bookDownloadPaused
+                                      ? l10n.audioDownloadResume
+                                      : l10n.audioDownloadPause,
+                                  onPressed: audio.bookDownloadPaused
+                                      ? notifier.downloadBook
+                                      : notifier.pauseBookDownload,
+                                  icon: Icon(
+                                    audio.bookDownloadPaused
+                                        ? Icons.play_arrow_rounded
+                                        : Icons.pause_rounded,
+                                    size: 20,
+                                  ),
+                                  color: accent,
+                                ),
+                                IconButton(
+                                  tooltip: l10n.audioDownloadCancel,
+                                  onPressed: notifier.cancelBookDownload,
+                                  icon: Icon(Icons.close_rounded,
+                                      size: 20, color: muted),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -608,37 +674,28 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    for (final mode in AudioAdvanceMode.values)
-                      ChoiceChip(
-                        showCheckmark: false,
-                        label: Text(switch (mode) {
-                          AudioAdvanceMode.chapter => l10n.audioAdvanceChapter,
-                          AudioAdvanceMode.book => l10n.audioAdvanceBook,
-                          AudioAdvanceMode.off => l10n.audioAdvanceOff,
-                        }),
-                        selected: audio.advanceMode == mode,
-                        selectedColor: accent.withValues(alpha: .2),
-                        labelStyle: TextStyle(
-                          color: audio.advanceMode == mode
-                              ? accent
-                              : scheme.onSurface.withValues(alpha: .8),
-                          fontWeight: audio.advanceMode == mode
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final mode in AudioAdvanceMode.values) ...[
+                        if (mode != AudioAdvanceMode.values.first)
+                          const SizedBox(width: 6),
+                        Expanded(
+                          child: _AdvanceModeButton(
+                            label: switch (mode) {
+                              AudioAdvanceMode.chapter =>
+                                l10n.audioAdvanceChapter,
+                              AudioAdvanceMode.book => l10n.audioAdvanceBook,
+                              AudioAdvanceMode.off => l10n.audioAdvanceOff,
+                            },
+                            selected: audio.advanceMode == mode,
+                            onTap: () => notifier.setAdvanceMode(mode),
+                          ),
                         ),
-                        side: BorderSide(
-                          color: audio.advanceMode == mode
-                              ? accent.withValues(alpha: .5)
-                              : scheme.onSurface.withValues(alpha: .14),
-                        ),
-                        onSelected: (_) => notifier.setAdvanceMode(mode),
-                      ),
-                  ],
+                      ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -696,6 +753,7 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xxl)),
@@ -706,6 +764,7 @@ class _AudioBibleSheetState extends ConsumerState<AudioBibleSheet> {
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
+            controller: widget.scrollController,
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1053,6 +1112,64 @@ class _OptionTile extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdvanceModeButton extends StatelessWidget {
+  const _AdvanceModeButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = scheme.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected
+            ? accent.withValues(alpha: .18)
+            : scheme.onSurface.withValues(alpha: .045),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: BorderSide(
+            color: selected
+                ? accent.withValues(alpha: .5)
+                : scheme.onSurface.withValues(alpha: .12),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            child: Center(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: selected
+                      ? accent
+                      : scheme.onSurface.withValues(alpha: .8),
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  height: 1.2,
+                ),
               ),
             ),
           ),

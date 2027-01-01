@@ -282,6 +282,18 @@ class AppLocalizationsRo extends AppLocalizations {
   String get audioAdvanceOff => 'Oprește la finalul capitolului';
 
   @override
+  String get audioDownloadPause => 'Pauză descărcare';
+
+  @override
+  String get audioDownloadResume => 'Reia descărcarea';
+
+  @override
+  String get audioDownloadCancel => 'Anulează descărcarea';
+
+  @override
+  String get audioDownloadPaused => 'În pauză';
+
+  @override
   String get audioAnchorFromHere => 'Sincronizează audio de aici';
 
   @override

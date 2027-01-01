@@ -279,6 +279,18 @@ class AppLocalizationsSw extends AppLocalizations {
   String get audioAdvanceOff => 'Simama mwisho wa sura';
 
   @override
+  String get audioDownloadPause => 'Sitisha upakuaji kwa muda';
+
+  @override
+  String get audioDownloadResume => 'Endelea upakuaji';
+
+  @override
+  String get audioDownloadCancel => 'Ghairi upakuaji';
+
+  @override
+  String get audioDownloadPaused => 'Umesitishwa';
+
+  @override
   String get audioAnchorFromHere => 'Sawazisha sauti kuanzia hapa';
 
   @override

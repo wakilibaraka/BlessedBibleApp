@@ -279,6 +279,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get audioAdvanceOff => 'Parar al final del capítulo';
 
   @override
+  String get audioDownloadPause => 'Pausar descarga';
+
+  @override
+  String get audioDownloadResume => 'Reanudar descarga';
+
+  @override
+  String get audioDownloadCancel => 'Cancelar descarga';
+
+  @override
+  String get audioDownloadPaused => 'En pausa';
+
+  @override
   String get audioAnchorFromHere => 'Sincronizar el audio desde aquí';
 
   @override

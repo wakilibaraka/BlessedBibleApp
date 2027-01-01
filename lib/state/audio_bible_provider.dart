@@ -32,6 +32,7 @@ class AudioBibleState {
     this.duration,
     this.speed = 1.0,
     this.downloadProgress,
+    this.downloadPaused = false,
     this.downloaded = false,
     this.cacheBytes = 0,
     this.failure,
@@ -42,6 +43,7 @@ class AudioBibleState {
     this.sleepRemaining,
     this.bookDownloadDone,
     this.bookDownloadTotal,
+    this.bookDownloadPaused = false,
     this.queue = const [],
     this.queueIndex,
     this.returnTo,
@@ -58,6 +60,9 @@ class AudioBibleState {
 
   /// 0..1 while a chapter is downloading, null when idle.
   final double? downloadProgress;
+
+  /// True while a chapter download is paused mid-way.
+  final bool downloadPaused;
 
   /// Whether the current chapter is on disk and can play offline.
   final bool downloaded;
@@ -83,6 +88,7 @@ class AudioBibleState {
   /// Progress of a whole-book download: chapters finished / total.
   final int? bookDownloadDone;
   final int? bookDownloadTotal;
+  final bool bookDownloadPaused;
 
   /// Transient plan-day playback queue; empty for normal chapter listening.
   final List<AudioChapterRef> queue;
@@ -111,6 +117,7 @@ class AudioBibleState {
     Object? duration = _unset,
     double? speed,
     Object? downloadProgress = _unset,
+    bool? downloadPaused,
     bool? downloaded,
     int? cacheBytes,
     Object? failure = _unset,
@@ -121,6 +128,7 @@ class AudioBibleState {
     Object? sleepRemaining = _unset,
     Object? bookDownloadDone = _unset,
     Object? bookDownloadTotal = _unset,
+    bool? bookDownloadPaused,
     List<AudioChapterRef>? queue,
     Object? queueIndex = _unset,
     Object? returnTo = _unset,
@@ -138,6 +146,7 @@ class AudioBibleState {
       downloadProgress: identical(downloadProgress, _unset)
           ? this.downloadProgress
           : downloadProgress as double?,
+      downloadPaused: downloadPaused ?? this.downloadPaused,
       downloaded: downloaded ?? this.downloaded,
       cacheBytes: cacheBytes ?? this.cacheBytes,
       failure:
@@ -157,6 +166,7 @@ class AudioBibleState {
       bookDownloadTotal: identical(bookDownloadTotal, _unset)
           ? this.bookDownloadTotal
           : bookDownloadTotal as int?,
+      bookDownloadPaused: bookDownloadPaused ?? this.bookDownloadPaused,
       queue: queue ?? this.queue,
       queueIndex:
           identical(queueIndex, _unset) ? this.queueIndex : queueIndex as int?,
@@ -166,6 +176,11 @@ class AudioBibleState {
       returnToPosition: returnToPosition ?? this.returnToPosition,
     );
   }
+}
+
+/// Thrown inside a download stream when the listener pauses or cancels it.
+class _DownloadStopped implements Exception {
+  const _DownloadStopped();
 }
 
 /// One player for the whole app, so a chapter keeps playing while the reader
@@ -221,10 +236,6 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   /// and leave that chapter without read-along until it was reopened.
   String? _timelineLoadingFor;
 
-  /// Chapters with a download in flight. Both download paths write the same
-  /// `<chapter>.mp3.part`, so one chapter may only be written by one of them.
-  final Set<String> _downloadsInFlight = {};
-
   /// The chapter id the player really holds. Playback after a failed load
   /// must not fall back to whatever was loaded before.
   String? _loadedChapterId;
@@ -237,7 +248,16 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   static const AudioAnchorStore _anchorStore = AudioAnchorStore();
   Future<void>? _anchorsLoading;
 
-  bool _bookDownloading = false;
+  /// Bumped to stop an in-flight chapter or book download (pause or cancel).
+  int _chapterDownloadToken = 0;
+  int _bookDownloadToken = 0;
+
+  /// In-flight chapter transfers and their HTTP clients, so pause/cancel can
+  /// close the request and a resume can wait for the old writer to unwind.
+  final Map<String, Completer<void>> _chapterDownloaders = {};
+  final Map<String, http.Client> _chapterDownloadClients = {};
+  Completer<void>? _bookDownloader;
+  http.Client? _bookDownloadClient;
 
   /// A verse to jump to once the timeline for a freshly opened chapter is
   /// ready (used by "play from this verse").
@@ -942,8 +962,13 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
 
   /// Downloads the current chapter to the cache, keeping the on-disk total
   /// under the service's cap by dropping the oldest downloads first.
+  ///
+  /// Calling it again while paused resumes; the transfer restarts from the
+  /// start (shortcut: chapters are about 1 MB, so no range resume is kept).
   Future<void> downloadCurrent() async {
-    if (!state.isCurrentChapter || state.downloadProgress != null) return;
+    if (!state.isCurrentChapter) return;
+    final resuming = state.downloadPaused;
+    if (state.downloadProgress != null && !resuming) return;
     final book = state.book!;
     final chapter = state.chapter!;
     final url = AudioBibleService.urlFor(book, chapter);
@@ -952,13 +977,27 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
       return;
     }
     final id = AudioBibleService.chapterId(book, chapter);
-    if (_downloadsInFlight.contains(id)) return;
+    // A paused/cancelled transfer may still be closing; let it finish so two
+    // writers never touch the same .part file.
+    final closing = _chapterDownloaders[id];
+    if (closing != null) {
+      await closing.future;
+      if (!state.isCurrentChapter) return;
+      if (state.downloadProgress != null && !state.downloadPaused) return;
+    }
     final cache = await _ensureCache();
-    _downloadsInFlight.add(id);
+    final token = ++_chapterDownloadToken;
+    final done = Completer<void>();
+    _chapterDownloaders[id] = done;
     // 0.0, not 0: copyWith casts to double? and an int literal throws there.
-    state = state.copyWith(downloadProgress: 0.0, failure: null);
+    state = state.copyWith(
+      downloadProgress: resuming ? state.downloadProgress : 0.0,
+      downloadPaused: false,
+      failure: null,
+    );
 
     final client = _newClient();
+    _chapterDownloadClients[id] = client;
     try {
       final response = await client.send(http.Request('GET', Uri.parse(url)));
       if (response.statusCode != HttpStatus.ok) {
@@ -972,22 +1011,55 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
         totalBytes: response.contentLength,
         protect: _playingChapterIds,
         onProgress: (received, total) {
+          if (token != _chapterDownloadToken) {
+            throw const _DownloadStopped();
+          }
           if (total != null && total > 0) {
             state = state.copyWith(downloadProgress: received / total);
           }
         },
       );
+    } on _DownloadStopped {
+      // Paused or cancelled: leave the state as the control set it.
+      return;
     } catch (_) {
-      state = state.copyWith(
-        downloadProgress: null,
-        failure: AudioFailure.network,
-      );
+      if (token == _chapterDownloadToken) {
+        state = state.copyWith(
+          downloadProgress: null,
+          downloadPaused: false,
+          failure: AudioFailure.network,
+        );
+      }
       return;
     } finally {
       client.close();
-      _downloadsInFlight.remove(id);
+      if (identical(_chapterDownloadClients[id], client)) {
+        _chapterDownloadClients.remove(id);
+      }
+      if (identical(_chapterDownloaders[id], done)) {
+        _chapterDownloaders.remove(id);
+      }
+      if (!done.isCompleted) done.complete();
     }
-    await _refreshCacheInfo();
+    if (token == _chapterDownloadToken) await _refreshCacheInfo();
+  }
+
+  /// Pauses the chapter download mid-way; [downloadCurrent] resumes it.
+  void pauseCurrentDownload() {
+    if (state.downloadProgress == null || state.downloadPaused) return;
+    _chapterDownloadToken++;
+    final id = AudioBibleService.chapterId(state.book!, state.chapter!);
+    _chapterDownloadClients.remove(id)?.close();
+    state = state.copyWith(downloadPaused: true);
+  }
+
+  /// Stops the chapter download and drops its partial file.
+  void cancelCurrentDownload() {
+    if (state.downloadProgress == null) return;
+    _chapterDownloadToken++;
+    final id = AudioBibleService.chapterId(state.book!, state.chapter!);
+    _chapterDownloadClients.remove(id)?.close();
+    state = state.copyWith(downloadProgress: null, downloadPaused: false);
   }
 
   /// Downloads every chapter of the current book for offline listening.
@@ -996,28 +1068,40 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
   /// the rest, and the cache cap still applies (so a long book may evict its
   /// own earliest chapters — the count shown is what was attempted).
   Future<void> downloadBook() async {
-    if (_bookDownloading || !state.isCurrentChapter) return;
+    if (!state.isCurrentChapter) return;
+    final active = _bookDownloader;
+    if (active != null) {
+      // Only a paused or cancelled run may still be unwinding.
+      if (state.bookDownloading && !state.bookDownloadPaused) return;
+      await active.future;
+      if (!state.isCurrentChapter) return;
+    }
     final book = state.book!;
     final total = AudioBibleService.chapterCount(book);
     if (total == null) return;
-    _bookDownloading = true;
     final cache = await _ensureCache();
+    final token = ++_bookDownloadToken;
+    final done = Completer<void>();
+    _bookDownloader = done;
+    final start = state.bookDownloadPaused ? (state.bookDownloadDone ?? 0) : 0;
     state = state.copyWith(
-      bookDownloadDone: 0,
+      bookDownloadDone: start,
       bookDownloadTotal: total,
+      bookDownloadPaused: false,
       failure: null,
     );
     final client = _newClient();
+    _bookDownloadClient = client;
     try {
-      for (var chapter = 1; chapter <= total; chapter++) {
+      for (var chapter = start + 1; chapter <= total; chapter++) {
+        if (token != _bookDownloadToken) break;
         if (!state.isCurrentChapter || state.book != book) break;
         final id = AudioBibleService.chapterId(book, chapter);
         // The single-chapter download may already be writing this one; two
         // writers on the same `.part` file corrupt it.
-        if (!_downloadsInFlight.contains(id) && !await cache.has(id)) {
+        if (!_chapterDownloaders.containsKey(id) && !await cache.has(id)) {
           final url = AudioBibleService.urlFor(book, chapter);
           if (url != null) {
-            _downloadsInFlight.add(id);
             try {
               final response =
                   await client.send(http.Request('GET', Uri.parse(url)));
@@ -1027,26 +1111,59 @@ class AudioBibleNotifier extends Notifier<AudioBibleState> {
                   response.stream,
                   totalBytes: response.contentLength,
                   protect: _playingChapterIds,
+                  onProgress: (received, totalBytes) {
+                    if (token != _bookDownloadToken) {
+                      throw const _DownloadStopped();
+                    }
+                  },
                 );
               }
+            } on _DownloadStopped {
+              rethrow;
             } catch (_) {
               // Keep going: one unreachable chapter should not cost the book.
-            } finally {
-              _downloadsInFlight.remove(id);
             }
           }
         }
+        if (token != _bookDownloadToken) break;
         state = state.copyWith(bookDownloadDone: chapter);
       }
+    } on _DownloadStopped {
+      // Paused or cancelled: keep or clear the counters as the control set.
     } finally {
       client.close();
-      _bookDownloading = false;
-      state = state.copyWith(
-        bookDownloadDone: null,
-        bookDownloadTotal: null,
-      );
       await _refreshCacheInfo();
+      if (token == _bookDownloadToken) {
+        state = state.copyWith(
+          bookDownloadDone: null,
+          bookDownloadTotal: null,
+          bookDownloadPaused: false,
+        );
+      }
+      if (identical(_bookDownloadClient, client)) _bookDownloadClient = null;
+      if (identical(_bookDownloader, done)) _bookDownloader = null;
+      if (!done.isCompleted) done.complete();
     }
+  }
+
+  /// Pauses the book download after the current chapter step stops.
+  void pauseBookDownload() {
+    if (!state.bookDownloading || state.bookDownloadPaused) return;
+    _bookDownloadToken++;
+    _bookDownloadClient?.close();
+    state = state.copyWith(bookDownloadPaused: true);
+  }
+
+  /// Cancels the book download; already finished chapters stay downloaded.
+  void cancelBookDownload() {
+    if (!state.bookDownloading) return;
+    _bookDownloadToken++;
+    _bookDownloadClient?.close();
+    state = state.copyWith(
+      bookDownloadDone: null,
+      bookDownloadTotal: null,
+      bookDownloadPaused: false,
+    );
   }
 
   /// Removes this chapter's download. The file the player is holding is never

@@ -281,6 +281,18 @@ class AppLocalizationsTl extends AppLocalizations {
   String get audioAdvanceOff => 'Huminto sa dulo ng kabanata';
 
   @override
+  String get audioDownloadPause => 'I-pause ang download';
+
+  @override
+  String get audioDownloadResume => 'Ituloy ang download';
+
+  @override
+  String get audioDownloadCancel => 'Kanselahin ang download';
+
+  @override
+  String get audioDownloadPaused => 'Naka-pause';
+
+  @override
   String get audioAnchorFromHere => 'I-sync ang audio mula rito';
 
   @override

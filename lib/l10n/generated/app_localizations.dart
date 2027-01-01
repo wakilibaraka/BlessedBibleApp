@@ -560,6 +560,30 @@ abstract class AppLocalizations {
   /// **'Stop at the end of the chapter'**
   String get audioAdvanceOff;
 
+  /// No description provided for @audioDownloadPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get audioDownloadPause;
+
+  /// No description provided for @audioDownloadResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume download'**
+  String get audioDownloadResume;
+
+  /// No description provided for @audioDownloadCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get audioDownloadCancel;
+
+  /// No description provided for @audioDownloadPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get audioDownloadPaused;
+
   /// No description provided for @audioAnchorFromHere.
   ///
   /// In en, this message translates to:
