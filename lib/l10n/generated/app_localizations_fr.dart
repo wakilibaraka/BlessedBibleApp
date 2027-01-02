@@ -2167,6 +2167,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Empêche la mise en veille pendant la lecture';
 
   @override
+  String get settingsOrientationTitle => 'Rotation de l\'écran';
+
+  @override
+  String get settingsOrientationSubtitle =>
+      'Gardez l\'application dans une orientation ou suivez votre téléphone.';
+
+  @override
+  String get settingsOrientationAuto => 'Auto';
+
+  @override
+  String get settingsOrientationPortrait => 'Portrait';
+
+  @override
+  String get settingsOrientationLandscape => 'Paysage';
+
+  @override
   String get settingsRestartOnboarding => 'Relancer l\'accueil';
 
   @override

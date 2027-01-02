@@ -4,6 +4,7 @@
 // for neighbouring verses are not mistaken for duplicates.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,15 +51,17 @@ CommentaryEntry _entry({
   required int chapter,
   required int verse,
   required String text,
+  String type = 'verse',
+  StudyContentCategory category = StudyContentCategory.commentary,
 }) =>
     CommentaryEntry(
       id: id,
       author: 'Robert Jamieson, A. R. Fausset and David Brown',
       source: 'Commentary Critical and Explanatory on the Whole Bible (1871)',
       scope: CommentaryScope(
-          type: 'verse', book: book, chapter: chapter, verse: verse),
+          type: type, book: book, chapter: chapter, verse: verse),
       text: text,
-      category: StudyContentCategory.commentary,
+      category: category,
     );
 
 class _FakeCommentary extends CommentaryNotifier {
@@ -77,6 +80,7 @@ Future<void> _pumpSheet(
   int? verse,
   String? verseText,
   StudySheetTab initialTab = StudySheetTab.commentary,
+  bool chapterOnly = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -100,6 +104,7 @@ Future<void> _pumpSheet(
             verseText: verseText,
             isCompact: true,
             initialTab: initialTab,
+            chapterOnly: chapterOnly,
           ),
         ),
       ),
@@ -192,6 +197,119 @@ void main() {
 
     expect(find.text('Verse 26'), findsOneWidget);
     expect(find.text('Verse 27'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'verse sheet hides chapter studies and shows three header actions',
+      (tester) async {
+    await _pumpSheet(
+      tester,
+      entries: [
+        _entry(
+            id: 'heb-7-2',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 2,
+            text: 'Verse two study.'),
+        _entry(
+            id: 'heb-7-ch',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 1,
+            type: 'chapter',
+            text: 'Chapter overview study.'),
+        _entry(
+            id: 'heb-7-2-dev',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 2,
+            text: 'Devotional note that must stay out of commentary.',
+            category: StudyContentCategory.devotional),
+      ],
+      book: 'Hebrews',
+      chapter: 7,
+      verse: 2,
+      verseText: _verse2,
+    );
+
+    expect(find.text('1 entry'), findsOneWidget);
+    expect(find.textContaining('Verse two study', findRichText: true),
+        findsOneWidget);
+    expect(find.textContaining('Chapter overview study', findRichText: true),
+        findsNothing);
+    expect(find.textContaining('Devotional note', findRichText: true),
+        findsNothing);
+    expect(find.byTooltip('Copy'), findsOneWidget);
+    expect(find.byTooltip('Bookmark commentary'), findsOneWidget);
+    expect(find.byTooltip('Share'), findsOneWidget);
+    expect(find.byTooltip('Expand to full screen'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('header copy puts the entry text on the clipboard',
+      (tester) async {
+    String? copied;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _pumpSheet(
+      tester,
+      entries: [
+        _entry(
+            id: 'heb-7-2',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 2,
+            text: 'Copy this study for me.'),
+      ],
+      book: 'Hebrews',
+      chapter: 7,
+      verse: 2,
+      verseText: _verse2,
+    );
+
+    await tester.tap(find.byTooltip('Copy'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(copied, contains('Copy this study for me.'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chapter-only sheet shows chapter commentary, not verse entries',
+      (tester) async {
+    await _pumpSheet(
+      tester,
+      entries: [
+        _entry(
+            id: 'heb-7-2',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 2,
+            text: 'Verse two study.'),
+        _entry(
+            id: 'heb-7-ch',
+            book: 'Hebrews',
+            chapter: 7,
+            verse: 1,
+            type: 'chapter',
+            text: 'Chapter overview study.'),
+      ],
+      book: 'Hebrews',
+      chapter: 7,
+      chapterOnly: true,
+    );
+
+    expect(find.textContaining('Chapter overview study', findRichText: true),
+        findsOneWidget);
+    expect(find.textContaining('Verse two study', findRichText: true),
+        findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

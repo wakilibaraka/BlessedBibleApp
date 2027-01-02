@@ -76,6 +76,20 @@ void main() {
     expect(reloadedFab, isFalse);
   });
 
+  test('app orientation flips and persists', () async {
+    final c = await freshContainer();
+    addTearDown(c.dispose);
+
+    expect(c.read(readSettingsProvider).appOrientation, AppOrientation.auto);
+    await c
+        .read(readSettingsProvider.notifier)
+        .setAppOrientation(AppOrientation.landscape);
+
+    final reloadedOrientation =
+        await reloaded((c) => c.read(readSettingsProvider).appOrientation);
+    expect(reloadedOrientation, AppOrientation.landscape);
+  });
+
   test('search settings flip and persist', () async {
     final c = await freshContainer();
     addTearDown(c.dispose);

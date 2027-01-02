@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/reading_tokens.dart';
 import '../../state/commentary_provider.dart';
@@ -10,14 +11,13 @@ import '../../state/user_data_provider.dart';
 import '../../state/translation_provider.dart';
 import '../../state/read_settings_provider.dart';
 import '../../state/theme_provider.dart';
+import '../../services/share_service.dart';
 import '../screens/read_screen.dart' show VerseActionLogic;
 
 import '../../models/commentary_entry.dart';
 import '../../models/share_content.dart';
 import '../../utils/word_study.dart';
 import 'share_sheet.dart';
-
-import '../screens/commentary_hub_screen.dart';
 import 'passage_reader_link.dart';
 import 'commentary_prose.dart';
 import 'commentary_entry_card.dart';
@@ -36,8 +36,8 @@ class CommentaryView extends ConsumerStatefulWidget {
   final String? verseText;
   final bool isCompact;
   final ScrollController? scrollController;
-  final VoidCallback? onExpand;
   final StudySheetTab initialTab;
+  final bool chapterOnly;
 
   const CommentaryView({
     super.key,
@@ -47,8 +47,8 @@ class CommentaryView extends ConsumerStatefulWidget {
     this.verseText,
     this.isCompact = false,
     this.scrollController,
-    this.onExpand,
     this.initialTab = StudySheetTab.commentary,
+    this.chapterOnly = false,
   });
 
   @override
@@ -62,6 +62,8 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
   bool _userToggledBook = false;
   int? _chapterVerseFilter;
   int? _currentVerseNum;
+  bool _copied = false;
+  Timer? _copiedTimer;
   final Map<int, GlobalKey> _entryKeys = {};
   late StudySheetTab _tab = widget.initialTab;
 
@@ -72,6 +74,12 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(loadJfbProvider.notifier).open();
     });
+  }
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
   }
 
   String? _lookupVerseText(WidgetRef ref, int? verseNum) {
@@ -129,16 +137,21 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
     List<CommentaryEntry> chapterEntries = [];
     List<CommentaryEntry> bookEntries = [];
 
-    if (widget.verse != null) {
-      verseEntries = commentaryNotifier.commentaryForVerse(
-          bookName, chapterNum, widget.verse!);
+    if (widget.chapterOnly) {
+      chapterEntries =
+          commentaryNotifier.commentaryForChapter(bookName, chapterNum);
     } else {
-      verseEntries =
-          commentaryNotifier.commentaryForChapterVerses(bookName, chapterNum);
+      if (widget.verse != null) {
+        verseEntries = commentaryNotifier.commentaryForVerse(
+            bookName, chapterNum, widget.verse!);
+      } else {
+        verseEntries =
+            commentaryNotifier.commentaryForChapterVerses(bookName, chapterNum);
+      }
+      chapterEntries =
+          commentaryNotifier.commentaryForChapter(bookName, chapterNum);
+      bookEntries = commentaryNotifier.commentaryForBook(bookName);
     }
-    chapterEntries =
-        commentaryNotifier.commentaryForChapter(bookName, chapterNum);
-    bookEntries = commentaryNotifier.commentaryForBook(bookName);
 
     // Eagerly resolve the initial verse if missing, without mutating state during build
     final displayVerse = widget.verse ??
@@ -211,18 +224,29 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
     final isWordStudy = _tab == StudySheetTab.wordStudy;
     // Parsing every entry is only needed for the tab that shows it; doing it
     // for both tabs made large chapters stall the main thread.
+    // A verse sheet stays lean: chapter and book studies are opened from the
+    // chapter title, not appended under every verse.
+    final hideChapterBook = widget.verse != null;
     final commentaryVerseEntries = isWordStudy
         ? const <CommentaryEntry>[]
         : verseEntries.where((e) => hasCommentaryProse(e.text)).toList();
-    final commentaryChapterEntries = isWordStudy
+    final commentaryChapterEntries = (isWordStudy || hideChapterBook)
         ? const <CommentaryEntry>[]
         : chapterEntries.where((e) => hasCommentaryProse(e.text)).toList();
-    final commentaryBookEntries = isWordStudy
-        ? const <CommentaryEntry>[]
-        : bookEntries.where((e) => hasCommentaryProse(e.text)).toList();
+    final commentaryBookEntries =
+        (isWordStudy || hideChapterBook || widget.chapterOnly)
+            ? const <CommentaryEntry>[]
+            : bookEntries.where((e) => hasCommentaryProse(e.text)).toList();
     final hasContent = commentaryVerseEntries.isNotEmpty ||
         commentaryChapterEntries.isNotEmpty ||
         commentaryBookEntries.isNotEmpty;
+    final primaryEntry = commentaryVerseEntries.isNotEmpty
+        ? commentaryVerseEntries.first
+        : commentaryChapterEntries.isNotEmpty
+            ? commentaryChapterEntries.first
+            : commentaryBookEntries.isNotEmpty
+                ? commentaryBookEntries.first
+                : null;
     final headerCount = isWordStudy
         ? context.l10n.studyTermsCount(wordStudyTermsFor(
             [...verseEntries, ...chapterEntries, ...bookEntries]).length)
@@ -309,9 +333,25 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
                       children: [
                         IconButton(
                           icon: Icon(
+                            _copied ? Icons.check_rounded : Icons.copy_rounded,
+                            size: 20,
+                            color: primaryEntry == null
+                                ? tokens.readingInkMuted.withValues(alpha: 0.4)
+                                : _copied
+                                    ? tokens.readingAccent
+                                    : tokens.readingInkMuted,
+                          ),
+                          tooltip: context.l10n.commonCopy,
+                          onPressed: primaryEntry == null
+                              ? null
+                              : () => _copyEntry(primaryEntry),
+                        ),
+                        IconButton(
+                          icon: Icon(
                             isBookmarked
                                 ? Icons.bookmark_rounded
                                 : Icons.bookmark_outline_rounded,
+                            size: 20,
                             color: isBookmarked
                                 ? tokens.readingAccent
                                 : tokens.readingInkMuted,
@@ -324,13 +364,19 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
                                 bookName, chapterNum, [displayVerse ?? 1]);
                           },
                         ),
-                        if (widget.onExpand != null)
-                          IconButton(
-                            icon: Icon(Icons.open_in_full_rounded,
-                                color: tokens.readingAccent, size: 20),
-                            tooltip: context.l10n.studyExpandFullScreen,
-                            onPressed: widget.onExpand,
+                        IconButton(
+                          icon: Icon(
+                            Icons.ios_share_rounded,
+                            size: 20,
+                            color: primaryEntry == null
+                                ? tokens.readingInkMuted.withValues(alpha: 0.4)
+                                : tokens.readingAccent,
                           ),
+                          tooltip: context.l10n.commonShare,
+                          onPressed: primaryEntry == null
+                              ? null
+                              : () => _shareEntry(primaryEntry),
+                        ),
                       ],
                     ),
                   ),
@@ -728,7 +774,6 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
         typography: typography,
         tokens: tokens,
         scopeLabel: _scopeLabel(entry),
-        onShare: () => _shareEntry(entry),
       ),
     );
   }
@@ -751,6 +796,24 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
         chapter: widget.chapter,
       );
 
+  Future<void> _copyEntry(CommentaryEntry entry) async {
+    final content = ShareContent.commentary(
+      text: entry.text,
+      reference: commentaryEntryReference(entry,
+          book: widget.book, chapter: widget.chapter),
+      source: entry.source,
+      author: entry.author,
+      eyebrow: context.l10n.studyCommentaryEyebrow.toUpperCase(),
+    );
+    await ShareService.copyText(context, content.plain);
+    if (!mounted) return;
+    _copiedTimer?.cancel();
+    setState(() => _copied = true);
+    _copiedTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
   Widget _buildEntryContent(ThemeData theme, ReadingTokens tokens,
       CommentaryEntry entry, TypographyState typography) {
     return SelectionArea(
@@ -759,7 +822,6 @@ class _CommentaryViewState extends ConsumerState<CommentaryView> {
         typography: typography,
         tokens: tokens,
         scopeLabel: _scopeLabel(entry),
-        onShare: () => _shareEntry(entry),
         standalone: false,
       ),
     );
@@ -871,6 +933,7 @@ void showCommentaryBottomSheet(
   int? verse,
   String? verseText,
   StudySheetTab initialTab = StudySheetTab.commentary,
+  bool chapterOnly = false,
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -931,18 +994,7 @@ void showCommentaryBottomSheet(
                           isCompact: true,
                           scrollController: scrollController,
                           initialTab: initialTab,
-                          onExpand: () {
-                            Navigator.of(context).pop(); // dismiss sheet
-                            Navigator.of(context).push(
-                              CupertinoPageRoute<void>(
-                                builder: (_) => CommentaryHubScreen(
-                                  book: book,
-                                  chapter: chapter,
-                                  verse: verse,
-                                ),
-                              ),
-                            );
-                          },
+                          chapterOnly: chapterOnly,
                         ),
                       ),
                     ],

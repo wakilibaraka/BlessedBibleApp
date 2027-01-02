@@ -126,6 +126,14 @@ the pack entries are cleaned. Not retested on phone after the clean install
 because the wireless adb connection dropped; share image/PDF and the expanded
 hub speaker still need a final live check.
 
+Livecheck checkpoint (SM-S906B, Android 16, release build): checked Screen
+rotation in Settings (Auto, Portrait, Landscape rotate the app and the choice
+persists), the chapter title opening chapter-only commentary, the lean verse
+sheet with Copy, Bookmark and Share (no maximize button), the speaker beside
+the source title, and the share sheet's pinned Text, Image and PDF actions.
+The wireless adb device and the camera app interrupted a few checks; the UI was
+left on Auto and the phone passed the spot checks it completed.
+
 - [ ] **Casting lots animation** ("Surprise me" on Today, or the cast-lots button): the die spins and settles in under a second, the ripple fades, then the dialog closes and opens the verse. Colours follow the active theme on Light, Sepia, Dark and one 3D Pop theme. With Remove animations on, the die stays still and the label shows at once.
 - [ ] **Compact Listen sheet**: opens at about 62% of the screen, drags between half and three quarters, and the content scrolls inside. "When a chapter ends" is one row of three buttons.
 - [ ] **Audio downloads**: pause, resume and cancel work for one chapter and for a whole book; a paused chapter starts again from the start on resume.

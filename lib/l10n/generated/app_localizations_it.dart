@@ -2160,6 +2160,22 @@ class AppLocalizationsIt extends AppLocalizations {
       'Impedisce lo standby durante la lettura';
 
   @override
+  String get settingsOrientationTitle => 'Rotazione schermo';
+
+  @override
+  String get settingsOrientationSubtitle =>
+      'Mantieni l\'app in un solo orientamento o segui il telefono.';
+
+  @override
+  String get settingsOrientationAuto => 'Auto';
+
+  @override
+  String get settingsOrientationPortrait => 'Verticale';
+
+  @override
+  String get settingsOrientationLandscape => 'Orizzontale';
+
+  @override
   String get settingsRestartOnboarding => 'Riavvia la configurazione';
 
   @override

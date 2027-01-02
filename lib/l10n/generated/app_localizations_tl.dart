@@ -2159,6 +2159,22 @@ class AppLocalizationsTl extends AppLocalizations {
       'Pigilan ang pag-sleep habang nagbabasa';
 
   @override
+  String get settingsOrientationTitle => 'Pag-ikot ng screen';
+
+  @override
+  String get settingsOrientationSubtitle =>
+      'Panatilihin ang app sa isang orientasyon o sundan ang telepono.';
+
+  @override
+  String get settingsOrientationAuto => 'Auto';
+
+  @override
+  String get settingsOrientationPortrait => 'Patayo';
+
+  @override
+  String get settingsOrientationLandscape => 'Pahiga';
+
+  @override
   String get settingsRestartOnboarding => 'Ulitin ang onboarding';
 
   @override

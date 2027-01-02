@@ -2152,6 +2152,22 @@ class AppLocalizationsSw extends AppLocalizations {
   String get settingsKeepAwakeSubtitle => 'Zuia kifaa kulala unaposoma';
 
   @override
+  String get settingsOrientationTitle => 'Mzunguko wa skrini';
+
+  @override
+  String get settingsOrientationSubtitle =>
+      'Weka programu katika mwelekeo mmoja au fuata simu yako.';
+
+  @override
+  String get settingsOrientationAuto => 'Auto';
+
+  @override
+  String get settingsOrientationPortrait => 'Wima';
+
+  @override
+  String get settingsOrientationLandscape => 'Mlalo';
+
+  @override
   String get settingsRestartOnboarding => 'Anza upya utangulizi';
 
   @override

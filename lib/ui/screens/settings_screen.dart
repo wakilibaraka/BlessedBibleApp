@@ -743,6 +743,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       SettingsPillCard(
         children: [
           Consumer(builder: (context, ref, _) {
+            final orientation =
+                ref.watch(readSettingsProvider.select((s) => s.appOrientation));
+            return AnimatedSegmentedTile<AppOrientation>(
+              title: context.l10n.settingsOrientationTitle,
+              subtitle: context.l10n.settingsOrientationSubtitle,
+              selectedValue: orientation,
+              options: [
+                MapEntry(
+                    AppOrientation.auto, context.l10n.settingsOrientationAuto),
+                MapEntry(AppOrientation.portrait,
+                    context.l10n.settingsOrientationPortrait),
+                MapEntry(AppOrientation.landscape,
+                    context.l10n.settingsOrientationLandscape),
+              ],
+              onChanged: (val) {
+                HapticFeedback.selectionClick();
+                ref.read(readSettingsProvider.notifier).setAppOrientation(val);
+              },
+            );
+          }),
+        ],
+      ),
+      SettingsPillCard(
+        children: [
+          Consumer(builder: (context, ref, _) {
             final theme = Theme.of(context);
             return ListTile(
               title: Text(context.l10n.settingsRestartOnboarding),

@@ -3548,6 +3548,36 @@ abstract class AppLocalizations {
   /// **'Prevent device from sleeping while reading'**
   String get settingsKeepAwakeSubtitle;
 
+  /// No description provided for @settingsOrientationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen rotation'**
+  String get settingsOrientationTitle;
+
+  /// No description provided for @settingsOrientationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app in one orientation, or follow your phone.'**
+  String get settingsOrientationSubtitle;
+
+  /// No description provided for @settingsOrientationAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get settingsOrientationAuto;
+
+  /// No description provided for @settingsOrientationPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get settingsOrientationPortrait;
+
+  /// No description provided for @settingsOrientationLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get settingsOrientationLandscape;
+
   /// No description provided for @settingsRestartOnboarding.
   ///
   /// In en, this message translates to:

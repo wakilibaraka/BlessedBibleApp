@@ -1751,6 +1751,13 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                           final finalHeadingText =
                                                               pericopeHeading
                                                                   ?.title;
+                                                          final hasChapterCommentary =
+                                                              chaptersWithCommentary
+                                                                      .contains(
+                                                                          '${fc.book.name}|${fc.chapter.number}') ||
+                                                                  jfbMarkers
+                                                                      .contains(
+                                                                          '${fc.book.name}|${fc.chapter.number}');
 
                                                           return Column(
                                                             crossAxisAlignment:
@@ -1770,32 +1777,57 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                     left: 15.0,
                                                                     right: 12.0,
                                                                   ),
-                                                                  child: Text(
-                                                                    finalHeadingText,
-                                                                    style: theme
-                                                                        .textTheme
-                                                                        .titleSmall
-                                                                        ?.copyWith(
-                                                                      color: theme
-                                                                          .primaryColor,
-                                                                      fontSize:
-                                                                          typography.fontSize *
-                                                                              1.05,
-                                                                      fontFamily:
-                                                                          typography
-                                                                              .fontFamily,
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w600,
-                                                                      fontStyle:
-                                                                          FontStyle
-                                                                              .italic,
-                                                                      letterSpacing:
-                                                                          0.1,
+                                                                  child:
+                                                                      Semantics(
+                                                                    button:
+                                                                        hasChapterCommentary,
+                                                                    label:
+                                                                        '$finalHeadingText. ${context.l10n.readChapterCommentary}',
+                                                                    child:
+                                                                        InkWell(
+                                                                      onTap: hasChapterCommentary
+                                                                          ? () => showCommentaryBottomSheet(
+                                                                                context,
+                                                                                book: fc.book.name,
+                                                                                chapter: fc.chapter.number,
+                                                                                verse: null,
+                                                                                chapterOnly: true,
+                                                                              )
+                                                                          : null,
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                              Radii.sm),
+                                                                      child:
+                                                                          Padding(
+                                                                        padding: const EdgeInsets
+                                                                            .symmetric(
+                                                                            vertical:
+                                                                                4),
+                                                                        child:
+                                                                            Text(
+                                                                          finalHeadingText,
+                                                                          style: theme
+                                                                              .textTheme
+                                                                              .titleSmall
+                                                                              ?.copyWith(
+                                                                            color:
+                                                                                theme.primaryColor,
+                                                                            fontSize:
+                                                                                typography.fontSize * 1.05,
+                                                                            fontFamily:
+                                                                                typography.fontFamily,
+                                                                            fontWeight:
+                                                                                FontWeight.w600,
+                                                                            fontStyle:
+                                                                                FontStyle.italic,
+                                                                            letterSpacing:
+                                                                                0.1,
+                                                                          ),
+                                                                          textAlign:
+                                                                              TextAlign.left,
+                                                                        ),
+                                                                      ),
                                                                     ),
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .left,
                                                                   ),
                                                                 ),
                                                               ],
