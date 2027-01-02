@@ -100,3 +100,17 @@ final translationChapterProvider = FutureProvider.autoDispose
   return bibleDbService.getChapter(
       key.translationId, key.bookNumber, key.chapterNumber);
 });
+
+typedef StrongsChapterKey = ({int bookNumber, int chapterNumber});
+
+/// Strong's-tagged KJV verses for the current chapter, loaded only while
+/// the Strong's option is on. Empty when the table is unavailable.
+final strongsChapterProvider = FutureProvider.autoDispose
+    .family<Map<int, String>, StrongsChapterKey>((ref, key) async {
+  try {
+    return await bibleDbService.getKjvStrongsChapter(
+        key.bookNumber, key.chapterNumber);
+  } catch (_) {
+    return const <int, String>{};
+  }
+});

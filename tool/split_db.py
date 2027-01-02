@@ -6,7 +6,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, 'assets', 'bible', 'bible.db')
 
 KEEP_TRANSLATIONS = [
-    'kjv', 'web', 'bbe', 'kjv_strongs', 
+    'kjv', 'web', 'bbe', 
     'swh_ulb', 'ita_dio', 'ron_btf', 'fra_lsg', 'tgl_ulb'
 ]
 

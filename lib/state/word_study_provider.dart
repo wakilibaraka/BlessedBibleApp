@@ -5,22 +5,20 @@ import '../utils/word_study.dart';
 
 typedef WordStudyStrongsKey = ({int bookNumber, int chapter, int verse});
 
-/// Strong's words for one verse, read from the installed KJV-with-Strong's
-/// pack. Returns an empty map when the pack is missing or unreadable.
+/// Strong's words for one verse, read from the core KJV Strong's table.
+/// Returns an empty map when the verse has no tags or the table is unavailable.
 final wordStudyStrongsProvider =
     FutureProvider.family<Map<String, List<String>>, WordStudyStrongsKey>(
         (ref, key) async {
   try {
-    final verses = await bibleDbService.getChapter(
-      'kjv_strongs',
+    final tagged = await bibleDbService.getKjvStrongsVerse(
       key.bookNumber,
       key.chapter,
+      key.verse,
     );
-    for (final verse in verses) {
-      if (verse.number == key.verse) return strongsWordsInVerse(verse.text);
-    }
+    if (tagged != null) return strongsWordsInVerse(tagged);
   } catch (_) {
-    // Pack not installed: the Word Study tab still shows terms and concordance.
+    // Leave the Word Study tab usable with its terms and concordance links.
   }
   return const {};
 });

@@ -5,14 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../models/commentary_entry.dart';
 import '../../state/bible_provider.dart';
-import '../../state/translation_provider.dart';
 import '../../state/typography_provider.dart';
 import '../../state/word_study_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/reading_tokens.dart';
 import '../../utils/word_study.dart';
 import '../screens/concordance_screen.dart';
-import '../sheets/translation_picker_sheet.dart';
 import 'prose_text.dart';
 import 'strongs_entry_sheet.dart';
 
@@ -93,12 +91,6 @@ class WordStudyView extends ConsumerWidget {
                 .value ??
             const <String, List<String>>{}
         : const <String, List<String>>{};
-    final translations = ref.watch(availableTranslationsProvider).value;
-    final packMissing = verse != null &&
-        bookNumber != null &&
-        translations != null &&
-        !translations.any((t) => t.translationId == 'kjv_strongs');
-
     final grouped = <String, List<WordStudyTerm>>{};
     for (final term in terms) {
       grouped
@@ -152,34 +144,6 @@ class WordStudyView extends ConsumerWidget {
               ink: ink,
             ),
         ],
-        if (packMissing)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.xl),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.settingsStrongsPackRequired('7.7 MB'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: tokens.readingInkMuted,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useRootNavigator: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const TranslationPickerSheet(),
-                    );
-                  },
-                  child: Text(l10n.settingsStrongsGetIt),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }

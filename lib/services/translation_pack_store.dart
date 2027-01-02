@@ -73,7 +73,8 @@ class PackMeta {
 /// translation under `<support>/packs/<id>.db`, plus a `catalog.json`
 /// describing installed packs.
 ///
-/// - KJV + KJV-Strong's live in the core database (never deletable).
+/// - KJV + BBE live in the core database (never deletable); Strong's tags
+///   for KJV also live in the core `strongs_verses` table.
 /// - Bundled packs ship compressed in `assets/packs/` and are extracted on
 ///   demand; deleting one just removes the file, restoring re-extracts from the
 ///   APK (instant, offline). Downloaded packs are fetched over the network.
@@ -186,9 +187,9 @@ class TranslationPackStore {
     ),
   };
 
-  /// Packs withdrawn from the app (e.g. found to be under copyright).
-  /// Removed from devices that installed them on the next start.
-  static const List<String> retiredPackIds = [];
+  /// Packs withdrawn from the app (e.g. found to be under copyright, or
+  /// merged into the core KJV). Removed from devices on the next start.
+  static const List<String> retiredPackIds = ['kjv_strongs'];
 
   static bool isCoreId(String id) => coreIds.contains(id);
 

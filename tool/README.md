@@ -10,6 +10,7 @@ everything from the repo root.
 | `build_bible_db.dart` | One-off builder for `assets/bible/bible.db` (`dart run tool/build_bible_db.dart`). |
 | `split_db.py` | Splits non-core translations out of `bible.db` into per-translation pack DBs. |
 | `build_content.py` | Builds and checks content packs and refreshes `content_packs/manifest.json` (`--check-only`, `--refresh-manifest`). |
+| `build_kjv_strongs.py` | Rebuilds the core `strongs_verses` table (KJV + Strong's tags) from eBible `eng-kjv2006` USFM and `assets/bible/bible.db.gz`. |
 | `content_sizes.py` | Reports the size of bundled content. |
 | `check_complete.dart` | Inspects the bible.helloao.org `complete.json` format for a translation. |
 | `check_license.dart`, `check_hinirv.dart` | Look up a translation's license on bible.helloao.org. |

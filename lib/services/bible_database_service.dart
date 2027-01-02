@@ -32,8 +32,9 @@ class BibleDatabaseService {
   ///
   /// History: 1 = single-file layout (P0); 2 = core + translation packs
   /// (KJV + KJV-Strong's backbone); 3 = BBE joins the backbone in core,
-  /// KJV-Strong's becomes a downloadable pack.
-  static const int contentVersion = 3;
+  /// KJV-Strong's becomes a downloadable pack; 4 = Strong's tags live in
+  /// the core `strongs_verses` table beside the one KJV translation.
+  static const int contentVersion = 4;
   static const String _contentVersionKey = 'content_version';
   static const String _schemaReadyVersionKey = 'bible_db_schema_ready_v';
   static const String _repairAttemptsKey = 'content_repair_attempts';
@@ -50,6 +51,7 @@ class BibleDatabaseService {
     'dictionary',
     'cross_references',
     'strongs_lexicon',
+    'strongs_verses',
   ];
 
   Database? _db;
@@ -691,9 +693,9 @@ class BibleDatabaseService {
     );
   }
 
-  /// Routes a translation id to its database: backbone ids (kjv,
-  /// kjv_strongs) live in the core database, everything else in its
-  /// standalone pack file (opened lazily, read-only). Throws [StateError]
+  /// Routes a translation id to its database: backbone ids (kjv, bbe)
+  /// live in the core database, everything else in its standalone pack
+  /// file (opened lazily, read-only). Throws [StateError]
   /// when the translation is not installed — callers render restore /
   /// download UI instead of blank content.
   Future<Database> _dbForTranslation(String translationId) async {
@@ -745,6 +747,37 @@ class BibleDatabaseService {
               text: map['text'] as String,
             ))
         .toList();
+  }
+
+  /// Strong's-tagged KJV texts for one chapter, keyed by verse number.
+  /// Falls back to an empty map when an old core database is still repairing.
+  Future<Map<int, String>> getKjvStrongsChapter(
+      int bookNumber, int chapterNumber) async {
+    final db = await database;
+    final rows = await db.query(
+      'strongs_verses',
+      columns: ['verse', 'text'],
+      where: 'book_number = ? AND chapter = ?',
+      whereArgs: [bookNumber, chapterNumber],
+      orderBy: 'verse ASC',
+    );
+    return {
+      for (final row in rows) row['verse'] as int: row['text'] as String,
+    };
+  }
+
+  /// Strong's-tagged KJV text for one verse, or null when unavailable.
+  Future<String?> getKjvStrongsVerse(
+      int bookNumber, int chapterNumber, int verseNumber) async {
+    final db = await database;
+    final rows = await db.query(
+      'strongs_verses',
+      columns: ['text'],
+      where: 'book_number = ? AND chapter = ? AND verse = ?',
+      whereArgs: [bookNumber, chapterNumber, verseNumber],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['text'] as String?;
   }
 
   Future<BibleVerse?> getVerse(String translationId, int bookNumber,

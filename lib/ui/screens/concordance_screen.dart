@@ -124,10 +124,9 @@ class _ConcordanceScreenState extends ConsumerState<ConcordanceScreen> {
   /// Human-readable name for a translation id, from the download registry.
   String _translationName(String id) {
     if (id == 'kjv') return 'KJV';
-    if (id == 'kjv_strongs') return "KJV with Strong's";
     if (id == 'bbe') return 'BBE';
     for (final t in TranslationDownloader.downloadableTranslations) {
-      if ((t['id'] as String?) == id) return t['name'] as String? ?? id;
+      if ((t['db_id'] ?? t['id']) == id) return t['name'] as String? ?? id;
     }
     return id;
   }
