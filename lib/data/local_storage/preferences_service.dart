@@ -7,7 +7,22 @@ import '../../state/search_engine.dart';
 class PreferencesService {
   final SharedPreferences prefs;
 
-  PreferencesService(this.prefs);
+  PreferencesService(this.prefs) {
+    // KJV with Strong's is now the one KJV translation plus the Strong's
+    // display option. Migrate old selections once so users keep their view.
+    var usedKjvStrongs = false;
+    if (prefs.getString(_activeTranslationKey) == 'kjv_strongs') {
+      prefs.setString(_activeTranslationKey, 'kjv');
+      usedKjvStrongs = true;
+    }
+    if (prefs.getString(_secondaryTranslationKey) == 'kjv_strongs') {
+      prefs.setString(_secondaryTranslationKey, 'kjv');
+      usedKjvStrongs = true;
+    }
+    if (usedKjvStrongs && !prefs.containsKey('show_strongs_numbers')) {
+      prefs.setBool('show_strongs_numbers', true);
+    }
+  }
 
   static const String _searchHistoryKey = 'search_history';
   static const String _searchQueriesKey = 'recent_search_queries';

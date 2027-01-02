@@ -1189,7 +1189,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       }
     }
     final pericopesNotifier = ref.read(pericopesProvider.notifier);
-    final readSettings = ref.watch(readSettingsProvider);
     final selectedVerses = ref.watch(readSelectionProvider);
 
     final jfbMarkers = isReadTabActive
@@ -1482,10 +1481,23 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                           ref.watch(activeTranslationProvider);
                                       final secondaryTrans = ref
                                           .watch(secondaryTranslationProvider);
-                                      final readingLayout = ref
-                                          .watch(readSettingsProvider)
-                                          .readingLayout;
                                       final bookNum = fc.bookNumber;
+                                      final readSettings =
+                                          ref.watch(readSettingsProvider);
+                                      final readingLayout =
+                                          readSettings.readingLayout;
+                                      final strongsChapter = readSettings
+                                              .showStrongsNumbers
+                                          ? ref
+                                                  .watch(
+                                                      strongsChapterProvider((
+                                                    bookNumber: bookNum,
+                                                    chapterNumber:
+                                                        fc.chapter.number,
+                                                  )))
+                                                  .value ??
+                                              const <int, String>{}
+                                          : const <int, String>{};
                                       List<BibleVerse>? versesFor(
                                           String translationId) {
                                         if (translationId == 'kjv') {
@@ -1970,6 +1982,8 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                     theme,
                                                                     typography,
                                                                     appThemeMode,
+                                                                    strongsChapter:
+                                                                        strongsChapter,
                                                                     hasCommentary:
                                                                         hasCommentary,
                                                                     wordStudyOnly:
@@ -2498,7 +2512,8 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       ThemeData theme,
       TypographyState typography,
       AppThemeMode appThemeMode,
-      {bool hasCommentary = false,
+      {Map<int, String> strongsChapter = const {},
+      bool hasCommentary = false,
       bool wordStudyOnly = false,
       bool hasDevotional = false,
       bool hasStudyNote = false,
@@ -2515,10 +2530,21 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
         ref.watch(readSettingsProvider.select((s) => s.showStrongsNumbers));
     final strongsStyle =
         ref.watch(readSettingsProvider.select((s) => s.strongsIndicatorStyle));
+    BibleVerse displayVerse(BibleVerse verse, String? translationId) {
+      if (showStrongs &&
+          translationId == 'kjv' &&
+          strongsChapter[verse.number] != null) {
+        return BibleVerse(
+          number: verse.number,
+          text: strongsChapter[verse.number]!,
+        );
+      }
+      return verse;
+    }
 
     final primary = _buildNormalVerse(
       context,
-      primaryVerse,
+      displayVerse(primaryVerse, activeTrans),
       theme,
       typography,
       appThemeMode,
@@ -2555,7 +2581,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
       final secondary = _buildNormalVerse(
         context,
-        secondaryVerse,
+        displayVerse(secondaryVerse, secondaryTrans),
         theme,
         secondaryTypography,
         appThemeMode,
@@ -2600,7 +2626,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
 
       final secondary = _buildNormalVerse(
         context,
-        secondaryVerse,
+        displayVerse(secondaryVerse, secondaryTrans),
         theme,
         secondaryTypography,
         appThemeMode,
@@ -2686,7 +2712,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             if (verse == null) return const SizedBox.shrink();
             return _buildNormalVerse(
               context,
-              verse,
+              displayVerse(verse, activeChipId),
               theme,
               secondaryTypography,
               appThemeMode,

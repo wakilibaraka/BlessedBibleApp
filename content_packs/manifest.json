@@ -1,12 +1,12 @@
 {
   "core": {
-    "file": "bible.db",
-    "bytes": 52973568,
-    "sizeMB": 50.52,
-    "sha256": "7f6ee6870a1c56d7da8e120899f90ae143cb80f5b12ba6bfab5e1e0a45687acb",
+    "file": "bible.db.gz",
+    "bytes": 18530493,
+    "sizeMB": 17.67,
+    "sha256": "2b0c8e4cda65fe299925bc017c3cd679211dc8438ffc06d99834d8c046b0d55b",
     "translations": [
       "kjv",
-      "kjv_strongs"
+      "bbe"
     ]
   },
   "packs": {
@@ -187,24 +187,6 @@
         "language_name": "Spanish",
         "translation_name": "Reina Valera 1909",
         "abbreviation": "RV1909",
-        "license": "Public Domain",
-        "is_complete": 1,
-        "is_downloaded": 1
-      }
-    },
-    "kjv_strongs": {
-      "file": "kjv_strongs.db",
-      "bytes": 8114176,
-      "sizeMB": 7.74,
-      "sha256": "1adece5cf1de520059216e1aaef8cd94ea268966570353e776546d8034425cfa",
-      "id": "kjv_strongs",
-      "verses": 31102,
-      "meta": {
-        "translation_id": "kjv_strongs",
-        "language_code": "en",
-        "language_name": "English",
-        "translation_name": "KJV with Strongs",
-        "abbreviation": "KJVS",
         "license": "Public Domain",
         "is_complete": 1,
         "is_downloaded": 1

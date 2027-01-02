@@ -16,11 +16,8 @@ class TranslationDownloader {
   /// from eBible.org. Each translation is one `complete.json` file.
   static const String _helloaoApi = 'https://bible.helloao.org/api';
 
-  /// KJV with Strong's isn't on the Free Use Bible API; it's served from
-  /// this repository's Git LFS copy (content_packs/) and hash-verified.
-  static const String _repoPacksBase =
-      'https://media.githubusercontent.com/media/wakilibaraka/BlessedBibleApp/main/content_packs';
-
+  /// Strong's tags for KJV ship inside the core database asset, so KJV
+  /// needs no separate download.
   /// Public-domain OSIS texts from seven1m/open-bibles, pinned to a commit
   /// so the bytes never change under the recorded sha256.
   static const String _openBiblesBase =
@@ -69,19 +66,6 @@ class TranslationDownloader {
       'sha256':
           '91f9b0c1447d96400a1cc0e7200eb37f74570b323a71ee16c497d681cd55b863',
       'fixLegacyHungarian': true,
-    },
-    {
-      'id': 'kjv_strongs',
-      'lang': 'en',
-      'langName': 'English',
-      'name': "KJV with Strong's",
-      'abbr': 'KJVS',
-      'license': 'Public Domain',
-      'sizeMB': 7.7,
-      'source': 'prebuilt',
-      'url': '$_repoPacksBase/kjv_strongs.db',
-      'sha256':
-          '1adece5cf1de520059216e1aaef8cd94ea268966570353e776546d8034425cfa',
     },
     // Bundled packs the user deleted: restored from the APK (instant,
     // offline) instead of downloaded. Sizes measured from built packs.

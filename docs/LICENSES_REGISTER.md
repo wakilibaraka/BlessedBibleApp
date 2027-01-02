@@ -25,7 +25,7 @@ Status: ✅ OK to ship · ⚠️ verify before release · ⛔ do not ship as-is
 | Text | Where | License | Status |
 | --- | --- | --- | --- |
 | King James Version (1769 text) | `bible.db` core | Public domain (US); Crown patent in UK (item 9) | ✅ |
-| KJV with Strong's numbers | `content_packs/kjv_strongs.db` | Public domain | ✅ |
+| KJV with Strong's numbers | `bible.db` core `strongs_verses` table; tags from eBible.org `eng-kjv2006` USFM (public domain) | Public domain (US); Crown patent in UK (item 9) | ✅ |
 | Bible in Basic English (1965) | `bible.db` core | Public domain in the US | ✅ |
 | World English Bible | `content_packs/web.db` | Public domain | ✅ |
 | Reina-Valera 1909 | `content_packs/spa_r09.db` | Public domain | ✅ |
@@ -35,7 +35,7 @@ Status: ✅ OK to ship · ⚠️ verify before release · ⛔ do not ship as-is
 | Diodati 1885 | `assets/packs/ita_dio.db` | Public domain | ✅ |
 | Russian Synodal, Chinese Union Version, Arabic Van Dyck, Korean 1910, Ukrainian Kulish | downloaded | Public domain | ✅ |
 
-**Download source:** every downloadable translation except KJV with Strong's and Hungarian Károli (from [open-bibles](https://github.com/seven1m/open-bibles), pinned commit + sha256) comes from the [Free Use Bible API](https://bible.helloao.org) (`/api/{id}/complete.json`; MIT tooling, texts from eBible.org). KJV with Strong's is served from this repository's own Git LFS copy (`content_packs/kjv_strongs.db`, sha256-verified). CI (`tool/check_translation_sources.py`) checks that every catalog entry resolves to a complete 66-book text.
+**Download source:** every downloadable translation except Hungarian Károli (from [open-bibles](https://github.com/seven1m/open-bibles), pinned commit + sha256) comes from the [Free Use Bible API](https://bible.helloao.org) (`/api/{id}/complete.json`; MIT tooling, texts from eBible.org). KJV Strong's tags are bundled in the core `strongs_verses` table, built from the public-domain eBible.org [`eng-kjv2006` USFM](https://ebible.org/Scriptures/eng-kjv2006_usfm.zip) by `tool/build_kjv_strongs.py`; there is no separate download. CI (`tool/check_translation_sources.py`) checks that every catalog entry resolves to a complete 66-book text.
 
 | Polish Updated Gdańsk Bible (UBG) | downloaded (`pol_ubg`) | © 2018 Fundacja Wrota Nadziei, CC BY-ND 4.0: redistribution incl. commercial, attribution, no changes to the words; credited in app | ✅ |
 | Czech Kralice Bible 1613 | downloaded (`ces_bkr`) | Public domain | ✅ |

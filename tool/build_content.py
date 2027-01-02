@@ -2,9 +2,10 @@
 """Build the offline-first content layout (P2).
 
 Reads the full content-source database (all translations) and produces:
-  - assets/bible/bible.db   CORE: kjv + kjv_strongs + cross_references +
-                            dictionary + strongs_lexicon (+ app tables at
-                            runtime). Never deletable, always self-healed.
+  - assets/bible/bible.db   CORE: kjv + bbe + strongs_verses (Strong's tags
+                            for KJV) + cross_references + dictionary +
+                            strongs_lexicon (+ app tables at runtime).
+                            Never deletable, always self-healed.
   - assets/packs/<id>.db    Bundled, user-deletable packs:
                             swh_ulb, ita_dio, fra_lsg, ron_btf, tgl_ulb
                             (copied to the device on first run; restore =
@@ -38,12 +39,11 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE_IDS = ("kjv", "bbe")
 BUNDLED_PACK_IDS = ("swh_ulb", "ita_dio", "fra_lsg", "ron_btf", "tgl_ulb")
 # Upload packs rebuildable from a legacy full source DB.
-FULL_SOURCE_PACKS = ("web", "kjv_strongs")
+FULL_SOURCE_PACKS = ("web",)
 # Upload packs whose only durable source is their content_packs file itself
 # (original stray DBs were removed after extraction).
 SELF_SOURCED_PACKS = ("deu_l12", "nld_", "por_blj", "spa_r09")
-EXPECTED_UPLOAD_IDS = ("web", "kjv_strongs",
-                       "deu_l12", "nld_", "por_blj", "spa_r09")
+EXPECTED_UPLOAD_IDS = ("web", "deu_l12", "nld_", "por_blj", "spa_r09")
 PACKS_DIR = ROOT / "assets" / "packs"
 UPLOAD_DIR = ROOT / "content_packs"
 
@@ -70,7 +70,7 @@ PACK_INDEX = ("CREATE INDEX idx_verses_pack ON "
 
 EXPECTED_CORE_TABLES = (
     "verses", "translations", "dictionary",
-    "cross_references", "strongs_lexicon",
+    "cross_references", "strongs_lexicon", "strongs_verses",
 )
 
 
@@ -189,8 +189,7 @@ def build_core(full_db, out_path):
                 assert t in tables, f"core missing table {t}"
             assert count(con, "SELECT COUNT(*) FROM verses WHERE"
                               " translation_id='kjv'") == 31102
-            assert count(con, "SELECT COUNT(*) FROM verses WHERE"
-                              " translation_id='kjv_strongs'") == 31102
+            assert count(con, "SELECT COUNT(*) FROM strongs_verses") == 31102
             assert count(con, "SELECT COUNT(*) FROM translations") == 2
             assert count(con, "SELECT COUNT(*) FROM cross_references") == 857710
             assert count(con, "SELECT COUNT(*) FROM dictionary") == 8686
@@ -232,6 +231,7 @@ def check_only():
             "core verse count"
         assert count(con, "SELECT COUNT(*) FROM verses WHERE"
                           " translation_id='bbe'") == 31102
+        assert count(con, "SELECT COUNT(*) FROM strongs_verses") == 31102
     finally:
         con.close()
     for tid in BUNDLED_PACK_IDS:
@@ -279,7 +279,7 @@ def main():
         print("  python3 tool/build_content.py --check-only")
         print("  python3 tool/build_content.py --refresh-manifest")
         print("  python3 tool/build_content.py --full-source=/tmp/full.db")
-        print("      (rebuilds web + kjv_strongs upload packs from a legacy")
+        print("      (rebuilds web upload pack from a legacy")
         print("       9-translation source DB; materialize from git history)")
         return 1
 
@@ -289,7 +289,7 @@ def main():
     try:
         tids = sorted(r[0] for r in src.execute(
             "SELECT translation_id FROM translations"))
-        for need in ("web", "kjv_strongs"):
+        for need in ("web",):
             assert need in tids, f"full source lacks {need}: {tids}"
     finally:
         src.close()
