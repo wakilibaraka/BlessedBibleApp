@@ -6,6 +6,7 @@ import '../data/local_storage/preferences_service.dart';
 import 'package:flutter/foundation.dart';
 import '../utils/isolate_parsers.dart';
 import '../utils/log.dart';
+import '../utils/word_study.dart';
 
 final loadJfbProvider = NotifierProvider<JfbRequested, bool>(JfbRequested.new);
 
@@ -43,6 +44,93 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
   Set<String> _cachedBooksLower = {};
   Set<String> _cachedChaptersLower = {};
   Set<String> _cachedVerseKeysLower = {};
+  List<CommentaryEntry>? _indexedSource;
+  final Map<String, List<CommentaryEntry>> _verseIndex = {};
+  final Map<String, List<CommentaryEntry>> _chapterVerseIndex = {};
+  final Map<String, List<CommentaryEntry>> _chapterAllIndex = {};
+  final Map<String, List<CommentaryEntry>> _chapterIndex = {};
+  final Map<String, List<CommentaryEntry>> _bookIndex = {};
+  final Map<String, List<CommentaryEntry>> _topicIndex = {};
+  final Map<String, Set<int>> _proseVersesByChapter = {};
+  final Map<String, Set<int>> _wordStudyVersesByChapter = {};
+
+  /// Builds lookup maps once per loaded entry list. Filtering all ~25k entries
+  /// for every sheet build and scroll tick caused jank on long chapters.
+  void _ensureIndex() {
+    final list = state.value ?? const <CommentaryEntry>[];
+    if (identical(list, _indexedSource)) return;
+    _indexedSource = list;
+    _verseIndex.clear();
+    _chapterVerseIndex.clear();
+    _chapterAllIndex.clear();
+    _chapterIndex.clear();
+    _bookIndex.clear();
+    _topicIndex.clear();
+    _proseVersesByChapter.clear();
+    _wordStudyVersesByChapter.clear();
+
+    for (final e in list) {
+      if (e.category == StudyContentCategory.devotional) continue;
+      final scope = e.scope;
+      if (scope.type == 'topic') {
+        final topic = scope.topic?.toLowerCase();
+        if (topic != null) _topicIndex.putIfAbsent(topic, () => []).add(e);
+        continue;
+      }
+      final book = scope.book?.toLowerCase();
+      if (book == null) continue;
+      final chapter = scope.chapter;
+      if (scope.type == 'verse' && chapter != null && scope.verse != null) {
+        _verseIndex
+            .putIfAbsent('$book|$chapter|${scope.verse}', () => [])
+            .add(e);
+        _chapterVerseIndex.putIfAbsent('$book|$chapter', () => []).add(e);
+        _chapterAllIndex.putIfAbsent('$book|$chapter', () => []).add(e);
+      } else if (scope.type == 'chapter' && chapter != null) {
+        _chapterIndex.putIfAbsent('$book|$chapter', () => []).add(e);
+        _chapterAllIndex.putIfAbsent('$book|$chapter', () => []).add(e);
+      } else if (scope.type == 'book') {
+        _bookIndex.putIfAbsent(book, () => []).add(e);
+      }
+    }
+    for (final entries in _chapterVerseIndex.values) {
+      entries
+          .sort((a, b) => (a.scope.verse ?? 0).compareTo(b.scope.verse ?? 0));
+    }
+  }
+
+  /// Verses in [chapter] that have prose commentary, not only definitions.
+  Set<int> versesWithProseCommentaryInChapter(String book, int chapter) {
+    _classifyChapter(book, chapter);
+    return _proseVersesByChapter['${book.toLowerCase()}|$chapter'] ??
+        const <int>{};
+  }
+
+  /// Verses in [chapter] that have only word-study definitions.
+  Set<int> versesWithWordStudyInChapter(String book, int chapter) {
+    _classifyChapter(book, chapter);
+    return _wordStudyVersesByChapter['${book.toLowerCase()}|$chapter'] ??
+        const <int>{};
+  }
+
+  void _classifyChapter(String book, int chapter) {
+    _ensureIndex();
+    final key = '${book.toLowerCase()}|$chapter';
+    if (_proseVersesByChapter.containsKey(key)) return;
+    final prose = <int>{};
+    final words = <int>{};
+    for (final e in _chapterVerseIndex[key] ?? const <CommentaryEntry>[]) {
+      final verse = e.scope.verse;
+      if (verse == null) continue;
+      if (entryHasCommentaryProse(e)) {
+        prose.add(verse);
+      } else if (entryHasWordStudy(e)) {
+        words.add(verse);
+      }
+    }
+    _proseVersesByChapter[key] = Set.unmodifiable(prose);
+    _wordStudyVersesByChapter[key] = Set.unmodifiable(words);
+  }
 
   @override
   Future<List<CommentaryEntry>> build() async {
@@ -136,65 +224,40 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
   Set<String> get versesWithNotesSet => _cachedVersesWithNotes;
   Set<String> get chaptersWithCommentarySet => _cachedChapters;
 
-  /// Devotionals stay in the Study tab and never appear as commentary.
-  static bool _isCommentary(CommentaryEntry e) =>
-      e.category != StudyContentCategory.devotional;
-
   List<CommentaryEntry> commentaryForVerse(
       String book, int chapter, int verse) {
-    final list = state.value ?? [];
-    return list
-        .where((e) =>
-            _isCommentary(e) &&
-            e.scope.type == 'verse' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase() &&
-            e.scope.chapter == chapter &&
-            e.scope.verse == verse)
-        .toList();
+    _ensureIndex();
+    return _verseIndex['${book.toLowerCase()}|$chapter|$verse'] ??
+        const <CommentaryEntry>[];
   }
 
   List<CommentaryEntry> commentaryForChapterVerses(String book, int chapter) {
-    final list = state.value ?? [];
-    final entries = list
-        .where((e) =>
-            _isCommentary(e) &&
-            e.scope.type == 'verse' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase() &&
-            e.scope.chapter == chapter)
-        .toList();
-    entries.sort((a, b) => (a.scope.verse ?? 0).compareTo(b.scope.verse ?? 0));
-    return entries;
+    _ensureIndex();
+    return _chapterVerseIndex['${book.toLowerCase()}|$chapter'] ??
+        const <CommentaryEntry>[];
   }
 
   List<CommentaryEntry> commentaryForChapter(String book, int chapter) {
-    final list = state.value ?? [];
-    return list
-        .where((e) =>
-            _isCommentary(e) &&
-            e.scope.type == 'chapter' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase() &&
-            e.scope.chapter == chapter)
-        .toList();
+    _ensureIndex();
+    return _chapterIndex['${book.toLowerCase()}|$chapter'] ??
+        const <CommentaryEntry>[];
+  }
+
+  /// Chapter and verse studies for a chapter together, in source order.
+  List<CommentaryEntry> commentaryForChapterAll(String book, int chapter) {
+    _ensureIndex();
+    return _chapterAllIndex['${book.toLowerCase()}|$chapter'] ??
+        const <CommentaryEntry>[];
   }
 
   List<CommentaryEntry> commentaryForBook(String book) {
-    final list = state.value ?? [];
-    return list
-        .where((e) =>
-            _isCommentary(e) &&
-            e.scope.type == 'book' &&
-            e.scope.book?.toLowerCase() == book.toLowerCase())
-        .toList();
+    _ensureIndex();
+    return _bookIndex[book.toLowerCase()] ?? const <CommentaryEntry>[];
   }
 
   List<CommentaryEntry> commentaryForTopic(String topic) {
-    final list = state.value ?? [];
-    return list
-        .where((e) =>
-            _isCommentary(e) &&
-            e.scope.type == 'topic' &&
-            e.scope.topic?.toLowerCase() == topic.toLowerCase())
-        .toList();
+    _ensureIndex();
+    return _topicIndex[topic.toLowerCase()] ?? const <CommentaryEntry>[];
   }
 
   bool hasCommentary(String book, int chapter, int? verse) {

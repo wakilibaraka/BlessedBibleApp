@@ -191,8 +191,10 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
                 onRetry: () => ref.invalidate(commentaryProvider),
               ),
             ),
-            data: (entries) {
-              final filtered = _filter(entries);
+            data: (_) {
+              final filtered = _filter(ref
+                  .read(commentaryProvider.notifier)
+                  .commentaryForChapterAll(widget.book, widget.chapter));
               if (_tab == StudySheetTab.wordStudy) {
                 return SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),

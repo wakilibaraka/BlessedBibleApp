@@ -4,7 +4,6 @@
 // for neighbouring verses are not mistaken for duplicates.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -201,7 +200,7 @@ void main() {
   });
 
   testWidgets(
-      'verse sheet hides chapter studies and shows three header actions',
+      'verse sheet hides chapter studies and shows Bookmark and Share actions',
       (tester) async {
     await _pumpSheet(
       tester,
@@ -240,26 +239,16 @@ void main() {
         findsNothing);
     expect(find.textContaining('Devotional note', findRichText: true),
         findsNothing);
-    expect(find.byTooltip('Copy'), findsOneWidget);
+    expect(find.byTooltip('Copy'), findsNothing);
     expect(find.byTooltip('Bookmark commentary'), findsOneWidget);
     expect(find.byTooltip('Share'), findsOneWidget);
     expect(find.byTooltip('Expand to full screen'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('header copy puts the entry text on the clipboard',
+  testWidgets(
+      'definition-only verse opens Word study instead of empty commentary',
       (tester) async {
-    String? copied;
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') {
-        copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
-      }
-      return null;
-    });
-    addTearDown(() =>
-        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await _pumpSheet(
       tester,
       entries: [
@@ -268,7 +257,7 @@ void main() {
             book: 'Hebrews',
             chapter: 7,
             verse: 2,
-            text: 'Copy this study for me.'),
+            text: 'gave--a gloss for this verse.'),
       ],
       book: 'Hebrews',
       chapter: 7,
@@ -276,9 +265,46 @@ void main() {
       verseText: _verse2,
     );
 
-    await tester.tap(find.byTooltip('Copy'));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(copied, contains('Copy this study for me.'));
+    expect(find.text('1 term'), findsOneWidget);
+    expect(find.text('gave'), findsOneWidget);
+    expect(find.textContaining('a gloss for this verse.', findRichText: true),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('heavy chapter switches tabs and scrolls without error',
+      (tester) async {
+    final entries = [
+      for (var verse = 1; verse <= 2; verse++)
+        for (var i = 0; i < 60; i++)
+          _entry(
+              id: 'heb-7-$verse-$i',
+              book: 'Hebrews',
+              chapter: 7,
+              verse: verse,
+              text: i.isEven
+                  ? 'Term $verse$i--a short gloss.'
+                  : 'Prose study $verse$i with enough words to read.'),
+    ];
+    await _pumpSheet(
+      tester,
+      entries: entries,
+      book: 'Hebrews',
+      chapter: 7,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('study_tab_word_study')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Term 10'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('study_tab_commentary')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Hebrews 7'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

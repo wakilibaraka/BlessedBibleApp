@@ -147,30 +147,43 @@ class _CommentaryVerseCardState extends State<CommentaryVerseCard> {
               Container(width: 3, color: widget.accent.withValues(alpha: 0.7)),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: Space.sm,
                         children: [
-                          Icon(Icons.format_quote_rounded,
-                              size: 15, color: widget.accent),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              context.referenceInLocale(widget.reference),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: widget.accent,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.format_quote_rounded,
+                                  size: 15, color: widget.accent),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  context.referenceInLocale(widget.reference),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: widget.accent,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
+                          _OpenInContext(
+                              accent: widget.accent,
+                              onTap: widget.onTap,
+                              alignStart: true,
+                              compact: true),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 2),
                       verse,
                       if (_clampable && !_expanded)
                         TextButton(
@@ -188,13 +201,7 @@ class _CommentaryVerseCardState extends State<CommentaryVerseCard> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                        )
-                      else
-                        const SizedBox(height: 2),
-                      _OpenInContext(
-                          accent: widget.accent,
-                          onTap: widget.onTap,
-                          alignStart: true),
+                        ),
                     ],
                   ),
                 ),
@@ -213,11 +220,13 @@ class _OpenInContext extends StatelessWidget {
   final Color accent;
   final VoidCallback? onTap;
   final bool alignStart;
+  final bool compact;
 
   const _OpenInContext({
     required this.accent,
     required this.onTap,
     required this.alignStart,
+    this.compact = false,
   });
 
   @override
@@ -228,23 +237,33 @@ class _OpenInContext extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(Radii.sm),
-        child: Row(
-          mainAxisSize: alignStart ? MainAxisSize.min : MainAxisSize.max,
-          mainAxisAlignment:
-              alignStart ? MainAxisAlignment.start : MainAxisAlignment.center,
-          children: [
-            Text(
-              context.l10n.studyTapToReadInContext,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: accent.withValues(alpha: 0.85),
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
+        child: Padding(
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 4)
+              : EdgeInsets.zero,
+          child: Row(
+            mainAxisSize: alignStart ? MainAxisSize.min : MainAxisSize.max,
+            mainAxisAlignment:
+                alignStart ? MainAxisAlignment.start : MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  context.l10n.studyTapToReadInContext,
+                  maxLines: compact ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: accent.withValues(alpha: 0.85),
+                    fontSize: compact ? TypeScale.micro : null,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.arrow_forward_rounded,
-                size: 13, color: accent.withValues(alpha: 0.85)),
-          ],
+              const SizedBox(width: 4),
+              Icon(Icons.arrow_forward_rounded,
+                  size: 13, color: accent.withValues(alpha: 0.85)),
+            ],
+          ),
         ),
       ),
     );

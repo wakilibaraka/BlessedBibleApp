@@ -336,6 +336,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   Timer? _scrollEndTimer;
 
   Timer? _pageDebounceTimer;
+  bool _requestedJfbWarmup = false;
   void Function(bool disposing)? _pendingPageSave;
 
   void _flushPendingReadState({bool disposing = false}) {
@@ -1177,6 +1178,15 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     if (isReadTabActive) {
       ref.watch(pericopesProvider); // Trigger rebuild on load
       ref.watch(commentaryProvider); // trigger rebuild on state changes
+      // Warm the JFB text in the background once the reader is visible. This
+      // makes the first commentary sheet open fast and lets definition-only
+      // verses show their Word study icon without waiting for a tap.
+      if (!_requestedJfbWarmup) {
+        _requestedJfbWarmup = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) ref.read(loadJfbProvider.notifier).open();
+        });
+      }
     }
     final pericopesNotifier = ref.read(pericopesProvider.notifier);
     final readSettings = ref.watch(readSettingsProvider);
@@ -1706,6 +1716,25 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                 kBottomDockInset +
                                                                 24.0);
 
+                                                        final commentaryNotifier =
+                                                            ref.read(
+                                                                commentaryProvider
+                                                                    .notifier);
+                                                        final proseCommentaryVerses =
+                                                            commentaryNotifier
+                                                                .versesWithProseCommentaryInChapter(
+                                                                    fc.book
+                                                                        .name,
+                                                                    fc.chapter
+                                                                        .number);
+                                                        final wordStudyVerses =
+                                                            commentaryNotifier
+                                                                .versesWithWordStudyInChapter(
+                                                                    fc.book
+                                                                        .name,
+                                                                    fc.chapter
+                                                                        .number);
+
                                                         Widget buildVerseItem(
                                                             BuildContext
                                                                 context,
@@ -1853,11 +1882,27 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                   final verseKey =
                                                                       '${fc.book.name}|${fc.chapter.number}|${verse.number}';
                                                                   final bool
-                                                                      hasCommentary =
-                                                                      versesWithCommentary.contains(
+                                                                      hasProseCommentary =
+                                                                      proseCommentaryVerses
+                                                                          .contains(
+                                                                              verse.number);
+                                                                  final bool
+                                                                      hasWordStudy =
+                                                                      wordStudyVerses
+                                                                          .contains(
+                                                                              verse.number);
+                                                                  final bool hasCommentary = versesWithCommentary
+                                                                          .contains(
                                                                               verseKey) ||
-                                                                          jfbMarkers
-                                                                              .contains(verseKey);
+                                                                      jfbMarkers
+                                                                          .contains(
+                                                                              verseKey) ||
+                                                                      hasProseCommentary ||
+                                                                      hasWordStudy;
+                                                                  final bool
+                                                                      wordStudyOnly =
+                                                                      !hasProseCommentary &&
+                                                                          hasWordStudy;
                                                                   final bool
                                                                       hasDevotional =
                                                                       versesWithDevotionals
@@ -1927,6 +1972,8 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                     appThemeMode,
                                                                     hasCommentary:
                                                                         hasCommentary,
+                                                                    wordStudyOnly:
+                                                                        wordStudyOnly,
                                                                     hasDevotional:
                                                                         hasDevotional,
                                                                     hasStudyNote:
@@ -1935,7 +1982,10 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                                                                         verse
                                                                             .number,
                                                                         verse
-                                                                            .text),
+                                                                            .text,
+                                                                        initialTab: wordStudyOnly
+                                                                            ? StudySheetTab.wordStudy
+                                                                            : StudySheetTab.commentary),
                                                                     onDevotionalTap:
                                                                         () async {
                                                                       unawaited(
@@ -2368,11 +2418,17 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                 Offstage(
                     offstage: passage != null,
                     child: CommentaryView(
-                      key: ValueKey((study.book, study.chapter, study.verse)),
+                      key: ValueKey((
+                        study.book,
+                        study.chapter,
+                        study.verse,
+                        study.initialTab
+                      )),
                       book: study.book,
                       chapter: study.chapter,
                       verse: study.verse,
                       verseText: study.text,
+                      initialTab: study.initialTab,
                       isCompact: true,
                     )),
                 if (passage != null)
@@ -2395,10 +2451,17 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     ]);
   }
 
-  ({String book, int chapter, int verse, String text})? _sideStudy;
+  ({
+    String book,
+    int chapter,
+    int verse,
+    String text,
+    StudySheetTab initialTab
+  })? _sideStudy;
   String? _sideReference;
 
-  void _showCommentaryBottomSheet(int verseNumber, String verseText) {
+  void _showCommentaryBottomSheet(int verseNumber, String verseText,
+      {StudySheetTab initialTab = StudySheetTab.commentary}) {
     if (!mounted) return;
     final loc = ref.read(readLocationProvider);
     if (MediaQuery.sizeOf(context).width >= 900) {
@@ -2408,7 +2471,8 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
           book: loc.bookName,
           chapter: loc.chapter,
           verse: verseNumber,
-          text: verseText
+          text: verseText,
+          initialTab: initialTab
         );
       });
       return;
@@ -2419,6 +2483,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       chapter: loc.chapter,
       verse: verseNumber,
       verseText: verseText,
+      initialTab: initialTab,
     );
   }
 
@@ -2434,6 +2499,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       TypographyState typography,
       AppThemeMode appThemeMode,
       {bool hasCommentary = false,
+      bool wordStudyOnly = false,
       bool hasDevotional = false,
       bool hasStudyNote = false,
       VoidCallback? onCommentaryTap,
@@ -2457,6 +2523,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       typography,
       appThemeMode,
       hasCommentary: hasCommentary,
+      wordStudyOnly: wordStudyOnly,
       hasDevotional: hasDevotional,
       hasStudyNote: hasStudyNote,
       onCommentaryTap: onCommentaryTap,
@@ -2816,6 +2883,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   Widget _buildNormalVerse(BuildContext context, BibleVerse verse,
       ThemeData theme, TypographyState typography, AppThemeMode appThemeMode,
       {bool hasCommentary = false,
+      bool wordStudyOnly = false,
       bool hasDevotional = false,
       bool hasStudyNote = false,
       VoidCallback? onCommentaryTap,
@@ -3117,7 +3185,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             alignment: PlaceholderAlignment.middle,
             child: Semantics(
               button: true,
-              label: context.l10n.readActionCommentary,
+              label: wordStudyOnly
+                  ? context.l10n.studyWordStudy
+                  : context.l10n.readActionCommentary,
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: onCommentaryTap,
@@ -3126,7 +3196,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                   padding: const EdgeInsets.symmetric(
                       horizontal: 6.0, vertical: 8.0),
                   child: Icon(
-                    Icons.library_books_rounded,
+                    wordStudyOnly
+                        ? Icons.rate_review_rounded
+                        : Icons.library_books_rounded,
                     color: starColor,
                     size: typography.fontSize * 0.85,
                   ),

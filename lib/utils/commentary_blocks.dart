@@ -47,13 +47,25 @@ class CommentaryBlock {
 /// Only structure the source already carries is used: blank lines, sentence
 /// ends and the `word--gloss` convention. Running prose is never re-broken on
 /// guesswork, so a plain 1,400-character paragraph stays one paragraph.
-List<CommentaryBlock> parseCommentaryBlocks(String raw) {
+List<CommentaryBlock> parseCommentaryBlocks(String raw,
+    {bool stopAtFirstNonDefinition = false}) {
   final blocks = <CommentaryBlock>[];
   for (final paragraph in proseParagraphs(raw)) {
-    _parseParagraph(paragraph, blocks);
+    _parseParagraph(paragraph, blocks,
+        stopAtFirstNonDefinition: stopAtFirstNonDefinition);
+    if (stopAtFirstNonDefinition &&
+        blocks.any((b) => b.kind != CommentaryBlockKind.definition)) {
+      break;
+    }
   }
   return blocks;
 }
+
+/// Fast check used on long chapter lists: stop at the first heading or prose
+/// block instead of parsing the whole entry.
+bool hasCommentaryProseFast(String raw) =>
+    parseCommentaryBlocks(raw, stopAtFirstNonDefinition: true)
+        .any((block) => block.kind != CommentaryBlockKind.definition);
 
 final RegExp _sentenceBreak =
     RegExp(r'(?<=[.!?])\s+(?=[A-Z0-9"“(\u2018\u201c])');
@@ -64,7 +76,8 @@ final RegExp _sentenceBreak =
 const int _proseBlockLimit = 480;
 final RegExp _languageLead = RegExp(r'^(Greek|Hebrew)\s*,\s*');
 
-void _parseParagraph(String paragraph, List<CommentaryBlock> blocks) {
+void _parseParagraph(String paragraph, List<CommentaryBlock> blocks,
+    {bool stopAtFirstNonDefinition = false}) {
   if (_isHeading(paragraph)) {
     blocks.add(CommentaryBlock.heading(typographicProse(paragraph)));
     return;
@@ -89,6 +102,11 @@ void _parseParagraph(String paragraph, List<CommentaryBlock> blocks) {
           '${blocks.last.text} ${typographicProse(sentence)}',
         );
       } else {
+        if (stopAtFirstNonDefinition) {
+          flush();
+          blocks.add(CommentaryBlock.paragraph(typographicProse(sentence)));
+          return;
+        }
         pending.write(typographicProse(sentence));
         pending.write(' ');
         if (pending.length >= _proseBlockLimit) flush();
