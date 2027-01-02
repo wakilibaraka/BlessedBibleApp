@@ -16,6 +16,24 @@ class WordStudyTerm {
   });
 }
 
+final Expando<List<CommentaryBlock>> _entryBlocks =
+    Expando<List<CommentaryBlock>>('commentaryBlocks');
+final Expando<bool> _entryProse = Expando<bool>('commentaryProse');
+
+/// Parsed blocks for [entry], reused across rebuilds and tabs. Parsing a
+/// chapter's entries on every build made long chapters stall the sheet.
+List<CommentaryBlock> commentaryBlocksFor(CommentaryEntry entry) =>
+    _entryBlocks[entry] ??= parseCommentaryBlocks(entry.text);
+
+/// True when [entry] carries prose or a heading, not only definitions.
+/// Uses an early-exit scan so chapter lists stay fast on first open.
+bool entryHasCommentaryProse(CommentaryEntry entry) =>
+    _entryProse[entry] ??= hasCommentaryProseFast(entry.text);
+
+/// True when [entry] carries at least one word-study definition.
+bool entryHasWordStudy(CommentaryEntry entry) => commentaryBlocksFor(entry)
+    .any((block) => block.kind == CommentaryBlockKind.definition);
+
 /// Extracts the `term--gloss` blocks from [entries], keeping the first gloss
 /// for each term name (case-insensitive).
 List<WordStudyTerm> wordStudyTermsFor(Iterable<CommentaryEntry> entries) {
@@ -23,7 +41,7 @@ List<WordStudyTerm> wordStudyTermsFor(Iterable<CommentaryEntry> entries) {
   final terms = <WordStudyTerm>[];
   for (final entry in entries) {
     final source = entry.source.isNotEmpty ? entry.source : entry.author;
-    for (final block in parseCommentaryBlocks(entry.text)) {
+    for (final block in commentaryBlocksFor(entry)) {
       if (block.kind != CommentaryBlockKind.definition) continue;
       final term = (block.term ?? '').trim();
       if (term.isEmpty) continue;

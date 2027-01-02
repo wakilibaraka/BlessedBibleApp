@@ -39,9 +39,19 @@ class CommentaryBlocksView extends StatefulWidget {
 }
 
 class _CommentaryBlocksViewState extends State<CommentaryBlocksView> {
+  late List<CommentaryBlock> _blocks = parseCommentaryBlocks(widget.text);
+
+  @override
+  void didUpdateWidget(covariant CommentaryBlocksView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text) {
+      _blocks = parseCommentaryBlocks(widget.text);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final blocks = parseCommentaryBlocks(widget.text);
+    final blocks = _blocks;
     final children = <Widget>[];
     var firstParagraph = true;
 

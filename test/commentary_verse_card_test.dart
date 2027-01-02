@@ -15,6 +15,7 @@ import 'package:the_blessed_bible/models/commentary_entry.dart';
 import 'package:the_blessed_bible/models/study_content_category.dart';
 import 'package:the_blessed_bible/state/bible_provider.dart';
 import 'package:the_blessed_bible/state/commentary_provider.dart';
+import 'package:the_blessed_bible/state/typography_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/widgets/commentary_prose.dart';
 import 'package:the_blessed_bible/ui/widgets/commentary_view.dart';
@@ -93,6 +94,45 @@ void main() {
     expect(find.textContaining(_verse26, findRichText: true), findsOneWidget);
     // The caller's text belongs to 11:27, not to the verse being labelled.
     expect(find.textContaining(_verse27, findRichText: true), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('read-in-context action sits beside the red reference',
+      (tester) async {
+    var opened = false;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme(16),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: Scaffold(
+        body: SizedBox(
+          width: 600,
+          child: CommentaryVerseCard(
+            reference: 'Revelation 17:1',
+            verseText: _verse26,
+            ink: Colors.black,
+            accent: Colors.red,
+            surface: Colors.white,
+            border: Colors.grey,
+            shadow: Colors.black12,
+            typography: const TypographyState(),
+            onTap: () => opened = true,
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final reference = find.text('Revelation 17:1');
+    final action = find.text('Tap to read in context');
+    expect(reference, findsOneWidget);
+    expect(action, findsOneWidget);
+    final refCenter = tester.getCenter(reference);
+    final actionCenter = tester.getCenter(action);
+    expect((refCenter.dy - actionCenter.dy).abs(), lessThan(24));
+    expect(actionCenter.dx, greaterThan(refCenter.dx));
+    await tester.tap(action);
+    expect(opened, isTrue);
     expect(tester.takeException(), isNull);
   });
 }
