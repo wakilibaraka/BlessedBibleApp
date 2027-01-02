@@ -775,6 +775,11 @@ class StoryOfTheDaySection extends ConsumerWidget {
                         child: Image.asset(
                           'assets/devotional/art/${story.plateSlug}.webp',
                           fit: BoxFit.cover,
+                          // Decode to the displayed width, not the full plate.
+                          cacheWidth: (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .clamp(360, 1080)
+                              .round(),
                           errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                         ),
                       ),

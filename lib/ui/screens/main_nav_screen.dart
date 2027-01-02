@@ -29,79 +29,173 @@ import '../../state/immersive_mode_provider.dart';
 import '../../state/user_data_provider.dart';
 import '../../state/read_location_provider.dart';
 import '../../state/read_settings_provider.dart';
+import '../../state/home_provider.dart';
+import '../../state/wotd_provider.dart';
+import '../../state/notes_provider.dart';
+import '../../state/journal_provider.dart';
+import '../../state/streak_provider.dart';
+import '../../state/reading_plan_provider.dart';
 import '../widgets/casting_lots.dart';
 
-/// An [IndexedStack] that builds the open tab first and the others one per
-/// frame after that, instead of all five in the first frame.
+/// Keeps the tabs the user has visited alive, but mounts a tab only on its
+/// first visit.
 ///
-/// Every tab used to build the moment Home appeared: the reader, search,
-/// study and settings screens (and the providers they start) all landed in
-/// one frame, which is part of why Home froze on launch. Tabs still stay
-/// alive once built, and a tab that is opened before its turn is built
-/// right away.
-class _StaggeredTabStack extends StatefulWidget {
+/// The old shell built all five tabs a little after launch (one every 250 ms),
+/// so the heavy screens and their providers ran while the user was still
+/// reading. Now a tab is built the first time it is opened; afterwards it stays
+/// mounted offstage so its scroll position and state are kept, with tickers
+/// paused until it is active again.
+class _LazyTabStack extends StatefulWidget {
   final int index;
   final List<Widget> children;
 
-  const _StaggeredTabStack({required this.index, required this.children});
+  const _LazyTabStack({required this.index, required this.children});
 
   @override
-  State<_StaggeredTabStack> createState() => _StaggeredTabStackState();
+  State<_LazyTabStack> createState() => _LazyTabStackState();
 }
 
-class _StaggeredTabStackState extends State<_StaggeredTabStack> {
-  // Lets Home's own first frames, entrance animations, and initial data
-  // settle completely before hidden offscreen tabs start warming up.
-  static const _firstDelay = Duration(milliseconds: 1500);
-  static const _gap = Duration(milliseconds: 250);
-
-  late final Set<int> _built = {widget.index};
-  Timer? _timer;
+class _LazyTabStackState extends State<_LazyTabStack> {
+  late final Set<int> _mounted = {widget.index};
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer(_firstDelay, _buildNext);
-  }
-
-  void _buildNext() {
-    if (!mounted) return;
-    final next = Iterable<int>.generate(widget.children.length)
-        .where((i) => !_built.contains(i))
-        .firstOrNull;
-    if (next == null) return;
-    setState(() => _built.add(next));
-    // Wait for that tab's frame before starting the next one.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _timer = Timer(_gap, _buildNext);
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant _StaggeredTabStack oldWidget) {
+  void didUpdateWidget(covariant _LazyTabStack oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _built.add(widget.index);
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
+    _mounted.add(widget.index);
   }
 
   @override
   Widget build(BuildContext context) {
-    return IndexedStack(
-      index: widget.index,
+    return Stack(
+      fit: StackFit.expand,
       children: [
         for (var i = 0; i < widget.children.length; i++)
-          if (_built.contains(i))
-            TickerMode(enabled: i == widget.index, child: widget.children[i])
-          else
-            const SizedBox.shrink(),
+          if (_mounted.contains(i))
+            KeyedSubtree(
+              key: ValueKey<int>(i),
+              child: Offstage(
+                offstage: i != widget.index,
+                child: TickerMode(
+                  enabled: i == widget.index,
+                  child: widget.children[i],
+                ),
+              ),
+            ),
       ],
     );
   }
+}
+
+/// Tier 1: after the first frame, on short idle gaps, warm only the light
+/// data the first tap on Home, Study, WOTD and VOTD needs.
+///
+/// Each step is its own timer callback so a frame can run between steps. Full
+/// commentary, the Doré gallery, plan JSON for unstarted plans and secondary
+/// translations stay lazy. Pre-warm stops for good when the app goes to the
+/// background or reports memory pressure.
+class _TabPrewarmer extends ConsumerStatefulWidget {
+  const _TabPrewarmer();
+
+  @override
+  ConsumerState<_TabPrewarmer> createState() => _TabPrewarmerState();
+}
+
+class _TabPrewarmerState extends ConsumerState<_TabPrewarmer>
+    with WidgetsBindingObserver {
+  static const _firstIdleDelay = Duration(milliseconds: 700);
+  static const _stepGap = Duration(milliseconds: 180);
+
+  Timer? _timer;
+  int _step = 0;
+  bool _stopped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_stopped) {
+        _timer = Timer(_firstIdleDelay, _runNext);
+      }
+    });
+  }
+
+  void _warmWordOfTheDay() {
+    // Daily cache first; on a fresh install this runs the dictionary query.
+    ref.read(wordOfTheDayProvider);
+  }
+
+  void _warmVotd() {
+    // Starts the small override cache and today's cached Verse of the Day.
+    ref.read(votdOverrideProvider);
+    ref.read(homeProvider);
+  }
+
+  void _warmStudySummaries() {
+    // Counts and first screens of Study only: no plan JSON for plans the user
+    // has not started, no commentary gallery, no Doré images.
+    ref.read(bookmarksProvider);
+    ref.read(highlightsProvider);
+    ref.read(notesProvider);
+    ref.read(journalProvider);
+    ref.read(streakProvider);
+    final activeIds = ref.read(activePlanIdsProvider);
+    if (activeIds.isNotEmpty) {
+      ref.read(readingPlanProvider(activeIds.first));
+    }
+  }
+
+  void _runNext() {
+    _timer = null;
+    if (!mounted || _stopped) return;
+    final action = switch (_step) {
+      0 => _warmWordOfTheDay,
+      1 => _warmVotd,
+      2 => _warmStudySummaries,
+      _ => null,
+    };
+    if (action == null) return;
+    try {
+      action();
+    } catch (_) {
+      // A missing DB or a test override must never break navigation.
+    }
+    _step++;
+    if (_step < 3 && !_stopped) {
+      _timer = Timer(_stepGap, _runNext);
+    }
+  }
+
+  void _stop() {
+    _stopped = true;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _stop();
+    }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    _stop();
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 const double kBottomDockHeight = 64.0;
@@ -213,7 +307,7 @@ class MainNavScreen extends ConsumerWidget {
                     kBottomDockInset * 2 + kBottomDockHeight + kBottomDockGap,
                 child: const MiniAudioPlayer(),
               ),
-              _StaggeredTabStack(
+              _LazyTabStack(
                 index: currentIndex,
                 children: screens.asMap().entries.map((entry) {
                   // The reader's opaque Scaffold supplies its own background.
@@ -231,6 +325,7 @@ class MainNavScreen extends ConsumerWidget {
                   );
                 }).toList(),
               ),
+              const _TabPrewarmer(),
             ],
           ),
           bottomNavigationBar: SafeArea(

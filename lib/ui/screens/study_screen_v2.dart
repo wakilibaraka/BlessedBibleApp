@@ -13,7 +13,6 @@ import '../../state/study_layout_provider.dart';
 import 'today_screen.dart';
 import 'votd_archive_screen.dart';
 import '../../data/study_greetings.dart';
-import '../../data/let_read.dart';
 import '../../state/user_data_provider.dart'
     show bookmarksProvider, highlightsProvider;
 import '../../data/local_storage/preferences_service.dart';
@@ -243,20 +242,79 @@ class _StudyScreenV2State extends ConsumerState<StudyScreenV2> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final streak = ref.watch(streakProvider);
+    final streak = ref.watch(streakProvider.select((s) => (
+          s.consecutiveDays,
+          s.distinctDaysThisYear,
+        )));
     final now = DateTime.now();
     final greeting = greetingFor(
       l10n: context.l10n,
       now: now,
-      streakCount: streak.count,
-      distinctDaysThisYear: streak.distinctDaysThisYear,
+      streakCount: streak.$1,
+      distinctDaysThisYear: streak.$2,
     );
     final layout = ref.watch(studyLayoutProvider);
     final cards = _orderedCards(layout);
 
+    const gap = 12.0;
+
+    // Two sizes only: Full and Half. [span] overrides the stored span (an
+    // unpaired half renders Full).
+    Widget cardBox(StudyCardConfig card, {CardSpan? span}) {
+      final framed = _CardBody(
+        id: card.id,
+        span: span ?? card.span,
+        planTitle: _planTitle,
+        onOpen: _push,
+      );
+      return Semantics(
+        // Screen readers reach the long-press sheet by name.
+        customSemanticsActions: {
+          CustomSemanticsAction(label: context.l10n.studyCardSize): () =>
+              _showCardSize(card, cards),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            _showCardSize(card, cards);
+          },
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: framed,
+          ),
+        ),
+      );
+    }
+
+    // Pack halves into pairs; full cards own rows.
+    final rows = <List<StudyCardConfig>>[];
+    StudyCardConfig? pendingHalf;
+    for (final card in cards) {
+      if (card.span == CardSpan.half) {
+        if (pendingHalf == null) {
+          pendingHalf = card;
+        } else {
+          rows.add([pendingHalf, card]);
+          pendingHalf = null;
+        }
+      } else {
+        if (pendingHalf != null) {
+          rows.add([pendingHalf]);
+          pendingHalf = null;
+        }
+        rows.add([card]);
+      }
+    }
+    if (pendingHalf != null) {
+      rows.add([pendingHalf]);
+    }
+
+    // Lazy list: only rows near the viewport build. A Study visit used to
+    // build all eight cards (and start every provider they watch) in one
+    // frame, even the cards far below the fold.
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -264,148 +322,89 @@ class _StudyScreenV2State extends ConsumerState<StudyScreenV2> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 800),
-            child: ListView(
+            child: ListView.builder(
+              key: const PageStorageKey('studyList'),
               padding: const EdgeInsets.fromLTRB(20, 32, 20, 180),
-              children: [
-                // Greeting + account: eyebrow/title/subtitle rhythm
-                // mirrors the cards below; avatar centers on the block.
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+              itemCount: rows.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  // Greeting + account: eyebrow/title/subtitle rhythm
+                  // mirrors the cards below; avatar centers on the block.
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          V2Eyebrow(greetingEyebrow(now, context.l10n)),
-                          const SizedBox(height: 2),
-                          Text(
-                            greeting.title,
-                            key: const Key('studyGreetingTitle'),
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                V2Eyebrow(greetingEyebrow(now, context.l10n)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  greeting.title,
+                                  key: const Key('studyGreetingTitle'),
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  greeting.subtitle,
+                                  key: const Key('studyGreetingSubtitle'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            greeting.subtitle,
-                            key: const Key('studyGreetingSubtitle'),
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.6),
+                          Semantics(
+                            button: true,
+                            label: context.l10n.accountAccount,
+                            excludeSemantics: true,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                showAccountMenu(context);
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.all(4),
+                                // 40 avatar + 2x4 padding = 48dp target.
+                                child: AccountAvatar(size: 40),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    Semantics(
-                      button: true,
-                      label: context.l10n.accountAccount,
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          showAccountMenu(context);
-                        },
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          // 40 avatar + 2x4 padding = 48dp target.
-                          child: AccountAvatar(size: 40),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                // Cards (Full default; halves pair up).
-                Builder(
-                  builder: (context) {
-                    const gap = 12.0;
-
-                    // Two sizes only: Full and Half. [span] overrides the
-                    // stored span (an unpaired half renders Full).
-                    Widget cardBox(StudyCardConfig card, {CardSpan? span}) {
-                      final framed = _CardBody(
-                        id: card.id,
-                        span: span ?? card.span,
-                        planTitle: _planTitle,
-                        onOpen: _push,
-                      );
-                      return Semantics(
-                        // Screen readers reach the long-press sheet by name.
-                        customSemanticsActions: {
-                          CustomSemanticsAction(
-                                  label: context.l10n.studyCardSize):
-                              () => _showCardSize(card, cards),
-                        },
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onLongPress: () {
-                            HapticFeedback.mediumImpact();
-                            _showCardSize(card, cards);
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: framed,
-                          ),
-                        ),
-                      );
-                    }
-
-                    // Pack halves into pairs; full cards own rows.
-                    final rows = <List<StudyCardConfig>>[];
-                    StudyCardConfig? pendingHalf;
-                    for (final card in cards) {
-                      if (card.span == CardSpan.half) {
-                        if (pendingHalf == null) {
-                          pendingHalf = card;
-                        } else {
-                          rows.add([pendingHalf, card]);
-                          pendingHalf = null;
-                        }
-                      } else {
-                        if (pendingHalf != null) {
-                          rows.add([pendingHalf]);
-                          pendingHalf = null;
-                        }
-                        rows.add([card]);
-                      }
-                    }
-                    if (pendingHalf != null) {
-                      rows.add([pendingHalf]);
-                    }
-
-                    return Column(
-                      // Stretch so a card whose content has no Expanded/
-                      // Spacer still fills its row instead of collapsing to
-                      // its text width (Full = full width, always).
+                      const SizedBox(height: 14),
+                    ],
+                  );
+                }
+                final row = rows[index - 1];
+                if (row.length == 2) {
+                  // The cards carry the bottom gap themselves, so the row
+                  // must not add a second one: every row keeps the same
+                  // 12dp rhythm.
+                  return IntrinsicHeight(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final row in rows)
-                          if (row.length == 2)
-                            // The cards carry the bottom gap themselves, so
-                            // the row must not add a second one: every row
-                            // in the column keeps the same 12dp rhythm.
-                            IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(child: cardBox(row[0])),
-                                  const SizedBox(width: gap),
-                                  Expanded(child: cardBox(row[1])),
-                                ],
-                              ),
-                            )
-                          else
-                            // A lone half has no partner to match, so it
-                            // takes the full row instead of leaving a gap.
-                            cardBox(row[0], span: CardSpan.full),
+                        Expanded(child: cardBox(row[0])),
+                        const SizedBox(width: gap),
+                        Expanded(child: cardBox(row[1])),
                       ],
-                    );
-                  },
-                ),
-              ],
+                    ),
+                  );
+                }
+                // A lone half has no partner to match, so it takes the full
+                // row instead of leaving a gap.
+                return cardBox(row[0], span: CardSpan.full);
+              },
             ),
           ),
         ),
@@ -1104,11 +1103,11 @@ class _VotdCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final pool = ref.watch(votdPoolProvider);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final votdEntry =
-        pool.isEmpty ? null : pool[votdIndexFor(pool.length, today)];
+    // Use today's resolved Verse of the Day instead of watching the whole
+    // commentary pool here: that synchronous scan (tens of thousands of
+    // entries) ran on the UI isolate as soon as Study mounted.
+    final votd = ref.watch(homeProvider.select((h) => h.verseOfTheDay));
+    final hasVotd = votd.reference.isNotEmpty;
     const iconBox = 34.0;
 
     void openArchive() => onOpen(const VotdArchiveScreen());
@@ -1138,13 +1137,13 @@ class _VotdCard extends ConsumerWidget {
           const SizedBox(height: 8),
           V2Eyebrow(l10n.studyVerseOfTheDayHistory),
           const SizedBox(height: 2),
-          Text(votdEntry?.reference ?? l10n.studyVerseOfTheDay,
+          Text(hasVotd ? votd.reference : l10n.studyVerseOfTheDay,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.bold,
               )),
-          if (span == CardSpan.full && votdEntry != null) ...[
+          if (span == CardSpan.full && hasVotd) ...[
             const SizedBox(height: 4),
-            Text(votdEntry.text,
+            Text(votd.text,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontStyle: FontStyle.italic,
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

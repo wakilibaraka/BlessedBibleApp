@@ -15,7 +15,15 @@ import 'package:the_blessed_bible/ui/widgets/account_menu.dart';
 import 'package:the_blessed_bible/ui/widgets/study_v2_widgets.dart';
 
 void main() {
-  Future<void> pumpHub(WidgetTester tester, {FakeAuthGateway? gateway}) async {
+  Future<void> pumpHub(WidgetTester tester,
+      {FakeAuthGateway? gateway, bool tall = false}) async {
+    if (tall) {
+      // The hub builds cards lazily, so give the tests that check every card
+      // a viewport tall enough to hold them all.
+      tester.view.physicalSize = const Size(1080, 6600);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+    }
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
@@ -36,7 +44,7 @@ void main() {
 
   testWidgets('hub shows greeting, avatar and full-width cards',
       (tester) async {
-    await pumpHub(tester);
+    await pumpHub(tester, tall: true);
 
     // Contextual greeting header (title + subtitle rotate daily).
     expect(find.byKey(const Key('studyGreetingTitle')), findsOneWidget);
@@ -59,8 +67,9 @@ void main() {
   // column sits on the same 12dp rhythm. Cards that shrink-wrap to their
   // text used to break this (Full rendering narrower than Full).
   testWidgets('hub cards keep one width system top to bottom', (tester) async {
-    // Phone-sized viewport: 360dp wide, so card widths are stable numbers.
-    tester.view.physicalSize = const Size(1080, 2340);
+    // Phone-sized width (360dp) so card widths are stable numbers, and tall
+    // enough that the lazy list builds every card for the rhythm check.
+    tester.view.physicalSize = const Size(1080, 6600);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     await pumpHub(tester);

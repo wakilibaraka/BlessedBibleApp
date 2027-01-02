@@ -128,6 +128,10 @@ final votdPoolProvider = Provider<List<VerseOfTheDay>>((ref) {
   // heading or a two-word pointer, which is why some days showed a single
   // clipped line. Keep the fullest entry per verse, then drop verses whose best
   // entry is still too short to be worth the card.
+  //
+  // Compare raw lengths here. Normalizing every one of the ~22k entries on the
+  // UI isolate took seconds (a visible freeze when Home first opened); the
+  // actual excerpt is normalized lazily only for the day's card.
   final fullest = <String, CommentaryEntry>{};
   final fullestLength = <String, int>{};
 
@@ -145,10 +149,7 @@ final votdPoolProvider = Provider<List<VerseOfTheDay>>((ref) {
     }
 
     final refStr = '${scope.book} ${scope.chapter}:${scope.verse}';
-    final length = normalizeProse(entry.text)
-        .replaceAll('**', '')
-        .replaceAll('__', '')
-        .length;
+    final length = entry.text.length;
     if ((fullestLength[refStr] ?? -1) >= length) continue;
     fullest[refStr] = entry;
     fullestLength[refStr] = length;
