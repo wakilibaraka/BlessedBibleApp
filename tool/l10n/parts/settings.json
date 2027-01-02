@@ -719,6 +719,56 @@
   "es": "Evitar que el dispositivo se duerma mientras lees",
   "pt": "Impedir que o dispositivo adormeça enquanto lê"
  },
+ "settingsOrientationTitle": {
+  "en": "Screen rotation",
+  "fr": "Rotation de l'écran",
+  "it": "Rotazione schermo",
+  "ro": "Rotire ecran",
+  "sw": "Mzunguko wa skrini",
+  "tl": "Pag-ikot ng screen",
+  "es": "Rotación de pantalla",
+  "pt": "Rotação do ecrã"
+ },
+ "settingsOrientationSubtitle": {
+  "en": "Keep the app in one orientation, or follow your phone.",
+  "fr": "Gardez l'application dans une orientation ou suivez votre téléphone.",
+  "it": "Mantieni l'app in un solo orientamento o segui il telefono.",
+  "ro": "Păstrează aplicația într-o orientare sau urmează telefonul.",
+  "sw": "Weka programu katika mwelekeo mmoja au fuata simu yako.",
+  "tl": "Panatilihin ang app sa isang orientasyon o sundan ang telepono.",
+  "es": "Mantén la app en una orientación o sigue tu teléfono.",
+  "pt": "Mantenha a app numa orientação ou siga o telemóvel."
+ },
+ "settingsOrientationAuto": {
+  "en": "Auto",
+  "fr": "Auto",
+  "it": "Auto",
+  "ro": "Auto",
+  "sw": "Auto",
+  "tl": "Auto",
+  "es": "Auto",
+  "pt": "Auto"
+ },
+ "settingsOrientationPortrait": {
+  "en": "Portrait",
+  "fr": "Portrait",
+  "it": "Verticale",
+  "ro": "Portret",
+  "sw": "Wima",
+  "tl": "Patayo",
+  "es": "Vertical",
+  "pt": "Vertical"
+ },
+ "settingsOrientationLandscape": {
+  "en": "Landscape",
+  "fr": "Paysage",
+  "it": "Orizzontale",
+  "ro": "Peisaj",
+  "sw": "Mlalo",
+  "tl": "Pahiga",
+  "es": "Horizontal",
+  "pt": "Horizontal"
+ },
  "settingsRestartOnboarding": {
   "en": "Restart onboarding",
   "fr": "Relancer l'accueil",

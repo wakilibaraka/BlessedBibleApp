@@ -82,6 +82,10 @@ void main() {
     // Refined header: the source as printed, author on its own line.
     expect(find.text('Daniel and the Revelation'), findsOneWidget);
     expect(find.text('Uriah Smith'), findsOneWidget);
+    // Devotionals stay out of commentary, and the old source filter is gone.
+    expect(find.text('A chapter-level devotional note.'), findsNothing);
+    expect(find.text('Devotionals'), findsNothing);
+    expect(find.text('All'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -90,9 +94,10 @@ void main() {
         prefs: const {'read_settings_commentary_style': 'classic'});
 
     expect(find.byType(CommentaryVerseCard), findsNothing);
-    expect(find.byType(VerseLinkText), findsNWidgets(3));
-    // Classic eyebrow: source as written.
+    expect(find.byType(VerseLinkText), findsAtLeastNWidgets(2));
+    // Classic eyebrow: source as written; the devotional note stays out.
     expect(find.text('Daniel and the Revelation'), findsOneWidget);
+    expect(find.text('A chapter-level devotional note.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -40,6 +40,9 @@ enum PopupStyle { bottomSheet, floating }
 /// - [large]: the tall editorial card.
 enum HomePlayerSize { small, medium, large }
 
+/// App screen orientation. [auto] follows the device rotation setting.
+enum AppOrientation { auto, portrait, landscape }
+
 /// Look of the commentary surfaces.
 /// - [refined]: editorial layout — verse pull-quote card, pill filters and
 ///   generous prose spacing (default).
@@ -76,6 +79,7 @@ class ReadSettingsState {
   final int readingWpm;
 
   final CommentaryStyle commentaryStyle;
+  final AppOrientation appOrientation;
 
   const ReadSettingsState({
     this.readingViewMode = ReadingViewMode.pinned,
@@ -101,6 +105,7 @@ class ReadSettingsState {
     this.homePlayerSize = HomePlayerSize.small,
     this.readingWpm = 130,
     this.commentaryStyle = CommentaryStyle.refined,
+    this.appOrientation = AppOrientation.auto,
   });
 
   ReadSettingsState copyWith({
@@ -125,6 +130,7 @@ class ReadSettingsState {
     HomePlayerSize? homePlayerSize,
     int? readingWpm,
     CommentaryStyle? commentaryStyle,
+    AppOrientation? appOrientation,
   }) {
     return ReadSettingsState(
       readingViewMode: readingViewMode ?? this.readingViewMode,
@@ -153,6 +159,7 @@ class ReadSettingsState {
       homePlayerSize: homePlayerSize ?? this.homePlayerSize,
       readingWpm: readingWpm ?? this.readingWpm,
       commentaryStyle: commentaryStyle ?? this.commentaryStyle,
+      appOrientation: appOrientation ?? this.appOrientation,
     );
   }
 }
@@ -169,6 +176,7 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
   static const _readingWpmKey = 'read_settings_reading_wpm';
   static const _commentaryStyleKey = 'read_settings_commentary_style';
   static const _homePlayerSizeKey = 'read_settings_home_player_size';
+  static const _appOrientationKey = 'read_settings_app_orientation';
 
   @override
   ReadSettingsState build() {
@@ -272,6 +280,15 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
       );
     }
 
+    final orientationString = prefs.getString(_appOrientationKey);
+    AppOrientation appOrientation = AppOrientation.auto;
+    if (orientationString != null) {
+      appOrientation = AppOrientation.values.firstWhere(
+        (e) => e.name == orientationString,
+        orElse: () => AppOrientation.auto,
+      );
+    }
+
     final popupStyleString = prefs.getString('popup_style');
     PopupStyle popupStyle = PopupStyle.bottomSheet;
     if (popupStyleString != null) {
@@ -303,7 +320,14 @@ class ReadSettingsNotifier extends Notifier<ReadSettingsState> {
       homePlayerSize: homePlayerSize,
       readingWpm: prefs.getInt(_readingWpmKey) ?? 130,
       commentaryStyle: commentaryStyle,
+      appOrientation: appOrientation,
     );
+  }
+
+  Future<void> setAppOrientation(AppOrientation orientation) async {
+    state = state.copyWith(appOrientation: orientation);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_appOrientationKey, orientation.name);
   }
 
   Future<void> setCommentaryStyle(CommentaryStyle style) async {

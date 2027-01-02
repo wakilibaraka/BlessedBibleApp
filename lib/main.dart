@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
@@ -11,6 +12,7 @@ import 'dart:io';
 
 import 'data/bible_books.dart';
 import 'state/theme_provider.dart';
+import 'state/read_settings_provider.dart';
 import 'ui/screens/present_screen.dart';
 import 'state/surface_style_provider.dart';
 import 'theme/app_theme.dart';
@@ -111,6 +113,17 @@ final bool cloudFeaturesEnabled = !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
+void _applyAppOrientation(AppOrientation orientation) {
+  SystemChrome.setPreferredOrientations(switch (orientation) {
+    AppOrientation.auto => const [],
+    AppOrientation.portrait => const [DeviceOrientation.portraitUp],
+    AppOrientation.landscape => const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ],
+  });
+}
+
 Future<void> _startFirebase() => Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
@@ -191,6 +204,15 @@ class _LaunchIntoProjectorState extends State<_LaunchIntoProjector> {
 
 class _TheBlessedBibleAppState extends ConsumerState<TheBlessedBibleApp> {
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _applyAppOrientation(ref.read(readSettingsProvider).appOrientation);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final hasCompletedOnboarding = ref.watch(onboardingCompleteProvider);
 
@@ -208,6 +230,11 @@ class _TheBlessedBibleAppState extends ConsumerState<TheBlessedBibleApp> {
     } else {
       isBibleLoading = false;
     }
+
+    ref.listen<AppOrientation>(
+      readSettingsProvider.select((s) => s.appOrientation),
+      (_, next) => _applyAppOrientation(next),
+    );
 
     final themeMode = ref.watch(themeProvider);
     // The theme on screen. For Daily rotation this is today's theme, picked

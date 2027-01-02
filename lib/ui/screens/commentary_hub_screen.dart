@@ -61,11 +61,9 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
     });
   }
 
-  String _selectedSource = 'All';
   String _selectedScope = 'All Contexts';
   late StudySheetTab _tab = widget.initialTab;
 
-  static const _sources = ['All', 'Commentary', 'Devotionals'];
   static const _scopes = ['All Contexts', 'Chapter Level', 'Verse Level'];
 
   String? _lookupVerseText() {
@@ -246,15 +244,7 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
     return entries.where((entry) {
       if (entry.scope.book?.toLowerCase() != book) return false;
       if (entry.scope.chapter != widget.chapter) return false;
-
-      if (_selectedSource == 'Devotionals' &&
-          entry.category != StudyContentCategory.devotional) {
-        return false;
-      }
-      if (_selectedSource == 'Commentary' &&
-          entry.category != StudyContentCategory.commentary) {
-        return false;
-      }
+      if (entry.category == StudyContentCategory.devotional) return false;
 
       if (_selectedScope == 'Chapter Level' && entry.scope.type != 'chapter') {
         return false;
@@ -334,38 +324,24 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
-  /// Refined: one tap for the common choices, no hidden menus.
+  /// Refined: choose the scope without the old source filter.
   Widget _buildRefinedFilters(ThemeData theme, ReadingTokens tokens) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final source in _sources)
-            _FilterPill(
-              label: _optionLabel(source),
-              isSelected: _selectedSource == source,
-              accent: tokens.readingAccent,
-              onTap: () {
-                if (_selectedSource == source) return;
-                setState(() => _selectedSource = source);
-              },
-            ),
-          _ScopeMenu(
-            current: _selectedScope,
-            options: _scopes,
-            label: _optionLabel,
-            accent: tokens.readingAccent,
-            onChanged: (value) => setState(() => _selectedScope = value),
-          ),
-        ],
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: _ScopeMenu(
+          current: _selectedScope,
+          options: _scopes,
+          label: _optionLabel,
+          accent: tokens.readingAccent,
+          onChanged: (value) => setState(() => _selectedScope = value),
+        ),
       ),
     );
   }
 
-  /// Classic: the two dropdown chips over the list.
+  /// Classic: the scope dropdown chip over the list.
   Widget _buildClassicFilters(ThemeData theme, ReadingTokens tokens) {
     return Container(
       height: 60,
@@ -374,9 +350,6 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         children: [
-          _buildDropdownChip(theme, tokens, _selectedSource, _sources,
-              (val) => setState(() => _selectedSource = val)),
-          const SizedBox(width: 8),
           _buildDropdownChip(theme, tokens, _selectedScope, _scopes,
               (val) => setState(() => _selectedScope = val)),
         ],
@@ -430,12 +403,6 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
   String _optionLabel(String value) {
     final l10n = context.l10n;
     switch (value) {
-      case 'All':
-        return l10n.studyFilterAll;
-      case 'Commentary':
-        return l10n.studyCategoryCommentary;
-      case 'Devotionals':
-        return l10n.studyFilterDevotionals;
       case 'All Contexts':
         return l10n.studyFilterAllContexts;
       case 'Chapter Level':
@@ -568,61 +535,6 @@ class _CommentaryHubScreenState extends ConsumerState<CommentaryHubScreen> {
 }
 
 // ── Small pieces ────────────────────────────────────────────────────────────
-
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final Color accent;
-  final VoidCallback onTap;
-
-  const _FilterPill({
-    required this.label,
-    required this.isSelected,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: kMinTouchTarget),
-          child: AnimatedContainer(
-            duration: Motion.of(context, Motion.normal),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: isSelected ? accent : accent.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(Radii.pill),
-              border: Border.all(
-                color: isSelected ? accent : accent.withValues(alpha: 0.18),
-              ),
-            ),
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isSelected
-                      ? AppPalette.onColor(accent)
-                      : accent.withValues(alpha: 0.9),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _ScopeMenu extends StatelessWidget {
   final String current;

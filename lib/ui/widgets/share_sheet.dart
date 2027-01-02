@@ -333,7 +333,102 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                 ],
               ),
             ),
+          const SizedBox(height: 12),
+          _buildFooter(context),
         ],
+      ),
+    );
+  }
+
+  // Primary actions stay pinned below the scroll area so they are always in
+  // reach, even when the image or PDF controls are taller than the sheet.
+  Widget _buildFooter(BuildContext context) {
+    final l10n = context.l10n;
+    if (_mode == _ShareMode.text) {
+      return Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _copy,
+              icon: const Icon(Icons.copy_rounded, size: 20),
+              label: Text(l10n.spaceCopyText),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Radii.xl),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _shareText,
+              icon: const Icon(Icons.ios_share_rounded, size: 20),
+              label: Text(l10n.shareText),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Radii.xl),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (_mode == _ShareMode.image) {
+      return Row(
+        children: [
+          if (GalleryService.isSupported) ...[
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _saveImage,
+                icon: const Icon(Icons.download_outlined, size: 20),
+                label: Text(
+                  l10n.shareSaveImage,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.xl),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _shareImage,
+              icon: const Icon(Icons.ios_share_rounded, size: 20),
+              label: Text(
+                _busy ? l10n.sharePreparing : l10n.shareImage,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Radii.xl),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return FilledButton.icon(
+      onPressed: _busy ? null : _sharePdf,
+      icon: const Icon(Icons.picture_as_pdf_outlined),
+      label: Text(_busy ? l10n.shareBuildingPdf : l10n.shareSharePdf),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.xl),
+        ),
       ),
     );
   }
@@ -348,7 +443,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            constraints: const BoxConstraints(maxHeight: 300),
+            constraints: const BoxConstraints(maxHeight: 260),
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             decoration: BoxDecoration(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
@@ -415,38 +510,6 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
               onChanged: (v) => setState(() => _includeReference = v),
             ),
           ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _copy,
-                  icon: const Icon(Icons.copy_rounded, size: 20),
-                  label: Text(l10n.spaceCopyText),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.xl),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : _shareText,
-                  icon: const Icon(Icons.ios_share_rounded, size: 20),
-                  label: Text(l10n.shareText),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.xl),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -462,7 +525,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         // A soft stage under the card makes it read like a photo preview,
         // and the shape stays rounded while the exported PNG stays square.
         Container(
-          height: 300,
+          height: 250,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
@@ -719,48 +782,6 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            if (GalleryService.isSupported) ...[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _saveImage,
-                  icon: const Icon(Icons.download_outlined, size: 20),
-                  label: Text(
-                    l10n.shareSaveImage,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.xl),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _busy ? null : _shareImage,
-                icon: const Icon(Icons.ios_share_rounded, size: 20),
-                label: Text(
-                  _busy ? l10n.sharePreparing : l10n.shareImage,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.xl),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -776,7 +797,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         // exactly what the PDF will look like before sharing it.
         Center(
           child: SizedBox(
-            height: 330,
+            height: 260,
             child: FittedBox(
               fit: BoxFit.contain,
               child: ShareDocumentPreview(content: _content),
@@ -805,18 +826,6 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
           style: theme.textTheme.bodySmall?.copyWith(
             height: 1.5,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-          ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: _busy ? null : _sharePdf,
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          label: Text(_busy ? l10n.shareBuildingPdf : l10n.shareSharePdf),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.xl),
-            ),
           ),
         ),
       ],

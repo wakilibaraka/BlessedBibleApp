@@ -2155,6 +2155,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Evitar que el dispositivo se duerma mientras lees';
 
   @override
+  String get settingsOrientationTitle => 'Rotación de pantalla';
+
+  @override
+  String get settingsOrientationSubtitle =>
+      'Mantén la app en una orientación o sigue tu teléfono.';
+
+  @override
+  String get settingsOrientationAuto => 'Auto';
+
+  @override
+  String get settingsOrientationPortrait => 'Vertical';
+
+  @override
+  String get settingsOrientationLandscape => 'Horizontal';
+
+  @override
   String get settingsRestartOnboarding => 'Reiniciar la incorporación';
 
   @override

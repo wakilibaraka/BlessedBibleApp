@@ -136,11 +136,16 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
   Set<String> get versesWithNotesSet => _cachedVersesWithNotes;
   Set<String> get chaptersWithCommentarySet => _cachedChapters;
 
+  /// Devotionals stay in the Study tab and never appear as commentary.
+  static bool _isCommentary(CommentaryEntry e) =>
+      e.category != StudyContentCategory.devotional;
+
   List<CommentaryEntry> commentaryForVerse(
       String book, int chapter, int verse) {
     final list = state.value ?? [];
     return list
         .where((e) =>
+            _isCommentary(e) &&
             e.scope.type == 'verse' &&
             e.scope.book?.toLowerCase() == book.toLowerCase() &&
             e.scope.chapter == chapter &&
@@ -152,6 +157,7 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
     final list = state.value ?? [];
     final entries = list
         .where((e) =>
+            _isCommentary(e) &&
             e.scope.type == 'verse' &&
             e.scope.book?.toLowerCase() == book.toLowerCase() &&
             e.scope.chapter == chapter)
@@ -164,6 +170,7 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
     final list = state.value ?? [];
     return list
         .where((e) =>
+            _isCommentary(e) &&
             e.scope.type == 'chapter' &&
             e.scope.book?.toLowerCase() == book.toLowerCase() &&
             e.scope.chapter == chapter)
@@ -174,6 +181,7 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
     final list = state.value ?? [];
     return list
         .where((e) =>
+            _isCommentary(e) &&
             e.scope.type == 'book' &&
             e.scope.book?.toLowerCase() == book.toLowerCase())
         .toList();
@@ -183,6 +191,7 @@ class CommentaryNotifier extends AsyncNotifier<List<CommentaryEntry>> {
     final list = state.value ?? [];
     return list
         .where((e) =>
+            _isCommentary(e) &&
             e.scope.type == 'topic' &&
             e.scope.topic?.toLowerCase() == topic.toLowerCase())
         .toList();

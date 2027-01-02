@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,17 +84,6 @@ class _CommentaryEntryCardState extends State<CommentaryEntryCard> {
     super.dispose();
   }
 
-  Future<void> _report() async {
-    final entry = widget.entry;
-    await Clipboard.setData(ClipboardData(
-        text: 'Commentary text report\n'
-            'Entry: ${entry.id}\nSource: ${entry.source}\nScope: ${jsonEncode(entry.scope.toJson())}'));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.studyReportCopied)));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final CommentaryEntryCard(
@@ -138,25 +125,54 @@ class _CommentaryEntryCardState extends State<CommentaryEntryCard> {
             const SizedBox(width: Space.sm),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    source,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.7,
-                      height: 1.25,
-                      color: tokens.readingAccent,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          source,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                            height: 1.25,
+                            color: tokens.readingAccent,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: _speaking
+                            ? context.l10n.studyStopListening
+                            : context.l10n.studyListen,
+                        onPressed: _listen,
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 20,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                            minWidth: kMinTouchTarget,
+                            minHeight: kMinTouchTarget),
+                        icon: Icon(
+                          _speaking
+                              ? Icons.stop_rounded
+                              : Icons.volume_up_outlined,
+                          color: tokens.readingAccent,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    entry.author,
-                    // A three-name credit line needs two lines on a narrow
-                    // phone; clipping it to one would ellipsize the author.
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: tokens.readingInkMuted,
-                      letterSpacing: 0.2,
+                  const SizedBox(height: 2),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      entry.author,
+                      textAlign: TextAlign.right,
+                      // A three-name credit line needs two lines on a narrow
+                      // phone; clipping it to one would ellipsize the author.
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.readingInkMuted,
+                        letterSpacing: 0.2,
+                      ),
                     ),
                   ),
                 ],
@@ -164,41 +180,29 @@ class _CommentaryEntryCardState extends State<CommentaryEntryCard> {
             ),
           ],
         ),
-        const SizedBox(height: Space.sm),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Space.sm,
-          children: [
-            if (scopeLabel != null)
-              _ScopeTag(label: scopeLabel, accent: tokens.readingAccent),
-            IconButton(
-              tooltip: _speaking
-                  ? context.l10n.studyStopListening
-                  : context.l10n.studyListen,
-              onPressed: _listen,
-              icon: Icon(
-                  _speaking ? Icons.stop_rounded : Icons.volume_up_outlined),
-            ),
-            IconButton(
-              tooltip: context.l10n.studyReportText,
-              onPressed: _report,
-              icon: const Icon(Icons.flag_outlined),
-            ),
-            if (onShare != null)
-              IconButton(
-                tooltip: context.l10n.commonShare,
-                visualDensity: VisualDensity.compact,
-                iconSize: 18,
-                constraints: const BoxConstraints(
-                    minWidth: kMinTouchTarget, minHeight: kMinTouchTarget),
-                icon: Icon(
-                  Icons.ios_share_rounded,
-                  color: tokens.readingAccent.withValues(alpha: 0.8),
+        if (scopeLabel != null || onShare != null) ...[
+          const SizedBox(height: Space.sm),
+          Row(
+            children: [
+              if (scopeLabel != null)
+                _ScopeTag(label: scopeLabel, accent: tokens.readingAccent),
+              const Spacer(),
+              if (onShare != null)
+                IconButton(
+                  tooltip: context.l10n.commonShare,
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  constraints: const BoxConstraints(
+                      minWidth: kMinTouchTarget, minHeight: kMinTouchTarget),
+                  icon: Icon(
+                    Icons.ios_share_rounded,
+                    color: tokens.readingAccent.withValues(alpha: 0.8),
+                  ),
+                  onPressed: onShare,
                 ),
-                onPressed: onShare,
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
         if (isDevotional) ...[
           const SizedBox(height: Space.md),
           Row(

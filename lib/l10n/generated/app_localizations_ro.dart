@@ -2177,6 +2177,22 @@ class AppLocalizationsRo extends AppLocalizations {
       'Împiedică intrarea în repaus în timpul lecturii';
 
   @override
+  String get settingsOrientationTitle => 'Rotire ecran';
+
+  @override
+  String get settingsOrientationSubtitle =>
+      'Păstrează aplicația într-o orientare sau urmează telefonul.';
+
+  @override
+  String get settingsOrientationAuto => 'Auto';
+
+  @override
+  String get settingsOrientationPortrait => 'Portret';
+
+  @override
+  String get settingsOrientationLandscape => 'Peisaj';
+
+  @override
   String get settingsRestartOnboarding => 'Reia configurarea';
 
   @override
