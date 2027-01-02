@@ -10,7 +10,9 @@ import 'package:the_blessed_bible/state/nav_provider.dart';
 import 'package:the_blessed_bible/theme/app_theme.dart';
 import 'package:the_blessed_bible/ui/screens/main_nav_screen.dart';
 import 'package:the_blessed_bible/ui/screens/read_screen.dart';
+import 'package:the_blessed_bible/ui/screens/search_screen.dart';
 import 'package:the_blessed_bible/ui/screens/settings_screen.dart';
+import 'package:the_blessed_bible/ui/screens/study_screen_v2.dart';
 import 'package:the_blessed_bible/ui/widgets/animated_background.dart';
 import 'package:the_blessed_bible/ui/widgets/settings_back_icon.dart';
 
@@ -57,17 +59,42 @@ void main() {
     );
   });
 
-  testWidgets('Warm hidden tabs cannot tick while reading', (tester) async {
+  testWidgets('Unvisited tabs stay unmounted on Read', (tester) async {
     await pumpAtTab(tester, 1);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    // The old shell mounted every tab shortly after launch. Now only visited
+    // tabs exist, so their providers stay idle until the first visit.
+    expect(find.byType(SearchScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(StudyScreenV2, skipOffstage: false), findsNothing);
+    expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
+    expect(TickerMode.valuesOf(tester.element(find.byType(ReadScreen))).enabled,
+        isTrue);
+  });
+
+  testWidgets('Visited hidden tabs stay mounted but cannot tick',
+      (tester) async {
+    // Start at Home, visit Settings, then go to Read.
+    await pumpAtTab(tester, 4);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(MainNavScreen)));
+    container.read(navProvider.notifier).setIndex(1);
+    await tester.pump(const Duration(milliseconds: 400));
+
     final settings = find.byType(SettingsScreen, skipOffstage: false);
     await tester.pump(const Duration(seconds: 2));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
+    expect(settings, findsOneWidget,
+        reason: 'a visited tab keeps its state offstage');
     expect(TickerMode.valuesOf(tester.element(settings)).enabled, isFalse);
     expect(TickerMode.valuesOf(tester.element(find.byType(ReadScreen))).enabled,
         isTrue);
+    expect(find.byType(StudyScreenV2, skipOffstage: false), findsNothing);
   });
 
   testWidgets('Settings FAB shows the morphing back icon', (tester) async {

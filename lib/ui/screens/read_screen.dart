@@ -1168,7 +1168,12 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
     final theme = Theme.of(context);
     final appThemeMode = ref.watch(resolvedThemeProvider);
     final typography = ref.watch(typographyProvider);
-    final isReadTabActive = ref.watch(navProvider.select((i) => i == 1));
+    // Read is mounted only when it is first opened (lazy tab stack), and it
+    // stays active from then on. Do not subscribe to the tab index here: that
+    // rebuilt this whole 4k-line screen on every tab switch, which was the
+    // main UI spike when leaving or returning to Read. Providers watched below
+    // are not high-frequency; the audio follow listener checks the tab itself.
+    final isReadTabActive = ref.read(navProvider) == 1;
     ref.listen<int>(navProvider, (prev, next) {
       if (next == 1 && prev != 1) {
         ref.read(streakProvider.notifier).markReadToday();
@@ -1269,7 +1274,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
       (previous, next) {
         if (next == null || next == previous) return;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _followAudioVerse(next);
+          // Hidden Read must not scroll its pages while narration plays on
+          // another tab; the page catches up when the tab is opened again.
+          if (mounted && ref.read(navProvider) == 1) _followAudioVerse(next);
         });
       },
     );
